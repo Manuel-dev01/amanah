@@ -26,7 +26,9 @@ async function createPostgresDb(connectionString: string): Promise<Db> {
     import("pg"),
     import("drizzle-orm/node-postgres"),
   ]);
-  return drizzle(new Pool({ connectionString, max: 5 }), { schema });
+  // Hosted URLs say "require", which pg 9 will stop checking certificates for.
+  const url = connectionString.replace("sslmode=require", "sslmode=verify-full");
+  return drizzle(new Pool({ connectionString: url, max: 5 }), { schema });
 }
 
 async function connect(): Promise<Db> {
