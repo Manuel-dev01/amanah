@@ -6,6 +6,8 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
 import type { TradeListItem } from "@/lib/intents/service";
 import type { PublicTrust } from "@/lib/trust/service";
+import type { WalletStatus } from "@/lib/wallet/terms";
+import { ConnectFirst } from "./connect-wallet";
 import { rowClass, TabScreen } from "./frame";
 import { Icon, ProblemSign } from "./icons";
 import { BusyLine, LineDrawing } from "./lines";
@@ -16,6 +18,7 @@ import { Button, buttonVariants } from "./ui/button";
 interface Me {
   trust: PublicTrust;
   trades: TradeListItem[];
+  wallet: WalletStatus;
 }
 
 const FIRST = 3;
@@ -94,6 +97,7 @@ export function Dashboard({ username }: { username: string }) {
   return (
     <TabScreen header={header}>
       <MyRecord me={me} />
+      {!me.wallet.address && me.wallet.open && <ConnectFirst />}
       <div className="grid grid-cols-2 gap-2.5">
         <Link href="/receive" className={buttonVariants()}>
           {t("getPaid")}

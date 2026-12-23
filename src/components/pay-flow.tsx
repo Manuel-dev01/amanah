@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
+import { useWallet } from "@/lib/client/connect-wallet";
 import { authenticateWithPi } from "@/lib/client/pi-sign-in";
 import { useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
@@ -12,6 +13,8 @@ import type { IntentView } from "@/lib/intents/view";
 import { fromStroops, toStroops } from "@/lib/money";
 import { insidePiHost, piReady } from "@/lib/pi/sdk";
 import { signedXdrFrom } from "@/lib/pi/signed-xdr";
+import type { WalletStatus } from "@/lib/wallet/terms";
+import { ConnectWallet } from "./connect-wallet";
 import { CopyButton } from "./copy-button";
 import { Actions, Screen } from "./frame";
 import { Icon } from "./icons";
@@ -40,6 +43,8 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   const viewer = useViewer();
   const { seller } = intent;
   const isBuyer = viewer !== seller.username;
+  /** The status shown while the buyer connects a wallet first. */
+  const [connecting, setConnecting] = useState<WalletStatus | null>(null);
 
   const reading = view === "review" || view === "problem";
   const waiting = intent.status !== "paid" && isBuyer && viewer !== undefined;
@@ -98,6 +103,10 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         <p className="text-lg">{t("expiredBody", { name: seller.username })}</p>
       </Screen>
     );
+  }
+  if (connecting) {
+    const close = () => setConnecting(null);
+    return <ConnectWallet status={connecting} onDone={close} onBack={close} />;
   }
   if (view === "problem") {
     return (
@@ -160,6 +169,9 @@ export function PayFlow({ initial }: { initial: IntentView }) {
       <PersonHead trust={seller} />
       <Record trust={seller} onProblem={() => setView("problem")} />
       <SignInToCount name={seller.username} />
+      {viewer && isBuyer && (
+        <ConnectToCount key={viewer} name={seller.username} onStart={setConnecting} />
+      )}
       {/* On a short phone this must not cover the record it is about. */}
       <Actions className="border-line -mx-4 mt-auto -mb-4 border-t-2 pt-2 [@media(max-height:44rem)]:static">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -185,6 +197,27 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         )}
       </Actions>
     </Screen>
+  );
+}
+
+/** Amanah knows a buyer by their wallet. Without one the payment can't count. */
+function ConnectToCount({
+  name,
+  onStart,
+}: {
+  name: string;
+  onStart: (status: WalletStatus) => void;
+}) {
+  const t = useTranslations("Wallet");
+  const { wallet } = useWallet();
+  if (!wallet || wallet.address || !wallet.open) return null;
+  return (
+    <Notice className="flex flex-col gap-2.5">
+      <p>{t("countNote", { name })}</p>
+      <Button size="sm" variant="outline" onClick={() => onStart(wallet)}>
+        {t("homeButton")}
+      </Button>
+    </Notice>
   );
 }
 

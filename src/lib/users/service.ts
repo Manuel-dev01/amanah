@@ -26,6 +26,7 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
     await tx.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
     await tx.delete(schema.listings).where(eq(schema.listings.sellerId, user.id));
     await tx.delete(notifications).where(eq(notifications.userId, user.id));
+    await tx.delete(schema.walletLinks).where(eq(schema.walletLinks.userId, user.id));
     await tx.delete(trustScores).where(eq(trustScores.userId, user.id));
     await tx.update(scamChecks).set({ userId: null }).where(eq(scamChecks.userId, user.id));
     await tx

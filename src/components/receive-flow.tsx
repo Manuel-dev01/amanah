@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
+import { useWallet } from "@/lib/client/connect-wallet";
 import { shareText } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useIntent } from "@/lib/client/use-intent";
@@ -13,6 +14,7 @@ import type { IntentView } from "@/lib/intents/view";
 import type { ListingView, MyListings } from "@/lib/listings/service";
 import { fromStroops, isPositiveAmount, toStroops } from "@/lib/money";
 import { AmountField, ItemField } from "./amount-fields";
+import { ConnectWallet } from "./connect-wallet";
 import { useToast } from "./copy-button";
 import { Actions, Screen } from "./frame";
 import { LineDrawing, ProgressLine } from "./lines";
@@ -33,6 +35,7 @@ export function ReceiveFlow() {
   const [intent, setIntent] = useState<IntentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { wallet, reload } = useWallet();
 
   async function create() {
     setBusy(true);
@@ -46,6 +49,7 @@ export function ReceiveFlow() {
     }
   }
 
+  if (wallet && !wallet.address) return <ConnectWallet status={wallet} onDone={reload} />;
   if (!intent) {
     return (
       <Ask

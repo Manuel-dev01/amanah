@@ -56,12 +56,25 @@ export interface PiSubscriptionApi {
   isSubscriptionActive(subscriber: string, serviceId: string): Promise<unknown>;
 }
 
+export interface PiPaymentCallbacks {
+  onReadyForServerApproval: (paymentId: string) => void;
+  onReadyForServerCompletion: (paymentId: string, txid: string) => void;
+  onCancel: (paymentId: string) => void;
+  /** `payment` is there when an earlier one is still unfinished. */
+  onError: (error: Error, payment?: unknown) => void;
+}
+
 export interface PiSdk {
   init(config: { version: "2.0"; sandbox?: boolean }): Promise<void> | void;
   authenticate(
     scopes: PiScope[],
     onIncompletePaymentFound: (payment: unknown) => void,
   ): Promise<PiAuthResult>;
+  /** Opens Pi's own payment screen. The callbacks can each run more than once. */
+  createPayment(
+    payment: { amount: number; memo: string; metadata: object },
+    callbacks: PiPaymentCallbacks,
+  ): unknown;
   nativeFeaturesList(): Promise<string[]>;
   /** Resolves with the scanned text, or null. */
   scanQrCode(config?: unknown): Promise<string | null>;

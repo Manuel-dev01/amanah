@@ -9,6 +9,7 @@ import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
 import { getDb } from "@/lib/db";
 import { drawFace, drawPeople, INK, peopleSvg, type PeopleDrawing } from "@/lib/people";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
+import { statusKey } from "@/lib/trust/status";
 
 const SIZE = 1080;
 const EDGE = 60;
@@ -82,7 +83,7 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
   ]);
   const count = trust.independentCounterparties;
   const fresh = trust.settledTrades === 0;
-  const status = trust.verified ? common("verified") : common("unverified");
+  const status = common(statusKey(trust.verified));
   const headline = fresh ? t("newTitle") : t("people", { count });
   const figures = { trades: trust.settledTrades, people: count, days: trust.daysActive };
   const row = { display: "flex", alignItems: "center" } as const;

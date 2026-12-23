@@ -19,6 +19,7 @@ const PATHS = {
   picture: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15.5 9h.01",
   globe: "M12 4a8 8 0 1 0 .01 0M4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16",
   place: "M12 21c-5-6-7-8-7-11a7 7 0 0 1 14 0c0 3-2 5-7 11zM12 8a2 2 0 1 0 .01 0",
+  wallet: "M4 7h16v12H4zM4 7l11-3v3M15 13h.01",
   list: "M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01",
   bin: "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13",
   leave: "M10 5H5v14h5M14 8l4 4-4 4M9 12h9",

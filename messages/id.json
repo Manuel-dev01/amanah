@@ -29,7 +29,9 @@
     "toHome": "Kembali ke beranda",
     "working": "Sebentar",
     "linkCopied": "Tautan tersalin",
-    "cityLine": "{status}, {city}"
+    "cityLine": "{status}, {city}",
+    "testAccount": "Akun uji coba",
+    "testVersion": "Versi uji coba: hanya Test Pi, tanpa cek identitas"
   },
   "Home": {
     "getPaid": "Terima uang",
@@ -59,6 +61,31 @@
     "signOut": "Keluar",
     "independent": "Amanah adalah aplikasi independen. Tidak dibuat atau didukung oleh Pi Network.",
     "countNote": "Masuk sebelum membayar, supaya pembayaranmu dihitung di catatan {name}."
+  },
+  "Wallet": {
+    "row": "Dompet Pi",
+    "notConnected": "Belum terhubung",
+    "memo": "Amanah: hubungkan dompetku",
+    "title": "Hubungkan dompet Pi kamu",
+    "body": "Kirim {amount} Pi ke Amanah dari dompetmu, sekali saja. Itu menunjukkan dompet ini milikmu.",
+    "changeTitle": "Hubungkan dompet lain",
+    "changeBody": "Kirim {amount} Pi ke Amanah dari dompet yang ingin kamu pakai. Pembeli baru akan membayar ke dompet itu. Kode yang sudah kamu buat tetap menuju dompet lama.",
+    "pointStraight": "Pembeli membayar langsung ke dompetmu. Amanah tidak bisa mengambil Pi dari sana.",
+    "pointSafe": "Pi meminta frasa sandimu di layarnya sendiri. Jangan pernah mengetiknya di mana pun di Amanah.",
+    "pointFee": "{amount} Pi ini adalah biaya. Tidak dikembalikan.",
+    "pointTest": "Ini versi uji coba, jadi hanya menerima Test Pi.",
+    "button": "Bayar {amount} Pi dan hubungkan",
+    "busy": "Menunggu Pi…",
+    "continue": "Lanjut",
+    "connected": "Dompetmu sudah terhubung.",
+    "connectedBody": "Pembeli membayarmu langsung ke alamat ini.",
+    "change": "Pakai dompet lain",
+    "closed": "Menghubungkan dompet belum dibuka. Silakan kembali lagi nanti.",
+    "openInPi": "Buka Amanah di Pi Browser untuk menghubungkan dompetmu.",
+    "homeTitle": "Hubungkan dompetmu dulu",
+    "homeBody": "Kamu membutuhkannya untuk menerima bayaran, dan supaya pembayaranmu dihitung.",
+    "homeButton": "Hubungkan dompet",
+    "countNote": "Hubungkan dompetmu sebelum membayar, supaya pembayaranmu dihitung di catatan {name}."
   },
   "Trust": {
     "people": "{count, plural, =0 {Belum ada pembeli terverifikasi} other {# pembeli terverifikasi berbeda}}",
@@ -416,7 +443,13 @@
     "pi_token_invalid": "Pi tidak menerima proses masuk ini. Tutup Amanah, buka lagi, lalu coba lagi.",
     "pi_unavailable": "Pi sedang tidak merespons. Coba lagi sebentar lagi.",
     "username_required": "Amanah memerlukan nama pengguna Pi Anda. Masuk lagi dan izinkan.",
-    "account_conflict": "Nama pengguna ini sudah dipakai akun Amanah lain, jadi kami tidak memasukkan Anda."
+    "account_conflict": "Nama pengguna ini sudah dipakai akun Amanah lain, jadi kami tidak memasukkan Anda.",
+    "pi_api_key_missing": "Menghubungkan dompet belum dibuka. Silakan kembali lagi nanti.",
+    "wallet_taken": "Dompet ini sudah dimiliki akun Amanah lain. Satu dompet dihitung sebagai satu orang, jadi pakai dompet lain.",
+    "payment_cancelled": "Kamu membatalkan. Tidak ada yang dibayar.",
+    "payment_not_finished": "Pi belum menyelesaikan pembayaran ini. Tunggu satu menit, lalu coba lagi.",
+    "payment_not_accepted": "Pembayaran ini tidak sesuai dengan yang kami minta, jadi tidak ada dompet yang terhubung. Coba lagi.",
+    "payment_cleared": "Ada pembayaran lama yang menghalangi. Sekarang sudah beres. Coba lagi."
   },
   "Shop": {
     "title": "Barang jualan saya",

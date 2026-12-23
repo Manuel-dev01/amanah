@@ -14,8 +14,14 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <h2>What we collect</h2>
       <ul>
         <li>Your Pi username, and an ID for you that Pi creates only for this app.</li>
-        <li>Your Pi wallet address, so payments can be matched to you.</li>
-        <li>Whether Pi says you have a verified Mainnet wallet. It gives you the badge.</li>
+        <li>
+          Your Pi wallet address, so payments can be matched to you. It comes from the 0.01 Pi you
+          pay when you connect your wallet. We also keep the ID of that payment.
+        </li>
+        <li>
+          Whether you&apos;re verified. Pi checks people&apos;s identity before they can use a
+          Mainnet wallet, so paying from one gives you the badge. We never see that check.
+        </li>
         <li>Your language, and your city if you choose to add it.</li>
         <li>
           Your trades made through Amanah: the amount, the item text, the time and the other person.

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { api } from "@/lib/client/api";
 import { useErrorText } from "@/lib/client/use-error-text";
+import { PI_NETWORK } from "@/lib/pi/network";
 import type { TradeDetail } from "@/lib/trades/service";
 import { rowClass, Screen } from "./frame";
 import { Icon, ProblemSign } from "./icons";
@@ -127,7 +128,12 @@ function Payment({
       <Facts
         rows={[
           ...(trade.item ? [[t("item"), trade.item] as [string, string]] : []),
-          [other, trade.counterpartyVerified ? t("verifiedName", { name }) : name],
+          [
+            other,
+            trade.counterpartyVerified && PI_NETWORK === "mainnet"
+              ? t("verifiedName", { name })
+              : name,
+          ],
           [
             t("when"),
             format.dateTime(new Date(trade.settledAt), { dateStyle: "long", timeStyle: "short" }),

@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { PublicTrust } from "@/lib/trust/service";
+import { statusKey } from "@/lib/trust/status";
 import { Icon, ProblemSign } from "./icons";
 import { LineDrawing } from "./lines";
 import { Notice } from "./notice";
@@ -11,7 +12,7 @@ import { Face, People } from "./people";
 export function useWho() {
   const t = useTranslations("Common");
   return (trust: PublicTrust) => {
-    const status = trust.verified ? t("verified") : t("unverified");
+    const status = t(statusKey(trust.verified));
     return trust.city ? t("cityLine", { status, city: trust.city }) : status;
   };
 }

@@ -29,7 +29,9 @@
     "toHome": "Về trang chính",
     "working": "Chờ một chút",
     "linkCopied": "Đã sao chép liên kết",
-    "cityLine": "{status}, {city}"
+    "cityLine": "{status}, {city}",
+    "testAccount": "Tài khoản thử nghiệm",
+    "testVersion": "Bản thử nghiệm: chỉ Test Pi, không kiểm tra danh tính"
   },
   "Home": {
     "getPaid": "Nhận tiền",
@@ -59,6 +61,31 @@
     "signOut": "Đăng xuất",
     "independent": "Amanah là ứng dụng độc lập, không do Pi Network làm ra hay bảo trợ.",
     "countNote": "Đăng nhập trước khi trả để khoản này được tính vào hồ sơ của {name}."
+  },
+  "Wallet": {
+    "row": "Ví Pi",
+    "notConnected": "Chưa kết nối",
+    "memo": "Amanah: kết nối ví của tôi",
+    "title": "Kết nối ví Pi của bạn",
+    "body": "Gửi cho Amanah {amount} Pi từ ví của bạn, chỉ một lần. Việc này cho thấy ví là của bạn.",
+    "changeTitle": "Kết nối ví khác",
+    "changeBody": "Gửi cho Amanah {amount} Pi từ ví bạn muốn dùng. Người mua mới sẽ trả vào ví đó. Các mã bạn đã tạo vẫn chuyển về ví cũ.",
+    "pointStraight": "Người mua trả thẳng vào ví của bạn. Amanah không thể lấy Pi ra khỏi ví.",
+    "pointSafe": "Pi hỏi cụm mật khẩu ví trên màn hình riêng của Pi. Đừng bao giờ nhập nó ở bất kỳ đâu trong Amanah.",
+    "pointFee": "{amount} Pi này là phí. Bạn sẽ không nhận lại.",
+    "pointTest": "Đây là bản thử nghiệm nên chỉ nhận Test Pi.",
+    "button": "Trả {amount} Pi và kết nối",
+    "busy": "Đang chờ Pi…",
+    "continue": "Tiếp tục",
+    "connected": "Ví của bạn đã được kết nối.",
+    "connectedBody": "Người mua trả thẳng vào địa chỉ này.",
+    "change": "Dùng ví khác",
+    "closed": "Chưa mở tính năng kết nối ví. Vui lòng quay lại sau.",
+    "openInPi": "Mở Amanah trong Pi Browser để kết nối ví.",
+    "homeTitle": "Hãy kết nối ví trước",
+    "homeBody": "Bạn cần ví để nhận tiền và để các khoản bạn trả được tính.",
+    "homeButton": "Kết nối ví",
+    "countNote": "Kết nối ví trước khi trả để khoản này được tính vào hồ sơ của {name}."
   },
   "Trust": {
     "people": "{count, plural, =0 {Chưa có người mua đã xác minh} other {# người mua khác nhau đã xác minh}}",
@@ -416,7 +443,13 @@
     "pi_token_invalid": "Pi không chấp nhận lần đăng nhập này. Hãy đóng Amanah, mở lại rồi thử lại.",
     "pi_unavailable": "Pi hiện không phản hồi. Hãy thử lại sau một phút.",
     "username_required": "Amanah cần tên người dùng Pi của bạn. Hãy đăng nhập lại và cho phép.",
-    "account_conflict": "Tên người dùng này đã thuộc về một tài khoản Amanah khác, nên chúng tôi không đăng nhập cho bạn."
+    "account_conflict": "Tên người dùng này đã thuộc về một tài khoản Amanah khác, nên chúng tôi không đăng nhập cho bạn.",
+    "pi_api_key_missing": "Chưa mở tính năng kết nối ví. Vui lòng quay lại sau.",
+    "wallet_taken": "Ví này đã thuộc về một tài khoản Amanah khác. Mỗi ví tính là một người, nên hãy dùng ví khác.",
+    "payment_cancelled": "Bạn đã hủy. Chưa có khoản nào được trả.",
+    "payment_not_finished": "Pi chưa xử lý xong khoản này. Chờ một phút rồi thử lại.",
+    "payment_not_accepted": "Khoản này không khớp với yêu cầu nên chưa kết nối ví nào. Hãy thử lại.",
+    "payment_cleared": "Một khoản cũ đang chặn. Giờ đã được xử lý. Hãy thử lại."
   },
   "Shop": {
     "title": "Món tôi bán",

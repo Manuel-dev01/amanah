@@ -17,6 +17,13 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
         blockchain. Payments go straight from the buyer&apos;s wallet to the seller&apos;s wallet.
       </p>
 
+      <h2>Connecting your wallet</h2>
+      <p>
+        To connect a wallet you pay Amanah 0.01 Pi from it, through Pi&apos;s own payment screen.
+        This shows that the wallet is yours. It is a fee, so you don&apos;t get it back. You pay it
+        again only if you change to another wallet. Trades themselves are free of charge.
+      </p>
+
       <h2>What Amanah doesn&apos;t do</h2>
       <ul>
         <li>We never hold your Pi. Amanah isn&apos;t an escrow, a bank or an exchange.</li>

@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
 import { LANGUAGES, routing } from "@/i18n/routing";
 import type { MySettings } from "@/app/api/me/route";
+import { shortAddress, type WalletStatus } from "@/lib/wallet/terms";
 import { api } from "@/lib/client/api";
 import { setPersona } from "@/lib/client/persona";
 import { signOut } from "@/lib/client/pi-sign-in";
@@ -44,14 +45,19 @@ function Account({
   const t = useTranslations("Settings");
   const signIn = useTranslations("SignIn");
   const common = useTranslations("Common");
+  const walletText = useTranslations("Wallet");
   const errorText = useErrorText();
   const locale = useLocale();
   const [settings, setSettings] = useState<MySettings | null>(null);
+  const [wallet, setWallet] = useState<WalletStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     if (!viewer) return;
-    api<{ settings: MySettings }>("/api/me").then(
-      (me) => setSettings(me.settings),
+    api<{ settings: MySettings; wallet: WalletStatus }>("/api/me").then(
+      (me) => {
+        setSettings(me.settings);
+        setWallet(me.wallet);
+      },
       (failure) => setError(errorText(failure)),
     );
   }, [viewer, errorText]);
@@ -106,6 +112,14 @@ function Account({
             label={t("city")}
             value={settings.city ?? t("cityNone")}
             onClick={() => onView("city")}
+          />
+        )}
+        {wallet && (
+          <RowLink
+            icon="wallet"
+            label={walletText("row")}
+            value={wallet.address ? shortAddress(wallet.address) : walletText("notConnected")}
+            href="/wallet"
           />
         )}
       </div>

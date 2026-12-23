@@ -29,7 +29,9 @@
     "toHome": "Back to home",
     "working": "One moment",
     "linkCopied": "Link copied",
-    "cityLine": "{status}, {city}"
+    "cityLine": "{status}, {city}",
+    "testAccount": "Test account",
+    "testVersion": "Test version: Test Pi only, no identity checks"
   },
   "Home": {
     "getPaid": "Get paid",
@@ -59,6 +61,31 @@
     "signOut": "Sign out",
     "independent": "Amanah is an independent app. It is not made or endorsed by Pi Network.",
     "countNote": "Sign in before you pay, so your payment counts on {name}'s record."
+  },
+  "Wallet": {
+    "row": "Pi wallet",
+    "notConnected": "Not connected",
+    "memo": "Amanah: connect my wallet",
+    "title": "Connect your Pi wallet",
+    "body": "Send Amanah {amount} Pi from your wallet, once. That shows the wallet is yours.",
+    "changeTitle": "Connect another wallet",
+    "changeBody": "Send Amanah {amount} Pi from the wallet you want to use. New buyers will pay into that one. Codes you already made still go to the old one.",
+    "pointStraight": "Buyers pay straight into your wallet. Amanah can't take Pi out of it.",
+    "pointSafe": "Pi asks for your passphrase on its own screen. Never type it anywhere in Amanah.",
+    "pointFee": "The {amount} Pi is a fee. You don't get it back.",
+    "pointTest": "This is a test version, so it only takes Test Pi.",
+    "button": "Pay {amount} Pi and connect",
+    "busy": "Waiting for Pi…",
+    "continue": "Continue",
+    "connected": "Your wallet is connected.",
+    "connectedBody": "Buyers pay straight to this address.",
+    "change": "Use another wallet",
+    "closed": "Connecting a wallet isn't open yet. Please come back soon.",
+    "openInPi": "Open Amanah in Pi Browser to connect your wallet.",
+    "homeTitle": "Connect your wallet first",
+    "homeBody": "You need it to get paid, and for your own payments to count.",
+    "homeButton": "Connect wallet",
+    "countNote": "Connect your wallet before you pay, so your payment counts on {name}'s record."
   },
   "Trust": {
     "people": "{count, plural, =0 {No verified buyers yet} one {# verified buyer} other {# different verified buyers}}",
@@ -416,7 +443,13 @@
     "pi_token_invalid": "Pi didn't accept this sign-in. Close Amanah, open it again and retry.",
     "pi_unavailable": "Pi isn't answering right now. Try again in a minute.",
     "username_required": "Amanah needs your Pi username. Sign in again and allow it.",
-    "account_conflict": "This username already belongs to another Amanah account, so we didn't sign you in."
+    "account_conflict": "This username already belongs to another Amanah account, so we didn't sign you in.",
+    "pi_api_key_missing": "Connecting a wallet isn't open yet. Please come back soon.",
+    "wallet_taken": "This wallet already belongs to another Amanah account. One wallet counts as one person, so use a different one.",
+    "payment_cancelled": "You cancelled. Nothing was paid.",
+    "payment_not_finished": "Pi hasn't finished this payment yet. Wait a minute, then try again.",
+    "payment_not_accepted": "This payment didn't match what we asked for, so no wallet was connected. Try again.",
+    "payment_cleared": "An older payment was in the way. It's cleared now. Try again."
   },
   "Shop": {
     "title": "Things I sell",

@@ -236,6 +236,25 @@ export const proPayments = pgTable("pro_payments", {
   createdAt: createdAt(),
 });
 
+/** The 0.01 Pi someone pays to show that a wallet is theirs. */
+export const walletLinks = pgTable(
+  "wallet_links",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    piPaymentId: text("pi_payment_id").notNull().unique(),
+    amount: piAmount("amount").notNull(),
+    network: networkEnum("network").notNull(),
+    txid: text("txid"),
+    createdAt: createdAt(),
+    /** Set once the paying wallet became this person's wallet. */
+    linkedAt: ts("linked_at"),
+  },
+  (t) => [index("wallet_links_user").on(t.userId)],
+);
+
 export const notifications = pgTable(
   "notifications",
   {

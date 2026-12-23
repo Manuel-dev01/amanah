@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db";
 import { isIntentId } from "@/lib/intents/codes";
 import { createIntent } from "@/lib/intents/service";
 import { refreshIntent, viewIntent } from "@/lib/intents/view";
+import { PI_NETWORK } from "@/lib/pi/network";
 import { siteUrl } from "@/lib/site";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 import { ApiError } from "./errors";
@@ -27,7 +28,11 @@ export const createIntentSchema = z.object({
 export async function getTrust(db: Db, username: string) {
   const user = await findUserByUsername(db, username);
   if (!user) throw new ApiError("not_found", "user_not_found");
-  return { ...(await publicTrust(db, user)), url: `${siteUrl()}/u/${user.username}` };
+  return {
+    ...(await publicTrust(db, user)),
+    network: PI_NETWORK,
+    url: `${siteUrl()}/u/${user.username}`,
+  };
 }
 
 export async function createPublicIntent(db: Db, input: z.infer<typeof createIntentSchema>) {

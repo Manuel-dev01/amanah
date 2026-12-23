@@ -5,7 +5,7 @@ import { devPersonasEnabled } from "@/lib/auth/dev-persona";
 import { setPersona, usePersona } from "@/lib/client/persona";
 
 /** Seeded by `npm run db:seed`. */
-export const DEMO_USERS = ["amina_stores", "tunde_buys", "linh_shop", "new_pioneer"];
+export const DEMO_USERS = ["amina_stores", "tunde_buys", "linh_shop", "new_pioneer", "no_wallet"];
 
 export function DevBar() {
   const t = useTranslations("SignIn");

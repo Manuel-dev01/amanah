@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { PiBoot } from "@/components/pi-boot";
+import { TestStrip } from "@/components/test-strip";
 import { routing } from "@/i18n/routing";
 import { hostUrl } from "@/lib/site";
 import "../globals.css";
@@ -53,6 +54,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             {t("Nav.skip")}
           </a>
           <main id="main" className="flex flex-1 flex-col">
+            <TestStrip />
             {children}
           </main>
           <PiBoot />

@@ -4,6 +4,7 @@ import type { Locale } from "@/i18n/routing";
 import { insidePiHost, piReady, withTimeout, type PiAuthResult, type PiScope } from "@/lib/pi/sdk";
 import { api, ApiFailure } from "./api";
 import { getSession, setSession } from "./session";
+import { finishPaymentQuietly, noteUnfinished } from "./unfinished-payment";
 
 export const SCOPES: PiScope[] = [
   "username",
@@ -31,9 +32,11 @@ export function authenticateWithPi(): Promise<PiAuthResult> {
     try {
       return await withTimeout(
         "Pi.authenticate",
-        // Nothing charges through Pi's payment flow yet, so there is no
-        // payment to finish. Amanah Pro must complete it here.
-        pi.authenticate(SCOPES, () => console.warn("[pi] unfinished payment found")),
+        // Pi looks for one in the background, so this can come after sign-in.
+        pi.authenticate(SCOPES, (payment) => {
+          noteUnfinished(payment);
+          finishPaymentQuietly();
+        }),
         CONSENT_MS,
       );
     } catch (error) {
@@ -56,6 +59,7 @@ export async function signIn(locale: Locale): Promise<void> {
     json: { accessToken, locale },
   });
   setSession({ token, username, confirmedAt: Date.now() });
+  finishPaymentQuietly();
 }
 
 /**

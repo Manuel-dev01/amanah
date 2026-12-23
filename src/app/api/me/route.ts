@@ -8,6 +8,7 @@ import { checkIntents, recentTrades, watchableIntents } from "@/lib/intents/serv
 import { notificationsEnabled } from "@/lib/notifications";
 import { publicTrust } from "@/lib/trust/service";
 import { deleteUser, updateSettings } from "@/lib/users/service";
+import { walletStatus } from "@/lib/wallet/connect";
 
 export interface MySettings {
   city: string | null;
@@ -32,7 +33,12 @@ export const GET = handle(async (request: Request) => {
     await checkIntents(db, await watchableIntents(db, { sellerId: viewer.id, limit: 50 }));
   }
   const [trust, trades] = await Promise.all([publicTrust(db, viewer), recentTrades(db, viewer.id)]);
-  return Response.json({ trust, trades, settings: settingsOf(viewer) });
+  return Response.json({
+    trust,
+    trades,
+    settings: settingsOf(viewer),
+    wallet: walletStatus(viewer),
+  });
 });
 
 const Changes = z.object({

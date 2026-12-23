@@ -28,13 +28,15 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
   "problems": 0,
   "score": 86.1,
   "explanation": "28 trades with 23 different verified Pioneers in 6 cities over 41 days.",
+  "network": "mainnet",
   "url": "${siteUrl()}/u/amina_stores"
 }`}</code>
       </pre>
       <p>
         No key needed. Limit: 60 requests a minute. <code>independentCounterparties</code> is the
-        number that is hardest to fake, so show that one first. Someone with no trades is unknown,
-        not untrustworthy.
+        number that is hardest to fake, so show that one first. When <code>network</code> is{" "}
+        <code>testnet</code>, the record comes from Test Pi and proves nothing about anyone. Someone
+        with no trades is unknown, not untrustworthy.
       </p>
 
       <h2>Create a payment request</h2>

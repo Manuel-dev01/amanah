@@ -93,6 +93,11 @@ async function main() {
     verifiedAt: null,
     createdAt: new Date(now - DAY),
   });
+  await addUser("no_wallet", {
+    walletAddress: null,
+    verifiedAt: null,
+    createdAt: new Date(now),
+  });
   const buyers = [tunde];
   for (let i = 1; i <= 22; i++) {
     buyers.push(
@@ -138,7 +143,7 @@ async function main() {
   });
 
   for (const user of [amina, linh, ...buyers]) await recomputeTrust(db, user.id);
-  console.log("Seeded. Test users: amina_stores, tunde_buys, linh_shop, new_pioneer");
+  console.log("Seeded. Test users: amina_stores, tunde_buys, linh_shop, new_pioneer, no_wallet");
 }
 
 main().then(

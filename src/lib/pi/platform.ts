@@ -4,6 +4,8 @@ import { ApiError } from "@/lib/api/errors";
 
 const BASE = "https://api.minepi.com/v2";
 
+export const hasPiApiKey = () => Boolean(process.env.PI_NETWORK_API_KEY);
+
 function apiKey(): string {
   const key = process.env.PI_NETWORK_API_KEY;
   if (!key) throw new ApiError("not_configured", "pi_api_key_missing");
@@ -43,6 +45,32 @@ export async function sendNotifications(items: PiNotification[]): Promise<string
     .safeParse(body);
   return delivered.success ? delivered.data.delivered_notifications.map((n) => n.user_uid) : [];
 }
+
+async function piAsApp(method: "GET" | "POST", path: string, json?: object): Promise<unknown> {
+  const key = apiKey();
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      method,
+      headers: { authorization: `Key ${key}`, "content-type": "application/json" },
+      body: method === "POST" ? JSON.stringify(json ?? {}) : undefined,
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new ApiError("upstream_unavailable", "pi_unavailable");
+  }
+  const body: unknown = await response.json().catch(() => null);
+  if (response.ok) return body;
+  const reason = z.object({ error: z.string().max(80) }).safeParse(body).data?.error;
+  console.warn(
+    `[pi] ${method} ${path} answered ${response.status}: ${reason ?? "no reason given"}`,
+  );
+  if (response.status === 404) throw new ApiError("not_found", "payment_not_accepted");
+  throw new ApiError("upstream_unavailable", "pi_unavailable");
+}
+/** Calls Pi as the app, with its API key. */
+export const piGet = (path: string) => piAsApp("GET", path);
+export const piPost = (path: string, json?: object) => piAsApp("POST", path, json);
 
 /** Raw read with a user's access token. Never log the token. */
 export async function piGetAsUser(path: string, accessToken: string) {
