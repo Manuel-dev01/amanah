@@ -18,10 +18,16 @@ const meSchema = z.object({
   uid: z.string().min(1),
   username: z.string().min(1).optional(),
   preferred_language: z.string().optional().catch(undefined),
+  wallet_address: z.string().optional().catch(undefined),
+  credentials: z
+    .object({ scopes: z.array(z.string()) })
+    .optional()
+    .catch(undefined),
 });
 
 // Undocumented. The shape is taken from the SDK's own use of these endpoints.
 const walletsSchema = z.object({ wallets: z.array(z.object({ public_key: z.string() })) });
+const refusalSchema = z.object({ error: z.string().regex(/^[a-z_]{1,60}$/) });
 const PUBLIC_KEY = /^G[A-Z2-7]{55}$/;
 
 async function walletList(path: string, accessToken: string): Promise<string[] | null> {
@@ -29,7 +35,8 @@ async function walletList(path: string, accessToken: string): Promise<string[] |
     const { status, body } = await piGetAsUser(path, accessToken);
     const parsed = walletsSchema.safeParse(body);
     if (status !== 200 || !parsed.success) {
-      console.warn(`[pi] ${path} answered ${status} without a wallet list`);
+      const reason = refusalSchema.safeParse(body).data?.error ?? "no reason given";
+      console.warn(`[pi] ${path} answered ${status} without a wallet list: ${reason}`);
       return null;
     }
     return parsed.data.wallets.map((w) => w.public_key).filter((key) => PUBLIC_KEY.test(key));
@@ -53,18 +60,25 @@ export async function identifyPioneer(accessToken: string): Promise<PiIdentity> 
   if (me.status !== 200 || !parsed.success) {
     throw new ApiError("upstream_unavailable", "pi_unavailable");
   }
-  const { uid, username, preferred_language } = parsed.data;
+  const { uid, username, preferred_language, wallet_address, credentials } = parsed.data;
   if (!username) throw new ApiError("invalid_request", "username_required");
 
   const [wallets, migratedWallets] = await Promise.all([
     walletList("/user_wallets", accessToken),
     walletList("/user_migrated_wallets", accessToken),
   ]);
+  if (!wallets) {
+    // Names only, never values: enough to tell a missing permission from a missing wallet.
+    const fields = Object.keys(me.body as object).join(",");
+    console.warn(`[pi] /me has ${fields}; allowed: ${credentials?.scopes.join(",") ?? "unknown"}`);
+  }
+  // Pi documents this field for the SDK. When /me carries it too, it comes from Pi, not the phone.
+  const fromMe = wallet_address && PUBLIC_KEY.test(wallet_address) ? [wallet_address] : null;
   return {
     uid,
     username,
     preferredLanguage: preferred_language ?? null,
-    wallets,
+    wallets: wallets ?? fromMe,
     migratedWallets,
   };
 }

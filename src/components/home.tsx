@@ -2,21 +2,32 @@
 
 import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { useViewer } from "@/lib/client/session";
+import { getSession, useViewer } from "@/lib/client/session";
 import { hasStarted } from "@/lib/client/started";
 import { insidePiApp } from "@/lib/pi/sdk";
 import { Loading } from "./states";
 
 // Each visitor sees one of these, so nobody downloads the others.
-const Dashboard = dynamic(() => import("./dashboard").then((m) => m.Dashboard), {
+const loadDashboard = () => import("./dashboard").then((m) => m.Dashboard);
+const loadFirstSteps = () => import("./first-steps").then((m) => m.FirstSteps);
+const loadSignIn = () => import("./sign-in-gate").then((m) => m.SignInScreen);
+
+// Starts the download before React does, which saves a round trip.
+if (typeof window !== "undefined" && insidePiApp()) {
+  void (getSession() ? loadDashboard() : hasStarted() ? loadSignIn() : loadFirstSteps()).catch(
+    () => {}, // The real import below reports it.
+  );
+}
+
+const Dashboard = dynamic(loadDashboard, {
   ssr: false,
   loading: () => <Loading />,
 });
-const FirstSteps = dynamic(() => import("./first-steps").then((m) => m.FirstSteps), {
+const FirstSteps = dynamic(loadFirstSteps, {
   ssr: false,
   loading: () => <Loading />,
 });
-const SignInScreen = dynamic(() => import("./sign-in-gate").then((m) => m.SignInScreen), {
+const SignInScreen = dynamic(loadSignIn, {
   ssr: false,
   loading: () => <Loading />,
 });

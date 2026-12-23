@@ -10,6 +10,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Its middleware imports next/server in a way only a bundler resolves.
+    server: { deps: { inline: ["next-intl"] } },
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     testTimeout: 30_000,
     hookTimeout: 60_000,

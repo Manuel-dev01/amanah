@@ -104,9 +104,6 @@ export function insidePiHost(): boolean {
 /**
  * Whether Pi sign-in can work here: Pi Browser or the Sandbox, but not PiNet,
  * which shows the app to people who don't have Pi Browser yet.
- *
- * The home page also runs this as text before React loads, so it must not use
- * anything defined outside it.
  */
 export function insidePiApp(): boolean {
   if (typeof window === "undefined") return false;
@@ -116,6 +113,18 @@ export function insidePiApp(): boolean {
   const embedder = origins && origins.length > 0 ? origins[0] : document.referrer;
   return !/^https:\/\/([^/]+\.)?pinet\.com(\/|$)/.test(embedder);
 }
+
+/**
+ * The same question as `insidePiApp`, as text the home page runs before React
+ * loads. Written out by hand: the server's own copy of that function is compiled
+ * for the server, where the answer is always no. A test keeps the two in step.
+ */
+export const INSIDE_PI_APP_TEXT = `(function(){
+if(/PiBrowser/i.test(navigator.userAgent))return true;
+if(window.parent===window)return false;
+var o=window.location.ancestorOrigins,e=o&&o.length>0?o[0]:document.referrer;
+return !/^https:\\/\\/([^/]+\\.)?pinet\\.com(\\/|$)/.test(e)
+})()`;
 
 /**
  * The Sandbox only answers when the SDK runs in sandbox mode, and Pi Browser

@@ -203,6 +203,11 @@
 }
 
 /* Set before React starts when the app is open in Pi. */
+.pi-splash,
 .in-pi .landing {
   display: none;
+}
+
+.in-pi .pi-splash {
+  display: contents;
 }
