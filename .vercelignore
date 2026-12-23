@@ -1,0 +1,11 @@
+# Only the source goes to Vercel.
+.data
+.env*
+.next
+.git
+.vercel
+node_modules
+coverage
+*.tsbuildinfo
+.pi-onboard.json
+tests
