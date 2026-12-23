@@ -18,6 +18,7 @@ export async function setCity(db: Db, user: User, city: string | null) {
  */
 export async function deleteUser(db: Db, user: User, now = new Date()) {
   await db.transaction(async (tx) => {
+    await tx.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
     await tx.delete(schema.listings).where(eq(schema.listings.sellerId, user.id));
     await tx.delete(notifications).where(eq(notifications.userId, user.id));
     await tx.delete(trustScores).where(eq(trustScores.userId, user.id));

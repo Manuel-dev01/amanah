@@ -47,10 +47,15 @@
     "myShop": "Barang jualan saya"
   },
   "SignIn": {
-    "title": "Masuk dengan Pi belum aktif",
-    "body": "Bagian Amanah ini memerlukan akun Pi. Perisai Penipuan dan halaman kepercayaan bisa dipakai tanpa masuk.",
+    "title": "Masuk dengan Pi",
+    "body": "Anda perlu masuk untuk menerima Pi, membuka toko, dan membangun catatan kepercayaan. Perisai Penipuan dan halaman kepercayaan bisa dipakai tanpa masuk.",
     "personaLabel": "Pengguna uji (hanya untuk pengembangan lokal)",
-    "signedOut": "Belum masuk"
+    "signedOut": "Belum masuk",
+    "button": "Masuk dengan Pi",
+    "busy": "Menunggu Pi…",
+    "openInPi": "Buka Amanah di Pi Browser untuk masuk.",
+    "signedInAs": "Masuk sebagai @{username}",
+    "signOut": "Keluar"
   },
   "Trust": {
     "people": "{count, plural, =0 {Belum ada pembeli terverifikasi} other {# pembeli terverifikasi berbeda}}",
@@ -239,7 +244,14 @@
     "listing_limit": "Kamu sudah mencapai batas. Hapus satu barang dulu.",
     "listing_blocked": "Teks ini mirip pola penipuan yang dikenal, jadi tidak bisa diterbitkan. Ubah lalu coba lagi.",
     "copilot_unavailable": "Bantuan menulis sedang tidak tersedia. Kamu bisa mengisinya sendiri.",
-    "dispute_closed": "Sengketa ini sudah selesai."
+    "dispute_closed": "Sengketa ini sudah selesai.",
+    "session_expired": "Anda telah keluar. Masuk lagi dengan Pi.",
+    "pi_browser_required": "Buka Amanah di Pi Browser untuk melakukan ini.",
+    "sign_in_cancelled": "Anda membatalkan proses masuk. Tidak ada yang dibagikan.",
+    "pi_token_invalid": "Pi tidak menerima proses masuk ini. Tutup Amanah, buka lagi, lalu coba lagi.",
+    "pi_unavailable": "Pi sedang tidak merespons. Coba lagi sebentar lagi.",
+    "username_required": "Amanah memerlukan nama pengguna Pi Anda. Masuk lagi dan izinkan.",
+    "account_conflict": "Nama pengguna ini sudah dipakai akun Amanah lain, jadi kami tidak memasukkan Anda."
   },
   "Shop": {
     "title": "Barang jualan saya",

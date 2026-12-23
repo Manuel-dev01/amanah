@@ -47,10 +47,15 @@
     "myShop": "Things I sell"
   },
   "SignIn": {
-    "title": "Pi sign-in isn't switched on yet",
-    "body": "This part of Amanah needs your Pi account. Scam Shield and trust pages work without signing in.",
+    "title": "Sign in with Pi",
+    "body": "You need this to get paid, open a shop and build your trust record. Scam Shield and trust pages work without it.",
     "personaLabel": "Test user (local development only)",
-    "signedOut": "Signed out"
+    "signedOut": "Signed out",
+    "button": "Sign in with Pi",
+    "busy": "Waiting for Pi…",
+    "openInPi": "Open Amanah in Pi Browser to sign in.",
+    "signedInAs": "Signed in as @{username}",
+    "signOut": "Sign out"
   },
   "Trust": {
     "people": "{count, plural, =0 {No verified buyers yet} one {# verified buyer} other {# different verified buyers}}",
@@ -239,7 +244,14 @@
     "listing_limit": "You've reached your limit. Remove something first.",
     "listing_blocked": "This text matches a known scam pattern, so it can't be published. Change it and try again.",
     "copilot_unavailable": "The writing helper isn't available right now. You can fill it in yourself.",
-    "dispute_closed": "This dispute is already resolved."
+    "dispute_closed": "This dispute is already resolved.",
+    "session_expired": "You were signed out. Sign in with Pi again.",
+    "pi_browser_required": "Open Amanah in Pi Browser to do this.",
+    "sign_in_cancelled": "You cancelled the sign-in. Nothing was shared.",
+    "pi_token_invalid": "Pi didn't accept this sign-in. Close Amanah, open it again and retry.",
+    "pi_unavailable": "Pi isn't answering right now. Try again in a minute.",
+    "username_required": "Amanah needs your Pi username. Sign in again and allow it.",
+    "account_conflict": "This username already belongs to another Amanah account, so we didn't sign you in."
   },
   "Shop": {
     "title": "Things I sell",

@@ -3,7 +3,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/client/api";
-import { setPersona, usePersona } from "@/lib/client/persona";
+import { setPersona } from "@/lib/client/persona";
+import { signOut } from "@/lib/client/pi-sign-in";
+import { setSession, useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { Notice } from "./notice";
 import { Failed, Loading } from "./states";
@@ -11,20 +13,22 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
-/** City and account deletion. Nothing to show when signed out. */
+/** City, signing out and account deletion. Nothing to show when signed out. */
 export function AccountSettings() {
   const t = useTranslations("Settings");
-  const persona = usePersona();
+  const viewer = useViewer();
   const [deleted, setDeleted] = useState(false);
   if (deleted) return <Notice live>{t("deleted")}</Notice>;
-  if (!persona) return null;
+  if (!viewer) return null;
   return (
-    <div key={persona} className="space-y-8">
+    <div key={viewer} className="space-y-8">
       <City />
+      <SignOut username={viewer} />
       <DeleteAccount
         onDeleted={() => {
           setDeleted(true);
           setPersona(null);
+          setSession(null);
         }}
       />
     </div>
@@ -80,6 +84,23 @@ function City() {
         </Notice>
       )}
     </form>
+  );
+}
+
+function SignOut({ username }: { username: string }) {
+  const t = useTranslations("SignIn");
+  async function leave() {
+    setPersona(null);
+    // Signed out on this device either way. An unreached session just expires.
+    await signOut().catch((error) => console.warn("[sign-out]", error));
+  }
+  return (
+    <section className="space-y-3">
+      <p className="text-muted-foreground">{t("signedInAs", { username })}</p>
+      <Button variant="outline" onClick={leave}>
+        {t("signOut")}
+      </Button>
+    </section>
   );
 }
 

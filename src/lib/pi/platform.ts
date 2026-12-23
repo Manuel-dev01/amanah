@@ -44,7 +44,7 @@ export async function sendNotifications(items: PiNotification[]): Promise<string
   return delivered.success ? delivered.data.delivered_notifications.map((n) => n.user_uid) : [];
 }
 
-/** Raw read with a user's access token. Used by the spike harness only. */
+/** Raw read with a user's access token. Never log the token. */
 export async function piGetAsUser(path: string, accessToken: string) {
   const response = await fetch(`${BASE}${path}`, {
     headers: { authorization: `Bearer ${accessToken}` },

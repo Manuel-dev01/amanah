@@ -26,12 +26,16 @@ export function setPersona(username: string | null) {
   listeners.forEach((notify) => notify());
 }
 
-function subscribe(listener: () => void) {
+export function subscribePersona(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
 /** `undefined` while the server-rendered page is still hydrating. */
 export function usePersona(): string | null | undefined {
-  return useSyncExternalStore<string | null | undefined>(subscribe, getPersona, () => undefined);
+  return useSyncExternalStore<string | null | undefined>(
+    subscribePersona,
+    getPersona,
+    () => undefined,
+  );
 }

@@ -101,6 +101,16 @@ export function insidePiHost(): boolean {
   return window.parent !== window || /PiBrowser/i.test(navigator.userAgent);
 }
 
+/**
+ * The Sandbox only answers when the SDK runs in sandbox mode, and Pi Browser
+ * only when it doesn't. Going by who embeds us lets one server do both.
+ */
+export function insideSandbox(): boolean {
+  if (process.env.NEXT_PUBLIC_PI_SANDBOX === "1") return true;
+  const embedder = window.location.ancestorOrigins?.[0] ?? document.referrer;
+  return /^https:\/\/sandbox\.minepi\.com(\/|$)/.test(embedder);
+}
+
 export class PiTimeoutError extends Error {
   constructor(label: string, ms: number) {
     super(`${label} did not answer within ${Math.round(ms / 1000)} s`);
@@ -133,7 +143,7 @@ let started = false;
 export function startPi() {
   if (started || !window.Pi) return;
   started = true;
-  const sandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === "1";
+  const sandbox = insideSandbox();
   try {
     // Not awaited: in a plain browser it never settles, and calls queue anyway.
     Promise.resolve(window.Pi.init({ version: "2.0", sandbox })).catch((error) =>

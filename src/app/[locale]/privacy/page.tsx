@@ -15,6 +15,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <ul>
         <li>Your Pi username, and an ID for you that Pi creates only for this app.</li>
         <li>Your Pi wallet address, so payments can be matched to you.</li>
+        <li>Whether Pi says you have a verified Mainnet wallet. It gives you the badge.</li>
         <li>Your language, and your city if you choose to add it.</li>
         <li>
           Your trades made through Amanah: the amount, the item text, the time and the other person.

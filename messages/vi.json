@@ -47,10 +47,15 @@
     "myShop": "Món tôi bán"
   },
   "SignIn": {
-    "title": "Chưa bật đăng nhập bằng Pi",
-    "body": "Phần này của Amanah cần tài khoản Pi. Lá chắn lừa đảo và trang uy tín dùng được mà không cần đăng nhập.",
+    "title": "Đăng nhập bằng Pi",
+    "body": "Bạn cần đăng nhập để nhận Pi, mở cửa hàng và xây dựng uy tín. Lá chắn lừa đảo và trang uy tín dùng được mà không cần đăng nhập.",
     "personaLabel": "Người dùng thử (chỉ khi phát triển trên máy)",
-    "signedOut": "Chưa đăng nhập"
+    "signedOut": "Chưa đăng nhập",
+    "button": "Đăng nhập bằng Pi",
+    "busy": "Đang chờ Pi…",
+    "openInPi": "Mở Amanah trong Pi Browser để đăng nhập.",
+    "signedInAs": "Đang đăng nhập: @{username}",
+    "signOut": "Đăng xuất"
   },
   "Trust": {
     "people": "{count, plural, =0 {Chưa có người mua đã xác minh} other {# người mua khác nhau đã xác minh}}",
@@ -239,7 +244,14 @@
     "listing_limit": "Bạn đã đạt giới hạn. Hãy gỡ bớt một món trước.",
     "listing_blocked": "Nội dung này giống một chiêu lừa đã biết nên không thể đăng. Hãy sửa rồi thử lại.",
     "copilot_unavailable": "Trợ giúp viết hiện chưa dùng được. Bạn có thể tự điền.",
-    "dispute_closed": "Khiếu nại này đã được giải quyết."
+    "dispute_closed": "Khiếu nại này đã được giải quyết.",
+    "session_expired": "Bạn đã bị đăng xuất. Hãy đăng nhập lại bằng Pi.",
+    "pi_browser_required": "Mở Amanah trong Pi Browser để làm việc này.",
+    "sign_in_cancelled": "Bạn đã hủy đăng nhập. Không có thông tin nào được chia sẻ.",
+    "pi_token_invalid": "Pi không chấp nhận lần đăng nhập này. Hãy đóng Amanah, mở lại rồi thử lại.",
+    "pi_unavailable": "Pi hiện không phản hồi. Hãy thử lại sau một phút.",
+    "username_required": "Amanah cần tên người dùng Pi của bạn. Hãy đăng nhập lại và cho phép.",
+    "account_conflict": "Tên người dùng này đã thuộc về một tài khoản Amanah khác, nên chúng tôi không đăng nhập cho bạn."
   },
   "Shop": {
     "title": "Món tôi bán",

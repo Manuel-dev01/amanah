@@ -96,8 +96,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             <DevBar />
           </footer>
           <Nav />
+          <PiBoot />
         </NextIntlClientProvider>
-        <PiBoot />
       </body>
     </html>
   );

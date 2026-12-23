@@ -54,6 +54,22 @@ export const users = pgTable(
   (t) => [uniqueIndex("users_username_lower").on(sql`lower(${t.username})`)],
 );
 
+/** Signed-in devices. Bearer tokens, since iOS drops cookies in Pi Browser's frame. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** SHA-256 of the token. The token itself is never stored. */
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: createdAt(),
+    expiresAt: ts("expires_at").notNull(),
+  },
+  (t) => [index("sessions_user").on(t.userId), index("sessions_expiry").on(t.expiresAt)],
+);
+
 export const intents = pgTable(
   "intents",
   {

@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import Script from "next/script";
+import { useLocale } from "next-intl";
+import { resumeSignIn } from "@/lib/client/pi-sign-in";
 import { PI_SDK_URL, piScriptFailed, startPi } from "@/lib/pi/sdk";
 
 /**
@@ -9,6 +12,11 @@ import { PI_SDK_URL, piScriptFailed, startPi } from "@/lib/pi/sdk";
  * 1 MB, so it loads after hydration instead of holding up the first paint.
  */
 export function PiBoot() {
+  const locale = useLocale();
+  useEffect(() => {
+    // Quiet: if it fails, the person keeps the session they already have.
+    resumeSignIn(locale).catch((error) => console.warn("[sign-in] resume failed", error));
+  }, [locale]);
   return (
     <Script
       src={PI_SDK_URL}

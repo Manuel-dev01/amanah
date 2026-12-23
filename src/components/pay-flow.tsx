@@ -5,7 +5,8 @@ import { CircleCheck, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
-import { usePersona } from "@/lib/client/persona";
+import { authenticateWithPi } from "@/lib/client/pi-sign-in";
+import { useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useIntent } from "@/lib/client/use-intent";
 import type { IntentView } from "@/lib/intents/view";
@@ -140,7 +141,7 @@ function Detail({
 function WalletButton({ id }: { id: string }) {
   const t = useTranslations("Pay");
   const errorText = useErrorText();
-  const persona = usePersona();
+  const viewer = useViewer();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -150,6 +151,7 @@ function WalletButton({ id }: { id: string }) {
     try {
       if (!insidePiHost()) throw new ApiFailure(0, "generic");
       const pi = await piReady();
+      await authenticateWithPi();
       const { xdr } = await api<{ xdr: string }>(`/api/intents/${id}/xdr`, { method: "POST" });
       const signed = signedXdrFrom(await pi.Wallet.signTransaction(xdr));
       if (!signed) throw new Error("Pi Wallet returned no signed transaction");
@@ -163,7 +165,7 @@ function WalletButton({ id }: { id: string }) {
     }
   }
 
-  if (!persona) return null;
+  if (!viewer) return null;
   return (
     <div className="space-y-3">
       <Button size="lg" className="w-full" onClick={pay} disabled={busy}>
