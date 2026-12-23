@@ -1,0 +1,37 @@
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { ApiError, handle, readJson } from "@/lib/api/errors";
+import { devPersonasEnabled } from "@/lib/auth/dev-persona";
+import { requireViewer } from "@/lib/auth/viewer";
+import { getDb } from "@/lib/db";
+import { memoFor } from "@/lib/intents/codes";
+import { checkIntents, getIntent } from "@/lib/intents/service";
+
+/**
+ * Local development only: pretends the test user paid, so the paid screens can
+ * be worked on without a wallet. Doesn't exist in a production build.
+ */
+export const POST = handle(async (request: Request) => {
+  if (!devPersonasEnabled()) throw new ApiError("not_found");
+  const viewer = await requireViewer(request);
+  const { id, amount } = await readJson(
+    request,
+    z.object({ id: z.string(), amount: z.string().optional() }),
+  );
+  const db = await getDb();
+  const intent = await getIntent(db, id);
+  if (!intent || !viewer.walletAddress) throw new ApiError("not_found");
+  const { settled } = await checkIntents(db, [intent], async () => [
+    {
+      id: `dev-${randomBytes(6).toString("hex")}`,
+      txHash: `dev${randomBytes(30).toString("hex")}`,
+      from: viewer.walletAddress!,
+      to: intent.sellerWallet,
+      amount: amount ?? intent.amount,
+      memo: memoFor(intent.shortCode),
+      ledger: null,
+      createdAt: new Date(),
+    },
+  ]);
+  return Response.json({ settled: settled.length });
+});

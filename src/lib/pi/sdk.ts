@@ -1,0 +1,148 @@
+/**
+ * Typed access to the Pi SDK (sdk.minepi.com/pi-sdk.js, read 2026-12-22).
+ * Covers what Amanah and the spikes use, including calls missing from the docs.
+ */
+export type PiScope =
+  | "username"
+  | "payments"
+  | "wallet_address"
+  | "in_app_notifications"
+  | "preferred_language"
+  | "roles"
+  | "platform";
+
+export interface PiAuthResult {
+  accessToken: string;
+  user: { uid: string; username?: string; [key: string]: unknown };
+}
+
+export interface PiShareFile {
+  file: Blob | string;
+  filename: string;
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  title?: string;
+  message?: string;
+}
+
+interface ExecuteOptions {
+  mode?: "simulate" | "submit";
+}
+
+export interface PiSubscriptionApi {
+  registerService(
+    merchant: string,
+    name: string,
+    priceStroops: string,
+    periodSeconds: string,
+    trialSeconds: string,
+    approvePeriods: string,
+    options?: ExecuteOptions,
+  ): Promise<unknown>;
+  subscribe(
+    subscriber: string,
+    serviceId: string,
+    autoRenew: boolean,
+    periods: string,
+    options?: ExecuteOptions,
+  ): Promise<unknown>;
+  process(
+    merchant: string,
+    serviceId: string,
+    offset: number,
+    limit: number,
+    options?: ExecuteOptions,
+  ): Promise<unknown>;
+  getMerchantServices(merchant: string, options?: ExecuteOptions): Promise<unknown>;
+  isSubscriptionActive(subscriber: string, serviceId: string): Promise<unknown>;
+}
+
+export interface PiSdk {
+  init(config: { version: "2.0"; sandbox?: boolean }): Promise<void> | void;
+  authenticate(
+    scopes: PiScope[],
+    onIncompletePaymentFound: (payment: unknown) => void,
+  ): Promise<PiAuthResult>;
+  nativeFeaturesList(): Promise<string[]>;
+  /** Resolves with the scanned text, or null. */
+  scanQrCode(config?: unknown): Promise<string | null>;
+  shareFile(options: PiShareFile): Promise<void>;
+  openShareDialog(title: string, message: string): unknown;
+  copyText(text: string): Promise<unknown>;
+  /** PiNet only. Rejects everywhere else. */
+  showDownloadPiBrowserModal(): Promise<void>;
+  getPiHostAppInfo(): Promise<{ hostApp?: string }>;
+  Wallet: {
+    signTransaction(xdr: string): Promise<unknown>;
+    submitTransaction(xdr: string): Promise<unknown>;
+    getUserMigratedWalletAddresses(): Promise<{ wallets: { publicKey: string }[] }>;
+    getUserWalletAddresses(): Promise<{ wallets: { publicKey: string }[] }>;
+  };
+  SmartContract: {
+    Subscription: PiSubscriptionApi;
+    pollTransaction(hash: string): Promise<{ status: string }>;
+  };
+}
+
+declare global {
+  interface Window {
+    Pi?: PiSdk;
+  }
+}
+
+export const PI_SDK_URL = "https://sdk.minepi.com/pi-sdk.js";
+
+/**
+ * Pi Browser, the Sandbox and PiNet all load the app in a frame. In a plain
+ * browser tab nothing answers the SDK's messages, so its calls hang for two
+ * minutes. Check this first.
+ */
+export function insidePiHost(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.parent !== window || /PiBrowser/i.test(navigator.userAgent);
+}
+
+export class PiTimeoutError extends Error {
+  constructor(label: string, ms: number) {
+    super(`${label} did not answer within ${Math.round(ms / 1000)} s`);
+    this.name = "PiTimeoutError";
+  }
+}
+
+export function withTimeout<T>(label: string, work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new PiTimeoutError(label, ms)), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
+let markReady: (sdk: PiSdk) => void;
+let markFailed: (error: Error) => void;
+const ready = new Promise<PiSdk>((resolve, reject) => {
+  markReady = resolve;
+  markFailed = reject;
+});
+ready.catch(() => {}); // Each caller handles its own failure.
+
+/** Resolves once the script has loaded and `Pi.init` has been called. */
+export const piReady = (ms = 20_000) => withTimeout("Pi SDK", ready, ms);
+
+let started = false;
+
+/** Called by the root layout on every page, so Pi counts the visit. */
+export function startPi() {
+  if (started || !window.Pi) return;
+  started = true;
+  const sandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === "1";
+  try {
+    // Not awaited: in a plain browser it never settles, and calls queue anyway.
+    Promise.resolve(window.Pi.init({ version: "2.0", sandbox })).catch((error) =>
+      console.warn("[pi] init failed", error),
+    );
+    markReady(window.Pi);
+  } catch (error) {
+    markFailed(error instanceof Error ? error : new Error(String(error)));
+  }
+}
+
+export const piScriptFailed = () => markFailed(new Error("The Pi SDK script did not load"));

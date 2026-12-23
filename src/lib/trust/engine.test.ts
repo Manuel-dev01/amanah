@@ -1,0 +1,244 @@
+import { describe, expect, it } from "vitest";
+import {
+  computeTrust,
+  explain,
+  pairWeight,
+  recencyDecay,
+  type TrustPerson,
+  type TrustTrade,
+} from "./engine";
+import { chooseSeeds, personalisedPageRank } from "./pagerank";
+
+const NOW = new Date("2027-01-05T12:00:00Z");
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
+let n = 0;
+const trade = (buyerId: string, sellerId: string, over: Partial<TrustTrade> = {}): TrustTrade => ({
+  id: `t${n++}`,
+  buyerId,
+  sellerId,
+  amount: 10,
+  settledAt: daysAgo(5),
+  bothVerified: true,
+  buyerRating: null,
+  lostDispute: false,
+  ...over,
+});
+const people = (ids: string[], over: Partial<TrustPerson> = {}) =>
+  new Map(ids.map((id) => [id, { id, since: daysAgo(400), city: null, ...over }]));
+const buyers = (count: number) => Array.from({ length: count }, (_, i) => `b${i}`);
+
+describe("weights", () => {
+  it("halves every 90 days", () => {
+    expect(recencyDecay(daysAgo(90), NOW)).toBeCloseTo(0.5);
+    expect(recencyDecay(daysAgo(180), NOW)).toBeCloseTo(0.25);
+  });
+
+  it("caps what one repeat customer can add at two trades' worth", () => {
+    const one = pairWeight([trade("b", "s")], NOW);
+    const fifty = pairWeight(
+      Array.from({ length: 50 }, () => trade("b", "s")),
+      NOW,
+    );
+    expect(fifty).toBeLessThan(one * 2.001);
+  });
+
+  it("gives dust, problem trades and lost disputes no weight", () => {
+    expect(pairWeight([trade("b", "s", { amount: 0.01 })], NOW)).toBe(0);
+    expect(pairWeight([trade("b", "s", { buyerRating: "problem" })], NOW)).toBe(0);
+    expect(pairWeight([trade("b", "s", { lostDispute: true })], NOW)).toBe(0);
+  });
+});
+
+describe("computeTrust", () => {
+  it("rewards many different buyers over one loyal one", () => {
+    const wide = buyers(20).map((b) => trade(b, "s"));
+    const narrow = Array.from({ length: 20 }, () => trade("b0", "s"));
+    const ids = people(["s", ...buyers(20)]);
+    const a = computeTrust("s", wide, ids, NOW);
+    const b = computeTrust("s", narrow, ids, NOW);
+    // The score saturates towards 100, so the gap is smaller than the raw 10x.
+    expect(a.score).toBeGreaterThan(b.score * 4);
+    expect(a.independentCounterparties).toBe(20);
+    expect(b.independentCounterparties).toBe(1);
+  });
+
+  it("ignores unverified, unknown and self trades", () => {
+    const result = computeTrust(
+      "s",
+      [
+        trade("b0", "s", { bothVerified: false }),
+        trade("s", "s"),
+        { ...trade("b1", "s"), buyerId: null },
+      ],
+      people(["s", "b0", "b1"]),
+      NOW,
+    );
+    expect(result).toMatchObject({ score: 0, settledTrades: 0, independentCounterparties: 0 });
+  });
+
+  it("does not let someone buy a seller's reputation with purchases", () => {
+    const result = computeTrust(
+      "scammer",
+      buyers(30).map((shop) => trade("scammer", shop, { amount: 1 })),
+      people(["scammer", ...buyers(30)]),
+      NOW,
+    );
+    expect(result.score).toBe(0);
+    expect(result.settledTrades).toBe(0);
+    expect(result.purchases).toBe(30);
+  });
+
+  it("drops the score sharply when buyers report problems", () => {
+    const ids = people(["s", ...buyers(12)]);
+    const clean = computeTrust(
+      "s",
+      buyers(12).map((b) => trade(b, "s")),
+      ids,
+      NOW,
+    );
+    const bad = computeTrust(
+      "s",
+      buyers(12).map((b, i) => trade(b, "s", { buyerRating: i < 4 ? "problem" : null })),
+      ids,
+      NOW,
+    );
+    expect(bad.problems).toBe(4);
+    expect(bad.score).toBeLessThan(clean.score * 0.4);
+  });
+
+  it("counts distinct cities, ignoring case", () => {
+    const ids = people(["s", "b0", "b1", "b2"]);
+    ids.get("b0")!.city = "Lagos";
+    ids.get("b1")!.city = "lagos ";
+    ids.get("b2")!.city = "Hanoi";
+    const result = computeTrust(
+      "s",
+      ["b0", "b1", "b2"].map((b) => trade(b, "s")),
+      ids,
+      NOW,
+    );
+    expect(result.cities).toBe(2);
+  });
+});
+
+describe("collusion defence", () => {
+  it("flags ping-pong pairs", () => {
+    const result = computeTrust(
+      "a",
+      [trade("b", "a"), trade("a", "b", { amount: 9.5 }), trade("honest", "a")],
+      people(["a", "b", "honest"]),
+      NOW,
+    );
+    expect(result.flags.map((f) => f.code)).toContain("reciprocal");
+    expect(result.independentCounterparties).toBe(1);
+  });
+
+  it("does not flag two merchants who bought very different amounts", () => {
+    const result = computeTrust(
+      "a",
+      [trade("b", "a", { amount: 100 }), trade("a", "b", { amount: 5 })],
+      people(["a", "b"]),
+      NOW,
+    );
+    expect(result.flags).toEqual([]);
+  });
+
+  it("flags a ring that only trades with itself", () => {
+    const ring = ["a", "b", "c", "d", "e"];
+    const trades = ring.flatMap((seller, i) =>
+      ring.filter((_, j) => j > i).map((buyer) => trade(buyer, seller, { amount: 10 + i })),
+    );
+    const honest = computeTrust(
+      "s",
+      buyers(4).map((b) => trade(b, "s")),
+      people(["s", ...buyers(4)]),
+      NOW,
+    );
+    const result = computeTrust("a", trades, people(ring), NOW);
+    expect(result.flags.map((f) => f.code)).toContain("isolated_cluster");
+    expect(result.independentCounterparties).toBe(0);
+    expect(result.score).toBeLessThan(honest.score / 2);
+  });
+
+  it("does not flag buyers who don't know each other", () => {
+    const result = computeTrust(
+      "s",
+      buyers(6).map((b) => trade(b, "s")),
+      people(["s", ...buyers(6)]),
+      NOW,
+    );
+    expect(result.flags).toEqual([]);
+  });
+
+  it("flags a burst from brand-new accounts but not from old wallets", () => {
+    const trades = buyers(6).map((b) => trade(b, "s"));
+    const fresh = people(["s", ...buyers(6)], { since: daysAgo(6) });
+    const old = people(["s", ...buyers(6)]);
+    expect(computeTrust("s", trades, fresh, NOW).flags.map((f) => f.code)).toEqual([
+      "new_account_burst",
+    ]);
+    expect(computeTrust("s", trades, old, NOW).flags).toEqual([]);
+  });
+});
+
+describe("explain", () => {
+  it("reads as one plain sentence", () => {
+    const base = { score: 1, purchases: 0, flags: [], problems: 0 };
+    expect(
+      explain({
+        ...base,
+        settledTrades: 41,
+        independentCounterparties: 37,
+        cities: 9,
+        daysActive: 63,
+      }),
+    ).toBe("41 trades with 37 different verified Pioneers in 9 cities over 63 days.");
+    expect(
+      explain({
+        ...base,
+        settledTrades: 1,
+        independentCounterparties: 1,
+        cities: 0,
+        daysActive: 1,
+      }),
+    ).toBe("1 trade with 1 verified Pioneer over 1 day.");
+  });
+});
+
+describe("personalised PageRank (v2)", () => {
+  it("gives a self-trading ring nothing, however busy it is", () => {
+    const honest = [trade("seed", "shop"), trade("shop", "farm")];
+    const ring = Array.from({ length: 30 }, (_, i) => trade(`r${i % 3}`, `r${(i + 1) % 3}`));
+    const rank = personalisedPageRank([...honest, ...ring], ["seed"], NOW);
+    expect(rank.get("shop")).toBeGreaterThan(0.1);
+    expect(rank.get("r0")).toBe(0);
+  });
+
+  it("conserves total trust", () => {
+    const trades = [trade("a", "b"), trade("b", "c"), trade("c", "a"), trade("a", "d")];
+    const total = [...personalisedPageRank(trades, ["a"], NOW).values()].reduce((x, y) => x + y, 0);
+    expect(total).toBeCloseTo(1, 9);
+  });
+
+  it("only seeds long-standing, diverse, clean accounts", () => {
+    const good = {
+      id: "good",
+      since: daysAgo(100),
+      independentCounterparties: 12,
+      problems: 0,
+      flagged: false,
+    };
+    expect(
+      chooseSeeds(
+        [
+          good,
+          { ...good, id: "new", since: daysAgo(10) },
+          { ...good, id: "narrow", independentCounterparties: 3 },
+          { ...good, id: "flagged", flagged: true },
+          { ...good, id: "bad", problems: 1 },
+        ],
+        NOW,
+      ),
+    ).toEqual(["good"]);
+  });
+});

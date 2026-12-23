@@ -1,0 +1,241 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+const createdAt = () => ts("created_at").notNull().defaultNow();
+const piAmount = (name: string) => numeric(name, { precision: 20, scale: 7 });
+
+export const networkEnum = pgEnum("pi_network", ["testnet", "mainnet"]);
+export const intentStatus = pgEnum("intent_status", ["open", "paid", "expired", "cancelled"]);
+export const payPath = pgEnum("pay_path", ["A", "B"]);
+export const ratingValue = pgEnum("rating_value", ["good", "problem"]);
+export const disputeStatus = pgEnum("dispute_status", ["open", "reviewing", "resolved"]);
+export const disputeResolution = pgEnum("dispute_resolution", [
+  "for_opener",
+  "against_opener",
+  "mutual",
+  "withdrawn",
+]);
+export const verdictEnum = pgEnum("scam_verdict", ["safe", "caution", "likely_scam"]);
+
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    /** App-scoped uid from Pi's /v2/me. Never shown publicly. */
+    piUid: text("pi_uid").notNull().unique(),
+    username: text("username").notNull(),
+    verifiedAt: ts("verified_at"),
+    walletAddress: text("wallet_address").unique(),
+    /** First on-chain activity of the wallet, used to spot brand-new accounts. */
+    walletFirstSeenAt: ts("wallet_first_seen_at"),
+    locale: text("locale"),
+    city: text("city"),
+    proUntil: ts("pro_until"),
+    createdAt: createdAt(),
+    /** Set by "Delete my data": the row is anonymised, its trade edges stay. */
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [uniqueIndex("users_username_lower").on(sql`lower(${t.username})`)],
+);
+
+export const intents = pgTable(
+  "intents",
+  {
+    /** Short random id, kept small so the QR code stays easy to scan. */
+    id: text("id").primaryKey(),
+    /** Goes on-chain as the memo `AMN-<shortCode>`. */
+    shortCode: text("short_code").notNull().unique(),
+    network: networkEnum("network").notNull(),
+    sellerId: uuid("seller_id")
+      .notNull()
+      .references(() => users.id),
+    /** Snapshot, so a later wallet change can't redirect or orphan a payment. */
+    sellerWallet: text("seller_wallet").notNull(),
+    amount: piAmount("amount").notNull(),
+    item: text("item"),
+    status: intentStatus("status").notNull().default("open"),
+    path: payPath("path"),
+    /** Largest matching payment seen when it was below the asked amount. */
+    underpaidAmount: piAmount("underpaid_amount"),
+    createdVia: text("created_via").notNull().default("app"),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("intents_seller").on(t.sellerId, t.createdAt),
+    index("intents_status").on(t.status, t.expiresAt),
+  ],
+);
+
+export const trades = pgTable(
+  "trades",
+  {
+    id: id(),
+    intentId: text("intent_id")
+      .notNull()
+      .unique()
+      .references(() => intents.id),
+    network: networkEnum("network").notNull(),
+    /** Null when the paying wallet doesn't belong to an Amanah user. */
+    buyerId: uuid("buyer_id").references(() => users.id),
+    buyerWallet: text("buyer_wallet").notNull(),
+    sellerId: uuid("seller_id")
+      .notNull()
+      .references(() => users.id),
+    amount: piAmount("amount").notNull(),
+    txHash: text("tx_hash").notNull().unique(),
+    ledger: integer("ledger"),
+    memo: text("memo").notNull(),
+    settledAt: ts("settled_at").notNull(),
+    /** Both sides verified, and distinct people, at settlement time. */
+    bothVerified: boolean("both_verified").notNull(),
+  },
+  (t) => [
+    index("trades_seller").on(t.sellerId, t.settledAt),
+    index("trades_buyer").on(t.buyerId, t.settledAt),
+  ],
+);
+
+export const ratings = pgTable(
+  "ratings",
+  {
+    tradeId: uuid("trade_id")
+      .notNull()
+      .references(() => trades.id),
+    raterId: uuid("rater_id")
+      .notNull()
+      .references(() => users.id),
+    value: ratingValue("value").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.tradeId, t.raterId] })],
+);
+
+export const disputes = pgTable("disputes", {
+  id: id(),
+  tradeId: uuid("trade_id")
+    .notNull()
+    .unique()
+    .references(() => trades.id),
+  openedBy: uuid("opened_by")
+    .notNull()
+    .references(() => users.id),
+  status: disputeStatus("status").notNull().default("open"),
+  openerStatement: text("opener_statement").notNull(),
+  responderStatement: text("responder_statement"),
+  aiSummary: text("ai_summary"),
+  resolution: disputeResolution("resolution"),
+  createdAt: createdAt(),
+  resolvedAt: ts("resolved_at"),
+});
+
+export const trustScores = pgTable("trust_scores", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  score: real("score").notNull(),
+  independentCounterparties: integer("independent_counterparties").notNull(),
+  settledTrades: integer("settled_trades").notNull(),
+  cities: integer("cities").notNull(),
+  daysActive: integer("days_active").notNull(),
+  problems: integer("problems").notNull(),
+  explanation: text("explanation").notNull(),
+  /** Admin-only. Never returned by a public endpoint. */
+  flags: jsonb("flags").$type<{ code: string; reason: string }[]>().notNull(),
+  computedAt: ts("computed_at").notNull(),
+});
+
+export const scamChecks = pgTable(
+  "scam_checks",
+  {
+    id: id(),
+    userId: uuid("user_id").references(() => users.id),
+    /** Hash of the content, language and counterparty. The content is never stored. */
+    contentHash: text("content_hash").notNull(),
+    verdict: verdictEnum("verdict").notNull(),
+    reasons: jsonb("reasons").$type<string[]>().notNull(),
+    nextStep: text("next_step").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("scam_checks_hash").on(t.contentHash, t.createdAt),
+    index("scam_checks_user").on(t.userId, t.createdAt),
+  ],
+);
+
+export const proPayments = pgTable("pro_payments", {
+  id: id(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  piPaymentId: text("pi_payment_id").notNull().unique(),
+  amount: piAmount("amount").notNull(),
+  status: text("status").notNull(),
+  network: networkEnum("network").notNull(),
+  txid: text("txid"),
+  createdAt: createdAt(),
+});
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    kind: text("kind").notNull(),
+    payload: jsonb("payload").$type<Record<string, string>>().notNull(),
+    createdAt: createdAt(),
+    /** Null until Pi's notification API accepts it. */
+    sentAt: ts("sent_at"),
+  },
+  (t) => [index("notifications_unsent").on(t.sentAt, t.createdAt)],
+);
+
+export const apiKeys = pgTable("api_keys", {
+  id: id(),
+  name: text("name").notNull(),
+  /** SHA-256 of the key. The key itself is shown once and never stored. */
+  keyHash: text("key_hash").notNull().unique(),
+  createdAt: createdAt(),
+  lastUsedAt: ts("last_used_at"),
+  revokedAt: ts("revoked_at"),
+});
+
+export const spikeLogs = pgTable("spike_logs", {
+  id: id(),
+  runId: text("run_id").notNull(),
+  spike: text("spike").notNull(),
+  step: text("step").notNull(),
+  outcome: text("outcome").notNull(),
+  durationMs: integer("duration_ms").notNull(),
+  network: networkEnum("network").notNull(),
+  device: text("device").notNull(),
+  detail: jsonb("detail").notNull(),
+  createdAt: createdAt(),
+});
+
+export type User = typeof users.$inferSelect;
+export type Intent = typeof intents.$inferSelect;
+export type Trade = typeof trades.$inferSelect;
+export type TrustScore = typeof trustScores.$inferSelect;

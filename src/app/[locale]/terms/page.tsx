@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { Prose } from "@/components/prose";
+import { pageLocale } from "@/i18n/page";
+
+export const metadata: Metadata = { title: "Terms of use" };
+
+export default async function TermsPage({ params }: PageProps<"/[locale]/terms">) {
+  await pageLocale(params);
+  return (
+    <Prose>
+      <h1>Terms of use</h1>
+      <p>Draft, last updated 23 December 2026. It applies once Amanah launches.</p>
+
+      <h2>What Amanah does</h2>
+      <p>
+        Amanah helps you check who you&apos;re trading with and records trades that settle on the Pi
+        blockchain. Payments go straight from the buyer&apos;s wallet to the seller&apos;s wallet.
+      </p>
+
+      <h2>What Amanah doesn&apos;t do</h2>
+      <ul>
+        <li>We never hold your Pi. Amanah isn&apos;t an escrow, a bank or an exchange.</li>
+        <li>We can&apos;t reverse a payment or give you your Pi back.</li>
+        <li>
+          We aren&apos;t part of any trade, and we don&apos;t guarantee goods, services or people.
+        </li>
+      </ul>
+
+      <h2>Trust records and Scam Shield</h2>
+      <p>
+        A trust record describes past trades. It isn&apos;t a promise about the next one. Scam
+        Shield can be wrong in both directions. Use your own judgement before you pay.
+      </p>
+
+      <h2>Disputes</h2>
+      <p>
+        Either person can open a dispute within 72 hours of a trade. The outcome can change a trust
+        record. It never moves money.
+      </p>
+
+      <h2>Fair use</h2>
+      <ul>
+        <li>Trade only in Pi, and only things that are legal where you live.</li>
+        <li>
+          Don&apos;t trade with yourself or in circles to build a record. We detect this and
+          discount it.
+        </li>
+        <li>Don&apos;t pretend to be someone else, or use Amanah to deceive people.</li>
+      </ul>
+      <p>We can limit accounts that break these rules.</p>
+
+      <p>Amanah is an independent app. It isn&apos;t made or endorsed by Pi Network.</p>
+    </Prose>
+  );
+}
