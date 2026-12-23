@@ -5,7 +5,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { PiBoot } from "@/components/pi-boot";
 import { routing } from "@/i18n/routing";
-import { siteUrl } from "@/lib/site";
+import { hostUrl } from "@/lib/site";
 import "../globals.css";
 
 const onest = Onest({ variable: "--font-onest", subsets: ["latin"], display: "swap" });
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "Meta" });
   return {
-    metadataBase: new URL(siteUrl()),
+    metadataBase: new URL(hostUrl()),
     title: { default: t("title"), template: "%s · Amanah" },
     description: t("description"),
     applicationName: "Amanah",

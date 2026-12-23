@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/prose";
 import { pageLocale } from "@/i18n/page";
-import { siteUrl } from "@/lib/site";
+import { hostUrl, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Trust API for developers" };
 
 export default async function DevelopersPage({ params }: PageProps<"/[locale]/developers">) {
   await pageLocale(params);
-  const base = siteUrl();
+  const base = hostUrl();
   return (
     <Prose>
       <h1>Trust API for developers</h1>
@@ -28,7 +28,7 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
   "problems": 0,
   "score": 86.1,
   "explanation": "28 trades with 23 different verified Pioneers in 6 cities over 41 days.",
-  "url": "${base}/u/amina_stores"
+  "url": "${siteUrl()}/u/amina_stores"
 }`}</code>
       </pre>
       <p>
