@@ -2,11 +2,20 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { withinLimit } from "@/lib/api/rate-limit";
 import { schema, type Db } from "@/lib/db";
-import type { Intent } from "@/lib/db/schema";
+import type { Intent, User } from "@/lib/db/schema";
 import { normalizeAmount } from "@/lib/money";
 import { publicTrust, type PublicTrust } from "@/lib/trust/service";
 import { memoFor } from "./codes";
-import { checkIntents, effectiveStatus, getIntent } from "./service";
+import {
+  BUYER_STAGE_MS,
+  checkIntents,
+  effectiveStatus,
+  getIntent,
+  paidBefore,
+  type BuyerStage,
+} from "./service";
+
+const { users, trades } = schema;
 
 /** What anyone holding the QR code may see. */
 export interface IntentView {
@@ -16,13 +25,34 @@ export interface IntentView {
   item: string | null;
   memo: string;
   sellerWallet: string;
+  /** What has arrived so far, when it's less than asked. */
   underpaidAmount: string | null;
   expiresAt: string;
   seller: PublicTrust;
+  /** A buyer has this request open right now. Named only to the seller. */
+  buyer: { stage: BuyerStage; name: string | null } | null;
+  /** Only for the two people in the trade. */
+  trade: {
+    id: string;
+    buyer: string | null;
+    /** Both people were verified, so it can add to the seller's record. */
+    counted: boolean;
+    repeat: boolean;
+  } | null;
 }
 
-export async function viewIntent(db: Db, intent: Intent, now = new Date()): Promise<IntentView> {
-  const [seller] = await db.select().from(schema.users).where(eq(schema.users.id, intent.sellerId));
+export async function viewIntent(
+  db: Db,
+  intent: Intent,
+  { viewer = null, now = new Date() }: { viewer?: User | null; now?: Date } = {},
+): Promise<IntentView> {
+  const [seller] = await db.select().from(users).where(eq(users.id, intent.sellerId));
+  const isSeller = viewer?.id === seller.id;
+  const watching =
+    intent.status === "open" &&
+    intent.buyerStage !== null &&
+    intent.buyerStageAt !== null &&
+    now.getTime() - intent.buyerStageAt.getTime() < BUYER_STAGE_MS;
   return {
     id: intent.id,
     status: effectiveStatus(intent, now),
@@ -33,6 +63,30 @@ export async function viewIntent(db: Db, intent: Intent, now = new Date()): Prom
     underpaidAmount: intent.underpaidAmount ? normalizeAmount(intent.underpaidAmount) : null,
     expiresAt: intent.expiresAt.toISOString(),
     seller: await publicTrust(db, seller, now),
+    buyer: watching
+      ? {
+          stage: intent.buyerStage!,
+          name: isSeller ? await usernameOf(db, intent.buyerId) : null,
+        }
+      : null,
+    trade: intent.status === "paid" && viewer ? await tradeFor(db, intent, viewer) : null,
+  };
+}
+
+async function usernameOf(db: Db, id: string | null): Promise<string | null> {
+  if (!id) return null;
+  const [user] = await db.select().from(users).where(eq(users.id, id));
+  return user && !user.deletedAt ? user.username : null;
+}
+
+async function tradeFor(db: Db, intent: Intent, viewer: User): Promise<IntentView["trade"]> {
+  const [trade] = await db.select().from(trades).where(eq(trades.intentId, intent.id));
+  if (!trade || (trade.sellerId !== viewer.id && trade.buyerId !== viewer.id)) return null;
+  return {
+    id: trade.id,
+    buyer: await usernameOf(db, trade.buyerId),
+    counted: trade.bothVerified,
+    repeat: await paidBefore(db, trade),
   };
 }
 

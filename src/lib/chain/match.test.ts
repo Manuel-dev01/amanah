@@ -61,10 +61,18 @@ describe("matchPayment", () => {
     });
   });
 
-  it("settles when a full payment follows a short one", () => {
-    const short = pay({ amount: "1" });
-    const full = pay({ createdAt: new Date("2026-12-24T10:05:00Z") });
-    expect(matchPayment(intent, [full, short])).toMatchObject({ kind: "settled", payment: full });
+  it("adds up payments from one wallet, in the order they arrived", () => {
+    const first = pay({ amount: "7.5" });
+    const rest = pay({ amount: "2.5", createdAt: new Date("2026-12-24T10:05:00Z") });
+    expect(matchPayment(intent, [rest, first])).toEqual({
+      kind: "settled",
+      payment: { ...rest, amount: "10" },
+    });
+  });
+
+  it("doesn't add up payments from different wallets", () => {
+    const payments = [pay({ amount: "6" }), pay({ amount: "7", from: "GFRIEND" })];
+    expect(matchPayment(intent, payments)).toEqual({ kind: "underpaid", received: "7" });
   });
 
   it.each([

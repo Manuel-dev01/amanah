@@ -2,19 +2,25 @@ import "server-only";
 import { and, eq, ne } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
-import type { User } from "@/lib/db/schema";
+import type { DisputeReason, User } from "@/lib/db/schema";
+import { feedbackOpen } from "@/lib/intents/service";
 import { normalizeAmount } from "@/lib/money";
+import { problemState } from "@/lib/trust/problem";
 import { recomputeTrust } from "@/lib/trust/service";
+import { GONE } from "@/lib/users/service";
 
 const { trades, intents, users, ratings, disputes } = schema;
 
-/** Ratings and disputes both close 72 hours after settlement. */
-export const FEEDBACK_WINDOW_MS = 72 * 60 * 60_000;
+interface Statement {
+  text: string;
+  at: string;
+}
 
 export interface TradeDetail {
   id: string;
   role: "buyer" | "seller";
   counterparty: string | null;
+  counterpartyVerified: boolean;
   amount: string;
   item: string | null;
   memo: string;
@@ -23,9 +29,16 @@ export interface TradeDetail {
   bothVerified: boolean;
   feedbackOpen: boolean;
   myRating: "good" | "problem" | null;
+  /** Whether this trade stands as a problem on the seller's record right now. */
+  onRecord: boolean;
   dispute: {
     status: "open" | "reviewing" | "resolved";
+    withdrawn: boolean;
+    reason: DisputeReason;
     openedByMe: boolean;
+    /** What each side wrote. Null until they do, or once they delete their data. */
+    mine: Statement | null;
+    theirs: Statement | null;
     canRespond: boolean;
     /** Shown once the mediator has read both sides. */
     proposal: { outcome: "mine" | "theirs" | "shared"; summary: Record<string, string> } | null;
@@ -57,8 +70,8 @@ async function loadForParty(db: Db, tradeId: string, viewer: User) {
   return row;
 }
 
-const feedbackOpen = (settledAt: Date, now: Date) =>
-  now.getTime() - settledAt.getTime() <= FEEDBACK_WINDOW_MS;
+const statement = (text: string | null, at: Date | null): Statement | null =>
+  text && text !== GONE && at ? { text, at: at.toISOString() } : null;
 
 export async function tradeDetail(
   db: Db,
@@ -71,11 +84,16 @@ export async function tradeDetail(
   const otherId = role === "seller" ? trade.buyerId : trade.sellerId;
   const [other] = otherId ? await db.select().from(users).where(eq(users.id, otherId)) : [];
   const given = await db.select().from(ratings).where(eq(ratings.tradeId, trade.id));
-  const [dispute] = await db.select().from(disputes).where(eq(disputes.tradeId, trade.id));
+  const [dispute = null] = await db.select().from(disputes).where(eq(disputes.tradeId, trade.id));
+  const ratingBy = (id: string | null) => given.find((r) => r.raterId === id)?.value ?? null;
+  const openedByMe = dispute?.openedBy === viewer.id;
+  const opening = dispute && statement(dispute.openerStatement, dispute.createdAt);
+  const answer = dispute && statement(dispute.responderStatement, dispute.respondedAt);
   return {
     id: trade.id,
     role,
     counterparty: other && !other.deletedAt ? other.username : null,
+    counterpartyVerified: Boolean(other?.verifiedAt),
     amount: normalizeAmount(trade.amount),
     item,
     memo: trade.memo,
@@ -83,25 +101,32 @@ export async function tradeDetail(
     settledAt: trade.settledAt.toISOString(),
     bothVerified: trade.bothVerified,
     feedbackOpen: feedbackOpen(trade.settledAt, now),
-    myRating: given.find((r) => r.raterId === viewer.id)?.value ?? null,
+    myRating: ratingBy(viewer.id),
+    onRecord:
+      trade.bothVerified &&
+      problemState({
+        buyerId: trade.buyerId,
+        buyerRating: ratingBy(trade.buyerId),
+        dispute,
+      }) !== null,
     dispute: dispute
       ? {
           status: dispute.status,
-          openedByMe: dispute.openedBy === viewer.id,
+          withdrawn: dispute.resolution === "withdrawn",
+          reason: dispute.reason,
+          openedByMe,
+          mine: openedByMe ? opening : answer,
+          theirs: openedByMe ? answer : opening,
           canRespond:
-            dispute.openedBy !== viewer.id &&
-            dispute.responderStatement === null &&
-            dispute.status !== "resolved",
+            !openedByMe && dispute.responderStatement === null && dispute.status !== "resolved",
           proposal: dispute.proposal
             ? {
-                outcome: outcomeFor(dispute.proposal, dispute.openedBy === viewer.id),
+                outcome: outcomeFor(dispute.proposal, openedByMe),
                 summary: dispute.aiSummary ?? {},
               }
             : null,
-          myAnswer:
-            dispute.openedBy === viewer.id ? dispute.openerAccepts : dispute.responderAccepts,
-          theirAnswer:
-            dispute.openedBy === viewer.id ? dispute.responderAccepts : dispute.openerAccepts,
+          myAnswer: openedByMe ? dispute.openerAccepts : dispute.responderAccepts,
+          theirAnswer: openedByMe ? dispute.responderAccepts : dispute.openerAccepts,
         }
       : null,
   };
@@ -116,6 +141,13 @@ export async function rateTrade(
 ) {
   const { trade } = await loadForParty(db, tradeId, viewer);
   if (!feedbackOpen(trade.settledAt, now)) throw new ApiError("conflict", "feedback_closed");
+  if (value === "good") {
+    // "It went well after all" also takes back this person's own report.
+    const [dispute] = await db.select().from(disputes).where(eq(disputes.tradeId, tradeId));
+    if (dispute?.openedBy === viewer.id && dispute.status !== "resolved") {
+      await resolveDispute(db, tradeId, "withdrawn", now);
+    }
+  }
   await db
     .insert(ratings)
     .values({ tradeId, raterId: viewer.id, value })
@@ -127,7 +159,7 @@ export async function openDispute(
   db: Db,
   tradeId: string,
   viewer: User,
-  statement: string,
+  report: { reason: DisputeReason; statement: string },
   now = new Date(),
 ) {
   const { trade } = await loadForParty(db, tradeId, viewer);
@@ -135,19 +167,49 @@ export async function openDispute(
   if (trade.buyerId === null || trade.buyerId === trade.sellerId) {
     throw new ApiError("conflict", "no_counterparty");
   }
+  const fresh = {
+    openedBy: viewer.id,
+    status: "open" as const,
+    reason: report.reason,
+    openerStatement: report.statement,
+    createdAt: now,
+  };
+  // Someone who took their report back can still change their mind.
   const [created] = await db
     .insert(disputes)
-    .values({ tradeId, openedBy: viewer.id, openerStatement: statement })
-    .onConflictDoNothing()
+    .values({ tradeId, ...fresh })
+    .onConflictDoUpdate({
+      target: disputes.tradeId,
+      set: {
+        ...fresh,
+        responderStatement: null,
+        respondedAt: null,
+        aiSummary: null,
+        proposal: null,
+        openerAccepts: null,
+        responderAccepts: null,
+        resolution: null,
+        resolvedAt: null,
+      },
+      setWhere: eq(disputes.resolution, "withdrawn"),
+    })
     .returning();
   if (!created) throw new ApiError("conflict", "dispute_exists");
   const other = trade.buyerId === viewer.id ? trade.sellerId : trade.buyerId;
   await db
     .insert(schema.notifications)
     .values({ userId: other, kind: "dispute_opened", payload: { tradeId } });
+  // It shows on the seller's record straight away, not once it's settled.
+  await recomputeTrust(db, trade.sellerId, now);
 }
 
-export async function respondToDispute(db: Db, tradeId: string, viewer: User, statement: string) {
+export async function respondToDispute(
+  db: Db,
+  tradeId: string,
+  viewer: User,
+  statement: string,
+  now = new Date(),
+) {
   await loadForParty(db, tradeId, viewer);
   const [dispute] = await db.select().from(disputes).where(eq(disputes.tradeId, tradeId));
   if (!dispute) throw new ApiError("not_found", "dispute_not_found");
@@ -157,7 +219,7 @@ export async function respondToDispute(db: Db, tradeId: string, viewer: User, st
   }
   await db
     .update(disputes)
-    .set({ responderStatement: statement, status: "reviewing" })
+    .set({ responderStatement: statement, respondedAt: now, status: "reviewing" })
     .where(eq(disputes.id, dispute.id));
 }
 

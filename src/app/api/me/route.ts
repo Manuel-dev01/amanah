@@ -3,9 +3,26 @@ import { handle, readJson } from "@/lib/api/errors";
 import { withinLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
+import type { User } from "@/lib/db/schema";
 import { checkIntents, recentTrades, watchableIntents } from "@/lib/intents/service";
+import { notificationsEnabled } from "@/lib/notifications";
 import { publicTrust } from "@/lib/trust/service";
-import { deleteUser, setCity } from "@/lib/users/service";
+import { deleteUser, updateSettings } from "@/lib/users/service";
+
+export interface MySettings {
+  city: string | null;
+  /** Null while this deployment doesn't send any. */
+  notify: { payments: boolean; problems: boolean } | null;
+}
+
+const settingsOf = (
+  user: Pick<User, "city" | "notifyPayments" | "notifyProblems">,
+): MySettings => ({
+  city: user.city,
+  notify: notificationsEnabled()
+    ? { payments: user.notifyPayments, problems: user.notifyProblems }
+    : null,
+});
 
 export const GET = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
@@ -15,19 +32,27 @@ export const GET = handle(async (request: Request) => {
     await checkIntents(db, await watchableIntents(db, { sellerId: viewer.id, limit: 50 }));
   }
   const [trust, trades] = await Promise.all([publicTrust(db, viewer), recentTrades(db, viewer.id)]);
-  return Response.json({
-    trust,
-    trades,
-    hasWallet: viewer.walletAddress !== null,
-    city: viewer.city,
-  });
+  return Response.json({ trust, trades, settings: settingsOf(viewer) });
+});
+
+const Changes = z.object({
+  city: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((city) => city || null)
+    .optional(),
+  notifyPayments: z.boolean().optional(),
+  notifyProblems: z.boolean().optional(),
 });
 
 export const PATCH = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
-  const { city } = await readJson(request, z.object({ city: z.string().trim().max(60) }));
-  await setCity(await getDb(), viewer, city || null);
-  return Response.json({ city: city || null });
+  const changes = await readJson(request, Changes);
+  if (Object.values(changes).some((value) => value !== undefined)) {
+    await updateSettings(await getDb(), viewer, changes);
+  }
+  return Response.json(settingsOf({ ...viewer, ...changes }));
 });
 
 export const DELETE = handle(async (request: Request) => {

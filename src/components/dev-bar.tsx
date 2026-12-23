@@ -12,10 +12,10 @@ export function DevBar() {
   const persona = usePersona();
   if (!devPersonasEnabled()) return null;
   return (
-    <label className="border-input mt-8 flex flex-wrap items-center gap-2 rounded-lg border border-dashed p-3 text-sm">
+    <label className="border-line flex flex-wrap items-center gap-2 rounded-lg border border-dashed p-2 text-sm">
       {t("personaLabel")}
       <select
-        className="border-input bg-card min-h-12 rounded-md border px-2"
+        className="border-line min-h-12 rounded-md border bg-white px-2"
         value={persona ?? ""}
         onChange={(event) => setPersona(event.target.value || null)}
       >

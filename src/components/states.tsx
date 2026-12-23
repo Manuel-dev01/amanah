@@ -1,59 +1,55 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useErrorText } from "@/lib/client/use-error-text";
-import { Notice } from "./notice";
+import { useOnline } from "@/lib/client/use-online";
+import { Icon } from "./icons";
+import { BusyLine, LineDrawing } from "./lines";
 import { Button } from "./ui/button";
 
-export function Loading() {
+/** Something is on its way. Says what, so the wait makes sense. */
+export function Loading({ title, body }: { title?: string; body?: string }) {
   const t = useTranslations("Common");
   return (
-    <p role="status" className="text-muted-foreground py-8 text-center">
-      {t("loading")}
-    </p>
+    <div role="status" className="flex flex-1 flex-col justify-center gap-3.5 px-4 py-10">
+      <BusyLine />
+      <p className="display text-3xl">{title ?? t("working")}</p>
+      {body && <p>{body}</p>}
+    </div>
   );
 }
 
-export function Failed({ error, retry }: { error: unknown; retry?: () => void }) {
-  const t = useTranslations("Common");
+export function Failed({
+  error,
+  title,
+  retry,
+}: {
+  error: unknown;
+  title?: string;
+  retry?: () => void;
+}) {
+  const t = useTranslations();
   const text = useErrorText();
   return (
-    <Notice tone="danger" live className="space-y-3">
+    <div role="alert" className="flex flex-1 flex-col justify-center gap-3.5 px-4 py-10">
+      <LineDrawing shape="broken" />
+      <h1 className="text-3xl">{title ?? t("Errors.pageTitle")}</h1>
       <p>{text(error)}</p>
-      {retry && (
-        <Button variant="outline" onClick={retry}>
-          {t("retry")}
-        </Button>
-      )}
-    </Notice>
+      {retry && <Button onClick={retry}>{t("Common.retry")}</Button>}
+    </div>
   );
 }
-
-const subscribeOnline = (notify: () => void) => {
-  window.addEventListener("online", notify);
-  window.addEventListener("offline", notify);
-  return () => {
-    window.removeEventListener("online", notify);
-    window.removeEventListener("offline", notify);
-  };
-};
 
 export function OfflineBar() {
   const t = useTranslations("Common");
-  const online = useSyncExternalStore(
-    subscribeOnline,
-    () => navigator.onLine,
-    () => true,
-  );
-  if (online) return null;
+  if (useOnline()) return null;
   return (
-    <div role="status" className="bg-foreground text-background px-4 py-2 text-sm">
-      <span className="mx-auto flex max-w-xl items-center gap-2">
-        <WifiOff className="size-4 shrink-0" aria-hidden />
-        {t("offline")}
-      </span>
+    <div
+      role="status"
+      className="bg-ink flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-white"
+    >
+      <Icon name="offline" />
+      {t("offline")}
     </div>
   );
 }

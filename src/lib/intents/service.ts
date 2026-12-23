@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, inArray, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { incomingPaymentsSince, type ChainPayment } from "@/lib/chain/horizon";
 import { matchPayment } from "@/lib/chain/match";
@@ -7,10 +7,11 @@ import { schema, type Db } from "@/lib/db";
 import type { Intent, Trade, User } from "@/lib/db/schema";
 import { isPositiveAmount, normalizeAmount } from "@/lib/money";
 import { PI_NETWORK } from "@/lib/pi/network";
+import { problemState } from "@/lib/trust/problem";
 import { recomputeTrust } from "@/lib/trust/service";
 import { memoFor, newIntentId, newShortCode } from "./codes";
 
-const { intents, trades, users, notifications } = schema;
+const { intents, trades, users, notifications, ratings, disputes } = schema;
 
 export const INTENT_TTL_MS = 60 * 60_000;
 /** Keep watching after expiry: someone may already have sent the payment. */
@@ -143,6 +144,45 @@ export async function settleIntent(
   return trade;
 }
 
+export type BuyerStage = NonNullable<Intent["buyerStage"]>;
+/** The buyer's screen repeats itself well within this, so silence means gone. */
+export const BUYER_STAGE_MS = 90_000;
+
+/** A buyer opened the request, or went to their wallet. Changes nothing else. */
+export async function noteBuyerStage(
+  db: Db,
+  intent: Intent,
+  buyer: User | null,
+  stage: BuyerStage,
+  now = new Date(),
+) {
+  if (buyer?.id === intent.sellerId) return;
+  await db
+    .update(intents)
+    .set({ buyerStage: stage, buyerStageAt: now, buyerId: buyer?.id ?? null })
+    .where(and(eq(intents.id, intent.id), eq(intents.status, "open")));
+}
+
+/** Whether this buyer had already joined the seller's record before this trade. */
+export async function paidBefore(db: Db, trade: Trade): Promise<boolean> {
+  if (!trade.buyerId) return false;
+  const [earlier] = await db
+    .select({ id: trades.id })
+    .from(trades)
+    .where(
+      and(
+        eq(trades.network, trade.network),
+        eq(trades.sellerId, trade.sellerId),
+        eq(trades.buyerId, trade.buyerId),
+        eq(trades.bothVerified, true),
+        ne(trades.id, trade.id),
+        lt(trades.settledAt, trade.settledAt),
+      ),
+    )
+    .limit(1);
+  return earlier !== undefined;
+}
+
 type FetchPayments = (account: string, since: Date) => Promise<ChainPayment[]>;
 
 /** Checks the chain for a set of requests, with one lookup per seller wallet. */
@@ -171,7 +211,10 @@ export async function checkIntents(
       if (match.kind === "settled") {
         const trade = await settleIntent(db, intent.id, match.payment);
         if (trade) settled.push(trade);
-      } else if (match.kind === "underpaid" && intent.underpaidAmount === null) {
+      } else if (
+        match.kind === "underpaid" &&
+        (!intent.underpaidAmount || normalizeAmount(intent.underpaidAmount) !== match.received)
+      ) {
         await db
           .update(intents)
           .set({ underpaidAmount: match.received })
@@ -213,13 +256,25 @@ export interface TradeListItem {
   amount: string;
   item: string | null;
   settledAt: string;
+  /** "rate" while this person can still say how it went. Null when nothing's to say. */
+  status: "rate" | "good" | "problem" | null;
 }
 
-export async function recentTrades(db: Db, userId: string, limit = 20): Promise<TradeListItem[]> {
+/** Ratings and reports both close 72 hours after settlement. */
+export const FEEDBACK_WINDOW_MS = 72 * 60 * 60_000;
+export const feedbackOpen = (settledAt: Date, now: Date) =>
+  now.getTime() - settledAt.getTime() <= FEEDBACK_WINDOW_MS;
+
+export async function recentTrades(
+  db: Db,
+  userId: string,
+  { limit = 20, now = new Date() }: { limit?: number; now?: Date } = {},
+): Promise<TradeListItem[]> {
   const rows = await db
-    .select({ trade: trades, item: intents.item })
+    .select({ trade: trades, item: intents.item, dispute: disputes })
     .from(trades)
     .innerJoin(intents, eq(intents.id, trades.intentId))
+    .leftJoin(disputes, eq(disputes.tradeId, trades.id))
     .where(
       and(
         eq(trades.network, PI_NETWORK),
@@ -228,6 +283,19 @@ export async function recentTrades(db: Db, userId: string, limit = 20): Promise<
     )
     .orderBy(sql`${trades.settledAt} desc`)
     .limit(limit);
+  const given = rows.length
+    ? await db
+        .select()
+        .from(ratings)
+        .where(
+          inArray(
+            ratings.tradeId,
+            rows.map(({ trade }) => trade.id),
+          ),
+        )
+    : [];
+  const ratingBy = (tradeId: string, raterId: string | null) =>
+    given.find((r) => r.tradeId === tradeId && r.raterId === raterId)?.value ?? null;
   const others = new Set(
     rows.map(({ trade }) => (trade.sellerId === userId ? trade.buyerId : trade.sellerId)),
   );
@@ -239,9 +307,15 @@ export async function recentTrades(db: Db, userId: string, limit = 20): Promise<
         .where(inArray(users.id, ids))
     : [];
   const nameOf = new Map(names.map((n) => [n.id, n.deletedAt ? null : n.username]));
-  return rows.map(({ trade, item }) => {
+  return rows.map(({ trade, item, dispute }) => {
     const role = trade.sellerId === userId ? "seller" : "buyer";
     const other = role === "seller" ? trade.buyerId : trade.sellerId;
+    const buyerRating = ratingBy(trade.id, trade.buyerId);
+    const problem = problemState({ buyerId: trade.buyerId, buyerRating, dispute }) !== null;
+    const mine = role === "buyer" ? buyerRating : ratingBy(trade.id, userId);
+    const canRate = other !== null && other !== userId && feedbackOpen(trade.settledAt, now);
+    const said = mine ?? (role === "seller" ? buyerRating : null);
+    const status = problem ? "problem" : (said ?? (canRate ? "rate" : null));
     return {
       id: trade.id,
       role,
@@ -249,6 +323,7 @@ export async function recentTrades(db: Db, userId: string, limit = 20): Promise<
       amount: normalizeAmount(trade.amount),
       item,
       settledAt: trade.settledAt.toISOString(),
+      status,
     };
   });
 }

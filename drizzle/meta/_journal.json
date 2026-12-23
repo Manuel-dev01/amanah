@@ -15,6 +15,13 @@
       "when": 1798030714546,
       "tag": "0001_dear_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798043622717,
+      "tag": "0002_one_line",
+      "breakpoints": true
     }
   ]
 }

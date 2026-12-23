@@ -12,9 +12,9 @@ export function QrCode({ value, label }: { value: string; label: string }) {
       role="img"
       aria-label={label}
       shapeRendering="crispEdges"
-      className="mx-auto w-full max-w-72 rounded-lg bg-white"
+      className="mx-auto w-full max-w-66 bg-white"
     >
-      <path d={path} fill="#000" />
+      <path d={path} fill="#14204f" />
     </svg>
   );
 }

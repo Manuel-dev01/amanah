@@ -5,8 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { signIn } from "@/lib/client/pi-sign-in";
 import { useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
-import { insidePiHost } from "@/lib/pi/sdk";
-import { Notice } from "./notice";
+import { insidePiApp } from "@/lib/pi/sdk";
+import { DevBar } from "./dev-bar";
+import { Screen } from "./frame";
+import { ErrorLine, Notice } from "./notice";
+import { People } from "./people";
 import { Loading } from "./states";
 import { Button } from "./ui/button";
 
@@ -14,18 +17,19 @@ import { Button } from "./ui/button";
 export function SignInGate({ children }: { children: ReactNode }) {
   const viewer = useViewer();
   if (viewer === undefined) return <Loading />;
-  if (viewer) return <div key={viewer}>{children}</div>;
-  return <SignInCard />;
+  if (viewer === null) return <SignInScreen />;
+  return (
+    <div key={viewer} className="flex flex-1 flex-col">
+      {children}
+    </div>
+  );
 }
 
-/** Render only after hydration: what it says depends on where the app is open. */
-export function SignInCard() {
-  const t = useTranslations("SignIn");
+function useSignIn() {
   const locale = useLocale();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   async function start() {
     setBusy(true);
     setError(null);
@@ -38,25 +42,55 @@ export function SignInCard() {
       setBusy(false);
     }
   }
+  return { start, busy, error };
+}
 
+/** Render only after hydration: what it says depends on where the app is open. */
+export function SignInScreen({ onBack }: { onBack?: () => void }) {
+  const t = useTranslations("SignIn");
+  const common = useTranslations("Common");
+  const { start, busy, error } = useSignIn();
+  const inside = insidePiApp();
   return (
-    <section className="bg-card space-y-4 rounded-xl border p-5">
-      <div>
-        <h2 className="text-lg font-bold">{t("title")}</h2>
-        <p className="text-muted-foreground mt-1">{t("body")}</p>
-      </div>
-      {insidePiHost() ? (
-        <Button size="lg" className="w-full" onClick={start} disabled={busy}>
-          {busy ? t("busy") : t("button")}
-        </Button>
-      ) : (
-        <p className="font-semibold">{t("openInPi")}</p>
-      )}
-      {error && (
-        <Notice tone="danger" live>
-          {error}
-        </Notice>
-      )}
-    </section>
+    <Screen
+      title=""
+      onBack={onBack}
+      arrive={onBack !== undefined}
+      className="justify-center"
+      actions={
+        <>
+          {inside && (
+            <Button onClick={start} disabled={busy}>
+              {busy ? t("busy") : error ? common("retry") : t("button")}
+            </Button>
+          )}
+          <p className="text-soft text-center text-sm">{t("independent")}</p>
+          <DevBar />
+        </>
+      }
+    >
+      <People count={1} perRow={2} width={190} className="mx-auto max-w-48" />
+      <h1 className="text-3xl">{t("title")}</h1>
+      <p className="text-lg">{t("body")}</p>
+      {!inside && <Notice className="font-semibold">{t("openInPi")}</Notice>}
+      {error && <ErrorLine>{error}</ErrorLine>}
+    </Screen>
+  );
+}
+
+/** Shown to a signed-out buyer: without it their payment can't join a record. */
+export function SignInToCount({ name }: { name: string }) {
+  const t = useTranslations("SignIn");
+  const viewer = useViewer();
+  const { start, busy, error } = useSignIn();
+  if (viewer !== null || !insidePiApp()) return null;
+  return (
+    <Notice className="flex flex-col gap-2.5">
+      <p>{t("countNote", { name })}</p>
+      <Button size="sm" variant="outline" onClick={start} disabled={busy}>
+        {busy ? t("busy") : t("button")}
+      </Button>
+      {error && <ErrorLine>{error}</ErrorLine>}
+    </Notice>
   );
 }

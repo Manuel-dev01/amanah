@@ -3,6 +3,7 @@ import { createTranslator } from "next-intl";
 import en from "../messages/en.json";
 import id from "../messages/id.json";
 import vi from "../messages/vi.json";
+import { runRules, verdictFromRules } from "@/lib/shield/rules";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -42,4 +43,9 @@ describe.each<["vi" | "id", Tree]>([
       expect(t(key, Object.fromEntries(names.map((n) => [n, 2]))), key).not.toBe("");
     }
   });
+});
+
+// The example has to work with the basic check alone, when the AI is away.
+it.each(Object.entries({ en, vi, id }))("the %s Shield example reads as a scam", (_, messages) => {
+  expect(verdictFromRules(runRules(messages.Shield.example))).toBe("likely_scam");
 });

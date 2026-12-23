@@ -2,14 +2,12 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { VerifiedBadge } from "@/components/badges";
-import { PaySellerButton } from "@/components/pay-seller-button";
-import { ListingPhoto } from "@/components/listing-photo";
-import { ShareCard } from "@/components/share-card";
-import { TrustRing } from "@/components/trust-ring";
-import { ProblemLine, TrustSentence } from "@/components/trust-sentence";
+import { ProblemSign } from "@/components/icons";
+import { PayFromPage } from "@/components/pay-from-page";
+import { Face, People } from "@/components/people";
+import { ProblemLine, TrustSentence, Who } from "@/components/record";
+import { getPathname, Link } from "@/i18n/navigation";
 import { pageLocale } from "@/i18n/page";
-import { getPathname } from "@/i18n/navigation";
 import { getDb } from "@/lib/db";
 import { listingsOf } from "@/lib/listings/service";
 import { siteUrl } from "@/lib/site";
@@ -43,95 +41,111 @@ export async function generateMetadata({
   };
 }
 
+const HEADLINE = "text-[clamp(2.5rem,7.4vw,5.5rem)] leading-[1.08] text-balance";
+const SENTENCE = "max-w-[44em] text-[clamp(1.125rem,2vw,1.4375rem)] leading-[1.45] text-pretty";
+
 export default async function TrustPage({ params }: PageProps<"/[locale]/u/[username]">) {
   const locale = await pageLocale(params);
   const trust = await loadTrust((await params).username);
-  const t = await getTranslations("Trust");
   if (!trust) notFound();
-  const common = await getTranslations("Common");
-
+  const t = await getTranslations("Trust");
+  const signIn = await getTranslations("SignIn");
   const format = await getFormatter();
-  const people = trust.independentCounterparties;
-  const url = siteUrl() + getPathname({ locale, href: `/u/${trust.username}` });
-  const figures = [
-    { label: t("trades"), value: trust.settledTrades },
-    ...(trust.cities > 0 ? [{ label: t("cities"), value: trust.cities }] : []),
-    { label: t("days"), value: trust.daysActive },
-  ];
+  const { username: name, independentCounterparties: people, latestProblem } = trust;
+  const url = siteUrl() + getPathname({ locale, href: `/u/${name}` });
+  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "long" });
+  const perRow = Math.min(24, Math.max(12, people));
 
   return (
-    <article className="space-y-8">
-      <header className="text-center">
-        <TrustRing
-          username={trust.username}
-          people={people}
-          label={t("ringLabel", { count: people })}
-          className="mx-auto w-full max-w-72"
-        />
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight break-words">
-          {trust.username}
-        </h1>
-        <div className="mt-1">
-          <VerifiedBadge verified={trust.verified} />
-        </div>
-        <p className="mt-4 text-2xl font-bold">{t("people", { count: people })}</p>
-      </header>
-
-      <section className="bg-card space-y-3 rounded-xl p-5">
-        <p className="text-lg">
-          <TrustSentence trust={trust} />
-        </p>
-        {trust.settledTrades > 0 && (
+    <article className="flex flex-1 flex-col gap-6.5 pb-7">
+      <div className="page flex min-h-14 items-center pt-2.5">
+        <Link href="/" className="display flex min-h-12 items-center text-2xl">
+          Amanah
+        </Link>
+      </div>
+      <div className="page flex flex-col gap-4">
+        <header className="flex items-center gap-4">
+          <Face name={name} className="size-20" />
+          <div className="min-w-0">
+            {/* Shrinks a long username before it has to break in the middle. */}
+            <h1
+              className="text-4xl leading-tight break-words"
+              style={{
+                fontSize: `clamp(1.25rem, calc((100vw - 8.5rem) / ${(name.length * 0.62).toFixed(2)}), 2.125rem)`,
+              }}
+            >
+              {name}
+            </h1>
+            <p className="text-lg break-words">
+              <Who trust={trust} />
+            </p>
+          </div>
+        </header>
+        {trust.settledTrades === 0 ? (
           <>
-            <ProblemLine problems={trust.problems} />
-            <dl className="flex gap-8 border-t pt-3">
-              {figures.map(({ label, value }) => (
-                <div key={label} className="flex flex-col-reverse">
-                  <dt className="text-muted-foreground text-sm">{label}</dt>
-                  <dd className="text-2xl font-extrabold tabular-nums">{format.number(value)}</dd>
-                </div>
-              ))}
-            </dl>
+            <People count={0} />
+            <h2 className={HEADLINE}>{t("newTitle")}</h2>
+            <p className={SENTENCE}>{t("newBody")}</p>
+          </>
+        ) : (
+          <>
+            <h2 className={HEADLINE}>{t("people", { count: people })}</h2>
+            <People count={people} problems={trust.problems} className="md:hidden" />
+            <People
+              count={people}
+              problems={trust.problems}
+              perRow={perRow}
+              width={perRow * 41}
+              className="hidden md:block"
+            />
+            <p className={SENTENCE}>
+              <TrustSentence trust={trust} />
+            </p>
+            {trust.problems === 0 && <ProblemLine problems={0} />}
           </>
         )}
-      </section>
+        {trust.problems > 0 && (
+          <div className="border-problem flex max-w-180 items-start gap-3.5 rounded-xl border-3 px-4 py-3.5">
+            <ProblemSign className="size-7.5" />
+            <div className="min-w-0">
+              <p className="text-problem text-xl font-bold">
+                {t("problems", { count: trust.problems })}
+              </p>
+              {latestProblem && (
+                <p>
+                  {trust.problems > 1 && `${t("newest")} `}
+                  {`${date(latestProblem.at)}. ${t(`reason.${latestProblem.reason ?? "none"}`)}. ${t(`state.${latestProblem.state}`)}.`}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
-      <PaySellerButton username={trust.username} />
-
-      {trust.listings.length > 0 && (
-        <section>
-          <h2 className="text-xl font-extrabold tracking-tight">{t("forSale")}</h2>
-          <ul className="mt-3 space-y-3">
-            {trust.listings.map((item) => (
-              <li key={item.id} className="bg-card space-y-3 rounded-xl p-4">
-                <div className="flex gap-4">
-                  <ListingPhoto item={item} alt="" />
-                  <div className="min-w-0">
-                    <h3 className="font-bold break-words">{item.title}</h3>
-                    <p className="text-lg font-extrabold tabular-nums">
-                      {common("pi", { amount: item.price })}
-                    </p>
-                  </div>
-                </div>
-                {item.description && <p className="break-words">{item.description}</p>}
-                <PaySellerButton username={trust.username} listing={item.id} />
-              </li>
-            ))}
-          </ul>
+      <PayFromPage username={name} url={url} listings={trust.listings}>
+        <section className="page flex flex-col gap-2.5">
+          <h2 className="text-3xl">{t("explainTitle")}</h2>
+          <p className="max-w-[40em] text-lg text-pretty">{t("explain", { name })}</p>
+          <p className="max-w-[40em] text-lg font-bold">{t("payOnly")}</p>
+          <p className="text-soft text-sm">{t("since", { date: date(trust.memberSince) })}</p>
         </section>
-      )}
+      </PayFromPage>
 
-      <ShareCard username={trust.username} url={url} />
-
-      <section>
-        <h2 className="text-xl font-extrabold tracking-tight">{t("explainTitle")}</h2>
-        <p className="mt-2">{t("explain")}</p>
-        <p className="text-muted-foreground mt-2 text-sm">
-          {t("since", {
-            date: format.dateTime(new Date(trust.memberSince), { dateStyle: "long" }),
-          })}
+      <footer className="page mt-auto flex flex-col gap-2 text-sm">
+        <svg viewBox="0 0 1120 24" aria-hidden className="block w-full">
+          <path
+            d="M2 12c90-14 180 14 280 0s180 12 280 0 190-12 280 0 180 10 276 0"
+            fill="none"
+            stroke="var(--color-line)"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </svg>
+        <p>
+          <b>{t("sellingToo")}</b> {t("startYours")}
         </p>
-      </section>
+        <p className="text-soft">{signIn("independent")}</p>
+      </footer>
     </article>
   );
 }

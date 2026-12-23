@@ -108,7 +108,17 @@ async function main() {
     if (i % 3 === 0) {
       await db
         .insert(schema.ratings)
-        .values({ tradeId: sale.id, raterId: buyer.id, value: i === 9 ? "problem" : "good" });
+        .values({ tradeId: sale.id, raterId: buyer.id, value: "good" });
+    }
+    if (i === 1) {
+      await db.insert(schema.disputes).values({
+        tradeId: sale.id,
+        openedBy: buyer.id,
+        reason: "late",
+        openerStatement:
+          "The fabric came nine days late. I had to buy other cloth for the wedding.",
+        createdAt: new Date(sale.settledAt.getTime() + DAY),
+      });
     }
   }
   for (let i = 0; i < 5; i++) await trade(buyers[i], amina, 3 + i * 5, "8", i + 2);

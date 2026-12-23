@@ -11,11 +11,5 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/scan">):
 
 export default async function Page({ params }: PageProps<"/[locale]/scan">) {
   await pageLocale(params);
-  const t = await getTranslations("Scan");
-  return (
-    <>
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">{t("title")}</h1>
-      <ScanFlow />
-    </>
-  );
+  return <ScanFlow />;
 }

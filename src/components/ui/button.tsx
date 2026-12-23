@@ -4,20 +4,19 @@ import { cn } from "cn";
 
 /** shadcn/ui button on a plain element, sized for thumbs: 48px is the minimum. */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent font-semibold transition-colors select-none disabled:pointer-events-none disabled:opacity-55 aria-disabled:opacity-55 [&_svg]:size-5 [&_svg]:shrink-0",
+  "inline-flex min-w-0 items-center justify-center gap-2.5 text-center leading-snug select-none disabled:pointer-events-none disabled:opacity-55 aria-disabled:opacity-55 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        outline: "border-input bg-card text-foreground hover:bg-muted",
-        ghost: "text-primary hover:bg-secondary",
-        danger: "bg-destructive text-white hover:bg-destructive/90",
+        default: "border-3 border-line bg-line font-bold text-white hover:bg-ink hover:border-ink",
+        outline: "border-3 border-line bg-white font-bold text-ink hover:bg-wash",
+        danger: "border-3 border-problem bg-problem font-bold text-white",
+        link: "text-line hover:text-ink font-bold underline underline-offset-4",
       },
       size: {
-        default: "min-h-12 px-5 py-2.5 text-base",
-        lg: "min-h-14 px-6 py-3 text-lg",
-        icon: "size-12",
+        default: "min-h-14 rounded-xl px-4 py-2 text-lg",
+        sm: "min-h-12 rounded-lg px-4 py-1.5 text-sm",
+        icon: "size-12 rounded-lg",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

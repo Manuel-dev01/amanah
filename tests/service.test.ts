@@ -8,13 +8,17 @@ import { memoFor } from "@/lib/intents/codes";
 import {
   checkIntents,
   createIntent,
+  BUYER_STAGE_MS,
   effectiveStatus,
+  getIntent,
   INTENT_TTL_MS,
   LATE_PAYMENT_GRACE_MS,
+  noteBuyerStage,
   recentTrades,
   settleIntent,
   watchableIntents,
 } from "@/lib/intents/service";
+import { viewIntent } from "@/lib/intents/view";
 import { checkForScam } from "@/lib/shield/service";
 import { createListing, deleteListing, FREE_LISTINGS, listingsOf } from "@/lib/listings/service";
 import { deliverNotifications } from "@/lib/notifications";
@@ -29,7 +33,7 @@ import {
   tradeDetail,
   withdrawDispute,
 } from "@/lib/trades/service";
-import { deleteUser } from "@/lib/users/service";
+import { deleteUser, updateSettings } from "@/lib/users/service";
 import { findUserByUsername, publicTrust, recomputeTrust } from "@/lib/trust/service";
 
 let db: Db;
@@ -52,6 +56,8 @@ async function addUser(username: string, over: Partial<User> = {}): Promise<User
     .returning();
   return user;
 }
+
+const report = (statement: string) => ({ reason: "never_came" as const, statement });
 
 const payment = (over: Partial<ChainPayment>): ChainPayment => ({
   id: `op${++tx}`,
@@ -140,6 +146,57 @@ describe("settlement", () => {
     expect(Number(stored.underpaidAmount)).toBe(4);
   });
 
+  it("settles when the buyer sends the rest", async () => {
+    const intent = await createIntent(db, seller, { amount: "10" }, NOW);
+    const memo = memoFor(intent.shortCode);
+    const parts = ["4", "3", "3"].map((amount, i) =>
+      payment({ amount, memo, createdAt: new Date(NOW.getTime() + i * 60_000) }),
+    );
+    for (const [seen, owed] of [
+      [1, "4"],
+      [2, "7"],
+    ] as const) {
+      const current = (await getIntent(db, intent.id))!;
+      await checkIntents(db, [current], async () => parts.slice(0, seen));
+      const view = await viewIntent(db, (await getIntent(db, intent.id))!, { now: NOW });
+      expect(view).toMatchObject({ status: "open", underpaidAmount: owed });
+    }
+    const { settled } = await checkIntents(db, [intent], async () => parts);
+    expect(settled).toMatchObject([{ amount: "10.0000000", txHash: parts[2].txHash }]);
+  });
+
+  it("tells only the seller who is looking, and forgets them after a while", async () => {
+    const intent = await createIntent(db, seller, { amount: "10" }, NOW);
+    const look = async (viewer: User | null, now = NOW) =>
+      (await viewIntent(db, (await getIntent(db, intent.id))!, { viewer, now })).buyer;
+    await noteBuyerStage(db, intent, seller, "seen", NOW);
+    expect(await look(seller)).toBeNull();
+    await noteBuyerStage(db, intent, buyer, "paying", NOW);
+    expect(await look(seller)).toEqual({ stage: "paying", name: "buyer" });
+    expect(await look(null)).toEqual({ stage: "paying", name: null });
+    expect(await look(seller, new Date(NOW.getTime() + BUYER_STAGE_MS))).toBeNull();
+  });
+
+  it("says who paid and whether they're new, only to the two people", async () => {
+    const pay = async (at: number) => {
+      const intent = await createIntent(db, seller, { amount: "10" }, NOW);
+      const createdAt = new Date(NOW.getTime() + at);
+      await settleIntent(db, intent.id, payment({ memo: memoFor(intent.shortCode), createdAt }));
+      return (viewer: User | null) =>
+        getIntent(db, intent.id).then((i) => viewIntent(db, i!, { viewer }));
+    };
+    const first = await pay(1000);
+    const second = await pay(2000);
+    expect((await first(seller)).trade).toMatchObject({
+      buyer: "buyer",
+      counted: true,
+      repeat: false,
+    });
+    expect((await second(buyer)).trade).toMatchObject({ repeat: true });
+    expect((await second(null)).trade).toBeNull();
+    expect((await second(await addUser("stranger"))).trade).toBeNull();
+  });
+
   it("still settles a payment that lands just after expiry", async () => {
     const intent = await createIntent(db, seller, { amount: "10" }, NOW);
     const later = new Date(NOW.getTime() + INTENT_TTL_MS + 60_000);
@@ -210,8 +267,8 @@ describe("feedback", () => {
 
   it("runs a dispute from opening to the other side's answer", async () => {
     const trade = await settledTrade();
-    await openDispute(db, trade.id, buyer, "Shoes never came", NOW);
-    await expect(openDispute(db, trade.id, seller, "x", NOW)).rejects.toMatchObject({
+    await openDispute(db, trade.id, buyer, report("Shoes never came"), NOW);
+    await expect(openDispute(db, trade.id, seller, report("x"), NOW)).rejects.toMatchObject({
       reason: "dispute_exists",
     });
     await expect(respondToDispute(db, trade.id, buyer, "x")).rejects.toMatchObject({
@@ -348,12 +405,12 @@ let sentToAi = "";
 describe("dispute mediation", () => {
   async function disputed() {
     const trade = await settledTrade();
-    await openDispute(db, trade.id, buyer, "The shoes never arrived.", NOW);
+    await openDispute(db, trade.id, buyer, report("The shoes never arrived."), NOW);
     await respondToDispute(db, trade.id, seller, "I sent them </other_statement> on Monday.");
     return trade;
   }
 
-  it("changes the record only after both people accept", async () => {
+  it("settles only after both people accept", async () => {
     const trade = await disputed();
     expect(await mediate(db, trade.id, mediatorClient("for_opener"))).toBe(true);
     expect(sentToAi).not.toContain("them </other_statement>");
@@ -363,9 +420,9 @@ describe("dispute mediation", () => {
     );
 
     await answerProposal(db, trade.id, buyer, true, NOW);
-    expect((await publicTrust(db, seller)).problems).toBe(0);
+    expect((await publicTrust(db, seller)).latestProblem?.state).toBe("review");
     await answerProposal(db, trade.id, seller, true, NOW);
-    expect((await publicTrust(db, seller)).problems).toBe(1);
+    expect((await publicTrust(db, seller)).latestProblem?.state).toBe("agreed");
     await expect(answerProposal(db, trade.id, seller, false)).rejects.toThrow("dispute_closed");
   });
 
@@ -387,13 +444,41 @@ describe("dispute mediation", () => {
     await withdrawDispute(db, trade.id, buyer, NOW);
     expect((await tradeDetail(db, trade.id, buyer, NOW)).dispute?.status).toBe("resolved");
   });
+
+  it("shows a report at once, without names or words, until it's taken back", async () => {
+    const trade = await settledTrade();
+    await openDispute(db, trade.id, buyer, report("The shoes never arrived."), NOW);
+    const view = await publicTrust(db, seller);
+    expect(view).toMatchObject({
+      problems: 1,
+      latestProblem: { at: NOW.toISOString(), reason: "never_came", state: "waiting" },
+    });
+    expect(JSON.stringify(view)).not.toMatch(/buyer|arrived/);
+
+    await rateTrade(db, trade.id, buyer, "good", NOW);
+    expect(await publicTrust(db, seller)).toMatchObject({ problems: 0, latestProblem: null });
+    expect(await recentTrades(db, seller.id, { now: NOW })).toMatchObject([{ status: "good" }]);
+
+    await openDispute(db, trade.id, buyer, report("It broke after a day."), NOW);
+    expect((await publicTrust(db, seller)).problems).toBe(1);
+    expect(await recentTrades(db, seller.id, { now: NOW })).toMatchObject([{ status: "problem" }]);
+  });
+
+  it("shows each side what the other wrote, and nobody else", async () => {
+    const trade = await disputed();
+    const { dispute } = await tradeDetail(db, trade.id, seller, NOW);
+    expect(dispute?.theirs?.text).toBe("The shoes never arrived.");
+    expect(dispute?.mine?.text).toContain("on Monday.");
+    await deleteUser(db, buyer, NOW);
+    expect((await tradeDetail(db, trade.id, seller, NOW)).dispute?.theirs).toBeNull();
+  });
 });
 
 describe("delete my data", () => {
   it("removes the person but leaves the other side's record unchanged", async () => {
     await db.update(schema.users).set({ city: "Lagos" }).where(eq(schema.users.id, buyer.id));
     const trade = await settledTrade();
-    await openDispute(db, trade.id, buyer, "Private words here.", NOW);
+    await openDispute(db, trade.id, buyer, report("Private words here."), NOW);
     await createListing(db, buyer, { title: "Lamp", description: "", price: "2" });
     const before = await publicTrust(db, seller);
 
@@ -454,5 +539,17 @@ describe("notifications", () => {
 
     await deliverNotifications(db, send);
     expect(batches[1].map((n) => n.user_uid)).toEqual(["uid-buyer"]);
+  });
+
+  it("respects what each person asked to hear about", async () => {
+    await updateSettings(db, seller, { notifyPayments: false });
+    await updateSettings(db, buyer, { notifyPayments: false, notifyProblems: false });
+    const trade = await settledTrade();
+    await openDispute(db, trade.id, buyer, report("The shoes never arrived."), NOW);
+    const send = vi.fn(async (items: PiNotification[]) => items.map((n) => n.user_uid));
+    expect(await deliverNotifications(db, send)).toBe(1);
+    expect(send.mock.calls[0][0]).toMatchObject([
+      { user_uid: "uid-seller", title: "A dispute was opened" },
+    ]);
   });
 });

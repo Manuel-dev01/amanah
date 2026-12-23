@@ -4,7 +4,7 @@ import { jpeg } from "@/lib/api/fields";
 import { enforceLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
-import { createListing, listingsOf } from "@/lib/listings/service";
+import { createListing, myListings } from "@/lib/listings/service";
 
 const Input = z.object({
   title: z.string().trim().min(2).max(80),
@@ -15,7 +15,7 @@ const Input = z.object({
 
 export const GET = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
-  return Response.json(await listingsOf(await getDb(), viewer.id));
+  return Response.json(await myListings(await getDb(), viewer));
 });
 
 export const POST = handle(async (request: Request) => {
@@ -24,5 +24,5 @@ export const POST = handle(async (request: Request) => {
   const input = await readJson(request, Input);
   const db = await getDb();
   await createListing(db, viewer, input);
-  return Response.json(await listingsOf(db, viewer.id), { status: 201 });
+  return Response.json(await myListings(db, viewer), { status: 201 });
 });

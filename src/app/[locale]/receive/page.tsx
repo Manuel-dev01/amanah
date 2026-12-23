@@ -14,13 +14,9 @@ export async function generateMetadata({
 
 export default async function Page({ params }: PageProps<"/[locale]/receive">) {
   await pageLocale(params);
-  const t = await getTranslations("Receive");
   return (
-    <>
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">{t("title")}</h1>
-      <SignInGate>
-        <ReceiveFlow />
-      </SignInGate>
-    </>
+    <SignInGate>
+      <ReceiveFlow />
+    </SignInGate>
   );
 }

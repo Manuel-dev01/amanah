@@ -5,12 +5,15 @@ import { handle, readJson } from "@/lib/api/errors";
 import { enforceLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
+import { disputeReason } from "@/lib/db/schema";
 import { mediate } from "@/lib/trades/mediator";
 import { openDispute, respondToDispute, tradeDetail, withdrawDispute } from "@/lib/trades/service";
 
 export const maxDuration = 60;
 
-const body = z.object({ statement: z.string().trim().min(10).max(2000) });
+const statement = z.string().trim().min(10).max(2000);
+const Report = z.object({ reason: z.enum(disputeReason.enumValues), statement });
+const Answer = z.object({ statement });
 
 /** Opens a dispute. */
 export const POST = handle(
@@ -18,9 +21,9 @@ export const POST = handle(
     const viewer = await requireViewer(request);
     await enforceLimit(`dispute:${viewer.id}`, 10, 3600);
     const id = z.uuid().parse((await ctx.params).id);
-    const { statement } = await readJson(request, body);
+    const report = await readJson(request, Report);
     const db = await getDb();
-    await openDispute(db, id, viewer, statement);
+    await openDispute(db, id, viewer, report);
     return Response.json(await tradeDetail(db, id, viewer), { status: 201 });
   },
 );
@@ -30,7 +33,7 @@ export const PUT = handle(
   async (request: Request, ctx: RouteContext<"/api/trades/[id]/dispute">) => {
     const viewer = await requireViewer(request);
     const id = z.uuid().parse((await ctx.params).id);
-    const { statement } = await readJson(request, body);
+    const { statement } = await readJson(request, Answer);
     const db = await getDb();
     await respondToDispute(db, id, viewer, statement);
     // The mediator takes a while; nobody should have to wait for it here.

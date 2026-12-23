@@ -19,8 +19,7 @@ const trade = (buyerId: string, sellerId: string, over: Partial<TrustTrade> = {}
   amount: 10,
   settledAt: daysAgo(5),
   bothVerified: true,
-  buyerRating: null,
-  lostDispute: false,
+  problem: false,
   ...over,
 });
 const people = (ids: string[], over: Partial<TrustPerson> = {}) =>
@@ -42,10 +41,9 @@ describe("weights", () => {
     expect(fifty).toBeLessThan(one * 2.001);
   });
 
-  it("gives dust, problem trades and lost disputes no weight", () => {
+  it("gives dust and problem trades no weight", () => {
     expect(pairWeight([trade("b", "s", { amount: 0.01 })], NOW)).toBe(0);
-    expect(pairWeight([trade("b", "s", { buyerRating: "problem" })], NOW)).toBe(0);
-    expect(pairWeight([trade("b", "s", { lostDispute: true })], NOW)).toBe(0);
+    expect(pairWeight([trade("b", "s", { problem: true })], NOW)).toBe(0);
   });
 });
 
@@ -98,7 +96,7 @@ describe("computeTrust", () => {
     );
     const bad = computeTrust(
       "s",
-      buyers(12).map((b, i) => trade(b, "s", { buyerRating: i < 4 ? "problem" : null })),
+      buyers(12).map((b, i) => trade(b, "s", { problem: i < 4 })),
       ids,
       NOW,
     );

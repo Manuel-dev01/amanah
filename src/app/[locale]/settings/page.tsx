@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { AccountSettings } from "@/components/account-settings";
-import { LanguagePicker } from "@/components/language-picker";
+import { SettingsView } from "@/components/settings-view";
 import { pageLocale } from "@/i18n/page";
 
 export async function generateMetadata({
@@ -14,14 +13,5 @@ export async function generateMetadata({
 
 export default async function Page({ params }: PageProps<"/[locale]/settings">) {
   await pageLocale(params);
-  const t = await getTranslations("Settings");
-  return (
-    <>
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">{t("title")}</h1>
-      <div className="space-y-8">
-        <LanguagePicker />
-        <AccountSettings />
-      </div>
-    </>
-  );
+  return <SettingsView />;
 }

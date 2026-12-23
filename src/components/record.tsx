@@ -1,0 +1,158 @@
+import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { cn } from "cn";
+import type { PublicTrust } from "@/lib/trust/service";
+import { Icon, ProblemSign } from "./icons";
+import { LineDrawing } from "./lines";
+import { Notice } from "./notice";
+import { Face, People } from "./people";
+
+/** "Verified Pioneer, Lagos" */
+export function useWho() {
+  const t = useTranslations("Common");
+  return (trust: PublicTrust) => {
+    const status = trust.verified ? t("verified") : t("unverified");
+    return trust.city ? t("cityLine", { status, city: trust.city }) : status;
+  };
+}
+
+export function Who({ trust }: { trust: PublicTrust }) {
+  return useWho()(trust);
+}
+
+export function PersonHead({ trust, children }: { trust: PublicTrust; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Face name={trust.username} className="size-14" />
+      <div className="min-w-0 flex-1">
+        <p className="display text-2xl break-words">{trust.username}</p>
+        <p className="text-sm break-words">
+          <Who trust={trust} />
+        </p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** The sentence under the number, in the reader's language. */
+export function TrustSentence({ trust }: { trust: PublicTrust }) {
+  const t = useTranslations("Trust");
+  const values = {
+    trades: trust.settledTrades,
+    people: trust.independentCounterparties,
+    cities: trust.cities,
+    days: trust.daysActive,
+  };
+  return <>{trust.cities > 0 ? t("sentenceCities", values) : t("sentence", values)}</>;
+}
+
+/**
+ * How many different verified people paid this person, drawn and said. The
+ * number leads, the drawing backs it up, and problems are never tucked away.
+ */
+export function Record({
+  trust,
+  onProblem,
+  drawingFirst = false,
+}: {
+  trust: PublicTrust;
+  onProblem: () => void;
+  drawingFirst?: boolean;
+}) {
+  const t = useTranslations("Trust");
+  const count = trust.independentCounterparties;
+  if (trust.settledTrades === 0) {
+    return (
+      <section className="flex flex-col gap-2">
+        <People count={0} />
+        <h1 className="text-3xl">{t("newTitle")}</h1>
+        <p>{t("newBody")}</p>
+      </section>
+    );
+  }
+  const drawing = <People count={count} problems={trust.problems} />;
+  return (
+    <section className="flex flex-col gap-2">
+      {drawingFirst && drawing}
+      <h1 className="text-3xl">{t("people", { count })}</h1>
+      {!drawingFirst && drawing}
+      <p className="text-sm">
+        <TrustSentence trust={trust} />
+      </p>
+      <ProblemLine problems={trust.problems} onOpen={onProblem} />
+    </section>
+  );
+}
+
+export function ProblemLine({ problems, onOpen }: { problems: number; onOpen?: () => void }) {
+  const t = useTranslations("Trust");
+  const text = t("problems", { count: problems });
+  if (problems === 0) {
+    return (
+      <p className="flex min-h-8 items-center gap-2.5 text-sm font-semibold">
+        <LineDrawing shape="flat" className="w-8" />
+        {text}
+      </p>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="border-problem text-problem flex min-h-12 w-full items-center gap-2.5 rounded-lg border-2 bg-white px-3 py-1.5 text-left text-sm font-bold"
+    >
+      <ProblemSign />
+      <span className="min-w-0 flex-1">{text}</span>
+      <Icon name="next" className="size-5" />
+    </button>
+  );
+}
+
+/** Label and value pairs, one per line. */
+export function Facts({ rows }: { rows: [label: string, value: ReactNode][] }) {
+  return (
+    <dl className="border-t text-sm">
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex gap-3 border-b py-2.5">
+          <dt className="text-soft w-26 shrink-0">{label}</dt>
+          <dd className="min-w-0 flex-1 font-semibold break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** What a buyer may know about a reported problem: when, what kind, where it stands. */
+export function ProblemDetails({
+  trust,
+  as: Title = "h1",
+  className,
+}: {
+  trust: PublicTrust;
+  as?: "h1" | "h2";
+  className?: string;
+}) {
+  const t = useTranslations("Trust");
+  const format = useFormatter();
+  const latest = trust.latestProblem;
+  return (
+    <section className={cn("flex flex-col gap-4", className)}>
+      <ProblemSign className="size-11" />
+      <Title className="text-3xl">{t("problems", { count: trust.problems })}</Title>
+      {latest && (
+        <div>
+          {trust.problems > 1 && <p className="pb-2">{t("newest")}</p>}
+          <Facts
+            rows={[
+              [t("reportedOn"), format.dateTime(new Date(latest.at), { dateStyle: "long" })],
+              [t("whatFor"), t(`reason.${latest.reason ?? "none"}`)],
+              [t("now"), t(`state.${latest.state}`)],
+            ]}
+          />
+        </div>
+      )}
+      <Notice>{t("problemRule")}</Notice>
+    </section>
+  );
+}

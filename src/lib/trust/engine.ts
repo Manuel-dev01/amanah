@@ -21,10 +21,8 @@ export interface TrustTrade {
   amount: number;
   settledAt: Date;
   bothVerified: boolean;
-  /** The buyer's rating of this trade, if any. */
-  buyerRating: "good" | "problem" | null;
-  /** True once a dispute on this trade was resolved against the seller. */
-  lostDispute: boolean;
+  /** Whether this sale stands as a problem on the seller's record. */
+  problem: boolean;
 }
 
 export interface TrustPerson {
@@ -81,7 +79,7 @@ export function pairWeight(trades: readonly TrustTrade[], now: Date): number {
     .sort((a, b) => a.settledAt.getTime() - b.settledAt.getTime())
     .reduce((sum, trade, index) => {
       if (trade.amount < MIN_WEIGHTED_AMOUNT) return sum;
-      if (trade.buyerRating === "problem" || trade.lostDispute) return sum;
+      if (trade.problem) return sum;
       return sum + Math.log1p(trade.amount) * 0.5 ** index * recencyDecay(trade.settledAt, now);
     }, 0);
 }
@@ -243,7 +241,7 @@ export function computeTrust(
   );
 
   const first = Math.min(...sales.map((t) => t.settledAt.getTime()));
-  const problems = sales.filter((t) => t.buyerRating === "problem" || t.lostDispute).length;
+  const problems = sales.filter((t) => t.problem).length;
 
   // Problems reduce the whole score, not only their own edge: one bad trade in
   // four should look very different from one in a hundred.

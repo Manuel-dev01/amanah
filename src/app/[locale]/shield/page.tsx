@@ -13,12 +13,5 @@ export async function generateMetadata({
 
 export default async function Page({ params }: PageProps<"/[locale]/shield">) {
   await pageLocale(params);
-  const t = await getTranslations("Shield");
-  return (
-    <>
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">{t("title")}</h1>
-      <p className="text-muted-foreground -mt-3 mb-6">{t("intro")}</p>
-      <ShieldForm />
-    </>
-  );
+  return <ShieldForm />;
 }

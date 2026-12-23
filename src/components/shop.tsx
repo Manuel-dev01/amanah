@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ImagePlus, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { api } from "@/lib/client/api";
+import { Link } from "@/i18n/navigation";
+import { api, ApiFailure } from "@/lib/client/api";
 import { shrinkImage } from "@/lib/client/shrink-image";
 import { useErrorText } from "@/lib/client/use-error-text";
 import type { ListingDraft } from "@/lib/listings/copilot";
-import type { ListingView } from "@/lib/listings/service";
+import type { ListingView, MyListings } from "@/lib/listings/service";
 import { isPositiveAmount } from "@/lib/money";
+import { Screen, TabScreen, TabTitle } from "./frame";
+import { Icon } from "./icons";
 import { ListingPhoto } from "./listing-photo";
-import { Notice } from "./notice";
+import { ErrorLine, Notice } from "./notice";
 import { Failed, Loading } from "./states";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
@@ -20,91 +22,175 @@ import { Textarea } from "./ui/textarea";
 const PHOTO = { maxEdge: 900, maxBase64: 390_000 };
 
 export function Shop() {
+  const [mine, setMine] = useState<MyListings | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [adding, setAdding] = useState(false);
+  const [published, setPublished] = useState<ListingView | null>(null);
+  const load = useCallback(() => {
+    api<MyListings>("/api/listings").then(setMine, setError);
+  }, []);
+  useEffect(load, [load]);
+
+  if (error) {
+    return (
+      <Failed
+        error={error}
+        retry={() => {
+          setError(null);
+          load();
+        }}
+      />
+    );
+  }
+  if (!mine) return <Loading />;
+  if (published) return <Published item={published} onBack={() => setPublished(null)} />;
+  if (adding) {
+    return (
+      <AddThing
+        onClose={() => setAdding(false)}
+        onSaved={(saved) => {
+          setMine(saved);
+          setAdding(false);
+          setPublished(saved.items[0]);
+        }}
+      />
+    );
+  }
+  return <MyThings mine={mine} onChange={setMine} onAdd={() => setAdding(true)} />;
+}
+
+function MyThings({
+  mine,
+  onChange,
+  onAdd,
+}: {
+  mine: MyListings;
+  onChange: (mine: MyListings) => void;
+  onAdd: () => void;
+}) {
   const t = useTranslations("Shop");
   const common = useTranslations("Common");
   const errorText = useErrorText();
-  const [items, setItems] = useState<ListingView[] | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [published, setPublished] = useState(false);
-  const top = useRef<HTMLDivElement>(null);
-
-  // The new item appears at the top of the list, above where the form was.
-  useEffect(() => {
-    if (published) top.current?.scrollIntoView({ block: "center" });
-  }, [published, items]);
-
-  useEffect(() => {
-    api<ListingView[]>("/api/listings").then(setItems, setError);
-  }, []);
-
-  if (error) return <Failed error={error} />;
-  if (!items) return <Loading />;
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { items, limit } = mine;
+  const full = items.length >= limit;
 
   async function remove(id: string) {
-    setProblem(null);
-    setPublished(false);
+    setError(null);
     try {
-      setItems(await api<ListingView[]>(`/api/listings/${id}`, { method: "DELETE" }));
+      onChange(await api<MyListings>(`/api/listings/${id}`, { method: "DELETE" }));
+      setRemoving(null);
     } catch (failure) {
-      setProblem(errorText(failure));
+      setError(errorText(failure));
     }
   }
 
   return (
-    <div className="space-y-8">
-      <div ref={top}>{published && <Notice live>{t("published")}</Notice>}</div>
+    <TabScreen header={<TabTitle>{t("title")}</TabTitle>}>
       {items.length === 0 ? (
-        <p>{t("empty")}</p>
+        <div className="flex flex-1 flex-col justify-center gap-3.5">
+          <span className="text-line grid size-30 place-items-center rounded-3xl bg-[#ffe0d9]">
+            <Icon name="things" className="size-20" />
+          </span>
+          <h2 className="text-3xl">{t("emptyTitle")}</h2>
+          <p className="text-lg">{t("emptyBody")}</p>
+        </div>
       ) : (
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <li key={item.id} className="bg-card flex items-center gap-4 rounded-xl p-3">
-              <ListingPhoto item={item} alt={t("photoAlt", { title: item.title })} />
-              <div className="min-w-0 flex-1">
-                <p className="font-bold break-words">{item.title}</p>
-                <p className="tabular-nums">{common("pi", { amount: item.price })}</p>
+        <ul>
+          {items.map((item, i) => (
+            <li key={item.id} className="border-t py-2">
+              <div className="flex min-h-17 items-center gap-3">
+                <ListingPhoto item={item} tint={i} className="size-17" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold break-words">{item.title}</p>
+                  <p className="display text-xl">{common("pi", { amount: item.price })}</p>
+                </div>
+                <Button
+                  size="icon"
+                  variant="link"
+                  aria-label={t("removeItem", { title: item.title })}
+                  aria-expanded={removing === item.id}
+                  onClick={() => setRemoving(removing === item.id ? null : item.id)}
+                >
+                  <Icon name="bin" />
+                </Button>
               </div>
-              <Button
-                variant="ghost"
-                aria-label={t("removeItem", { title: item.title })}
-                onClick={() => remove(item.id)}
-              >
-                {t("remove")}
-              </Button>
+              {removing === item.id && (
+                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                  <Button size="sm" variant="danger" onClick={() => remove(item.id)}>
+                    {t("remove")}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setRemoving(null)}>
+                    {t("keep")}
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
-      {problem && (
-        <Notice tone="danger" live>
-          {problem}
-        </Notice>
-      )}
-      <NewListing
-        key={items.length}
-        onSaved={(saved) => {
-          setItems(saved);
-          setPublished(true);
-        }}
-      />
-    </div>
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <Button onClick={onAdd} disabled={full}>
+        <Icon name="plus" />
+        {t("add")}
+      </Button>
+      <p className="text-soft text-sm">
+        {t("used", { count: items.length, limit })} {full && t("full")}
+      </p>
+    </TabScreen>
   );
 }
 
-function NewListing({ onSaved }: { onSaved: (items: ListingView[]) => void }) {
+function Published({ item, onBack }: { item: ListingView; onBack: () => void }) {
+  const t = useTranslations("Shop");
+  return (
+    <Screen
+      arrive
+      title=""
+      onBack={onBack}
+      className="justify-center"
+      actions={
+        <>
+          <Link href="/share" className={buttonVariants()}>
+            {t("sharePage")}
+          </Link>
+          <Button variant="link" size="sm" onClick={onBack}>
+            {t("backToThings")}
+          </Button>
+        </>
+      }
+    >
+      <ListingPhoto item={item} className="size-33 rounded-3xl" />
+      <h1 className="text-4xl">{t("published")}</h1>
+      <p className="text-lg break-words">
+        {t("publishedBody", { title: item.title, amount: item.price })}
+      </p>
+    </Screen>
+  );
+}
+
+/** A photo and a few words, then a draft to check. Writing it by hand works too. */
+function AddThing({
+  onClose,
+  onSaved,
+}: {
+  onClose: () => void;
+  onSaved: (mine: MyListings) => void;
+}) {
   const t = useTranslations("Shop");
   const shield = useTranslations("Shield");
   const locale = useLocale();
   const errorText = useErrorText();
   const file = useRef<HTMLInputElement>(null);
+  const [step, setStep] = useState<"start" | "drafting" | "check">("start");
   const [photo, setPhoto] = useState<string | null>(null);
   const [words, setWords] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [busy, setBusy] = useState<"draft" | "save" | null>(null);
   const [drafted, setDrafted] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
@@ -119,119 +205,173 @@ function NewListing({ onSaved }: { onSaved: (items: ListingView[]) => void }) {
     }
   }
 
-  async function run(kind: "draft" | "save", work: () => Promise<void>) {
-    setBusy(kind);
+  function writeMyself() {
     setError(null);
-    try {
-      await work();
-    } catch (failure) {
-      setError(errorText(failure));
-    } finally {
-      setBusy(null);
-    }
+    setDrafted(false);
+    if (!title) setTitle(words.trim().slice(0, 80));
+    setStep("check");
   }
 
-  const draft = () =>
-    run("draft", async () => {
+  async function draft(event: FormEvent) {
+    event.preventDefault();
+    if (!photo && !words.trim()) return setError(t("needSomething"));
+    setError(null);
+    setStep("drafting");
+    try {
       const result = await api<ListingDraft>("/api/listings/draft", {
         method: "POST",
         json: { words, photo, locale },
       });
       setTitle(result.title);
       setDescription(result.description);
-      if (result.price && !price) setPrice(result.price);
       setDrafted(true);
-    });
+      setStep("check");
+    } catch (failure) {
+      // No helper is no reason to stop: carry on with an empty form.
+      if (failure instanceof ApiFailure && failure.reason === "copilot_unavailable") writeMyself();
+      else setStep("start");
+      setError(errorText(failure));
+    }
+  }
 
-  function publish(event: FormEvent) {
+  async function publish(event: FormEvent) {
     event.preventDefault();
     if (title.trim().length < 2 || !isPositiveAmount(price)) return setError(t("missing"));
-    void run("save", async () => {
+    setBusy(true);
+    setError(null);
+    try {
       onSaved(
-        await api<ListingView[]>("/api/listings", {
+        await api<MyListings>("/api/listings", {
           method: "POST",
           json: { title, description, price, photo },
         }),
       );
-    });
+    } catch (failure) {
+      setError(errorText(failure));
+      setBusy(false);
+    }
+  }
+
+  const picture = photo && (
+    // eslint-disable-next-line @next/next/no-img-element -- a local data URL
+    <img
+      src={`data:image/jpeg;base64,${photo}`}
+      alt={t("yourPhoto")}
+      className={
+        step === "check" ? "size-21 rounded-xl object-cover" : "size-37 rounded-3xl object-cover"
+      }
+    />
+  );
+
+  if (step === "drafting") return <Loading title={t("drafting")} body={t("draftingBody")} />;
+  if (step === "start") {
+    return (
+      <form onSubmit={draft} noValidate className="flex flex-1 flex-col">
+        <Screen
+          arrive
+          heading
+          title={t("add")}
+          onBack={onClose}
+          actions={
+            <>
+              <Button type="submit">{t("draft")}</Button>
+              <Button variant="link" size="sm" onClick={writeMyself}>
+                {t("myself")}
+              </Button>
+            </>
+          }
+        >
+          <button
+            type="button"
+            onClick={() => file.current?.click()}
+            className="border-line bg-wash flex min-h-55 flex-col items-center justify-center gap-2.5 rounded-2xl border-3 border-dashed p-4 text-center text-lg font-bold"
+          >
+            {picture || <Icon name="camera" className="size-11" />}
+            {photo ? t("changePhoto") : t("photo")}
+          </button>
+          <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="words">{t("words")}</Label>
+            <Input
+              id="words"
+              maxLength={500}
+              placeholder={t("wordsExample")}
+              value={words}
+              onChange={(event) => setWords(event.target.value)}
+              aria-describedby="words-hint"
+            />
+            <p id="words-hint" className="text-soft text-sm">
+              {t("wordsHint")}
+            </p>
+          </div>
+          {error && <ErrorLine>{error}</ErrorLine>}
+        </Screen>
+      </form>
+    );
   }
 
   return (
-    <form onSubmit={publish} noValidate className="bg-card space-y-5 rounded-xl p-4">
-      <h2 className="text-xl font-extrabold tracking-tight">{t("add")}</h2>
-      <div className="flex items-center gap-4">
-        {photo && (
-          // eslint-disable-next-line @next/next/no-img-element -- a local data URL
-          <img
-            src={`data:image/jpeg;base64,${photo}`}
-            alt={t("yourPhoto")}
-            className="size-24 rounded-lg object-cover"
-          />
+    <form onSubmit={publish} noValidate className="flex flex-1 flex-col">
+      <Screen
+        arrive
+        heading
+        title={t("checkTitle")}
+        onBack={() => setStep("start")}
+        actions={
+          <>
+            {error && <ErrorLine>{error}</ErrorLine>}
+            <Button type="submit" disabled={busy}>
+              {t("publish")}
+            </Button>
+            <Button variant="link" size="sm" onClick={onClose}>
+              {t("throwAway")}
+            </Button>
+          </>
+        }
+      >
+        {(picture || drafted) && (
+          <div className="flex items-center gap-3">
+            {picture}
+            {drafted && (
+              <Notice className="bg-care flex-1">
+                <b>{t("byAi")}</b> {t("byAiBody")}
+              </Notice>
+            )}
+          </div>
         )}
-        <Button variant="outline" onClick={() => file.current?.click()}>
-          <ImagePlus aria-hidden />
-          {photo ? t("changePhoto") : t("photo")}
-        </Button>
-        <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="words">{t("words")}</Label>
-        <Input
-          id="words"
-          maxLength={500}
-          value={words}
-          onChange={(event) => setWords(event.target.value)}
-          aria-describedby="words-hint"
-        />
-        <p id="words-hint" className="text-muted-foreground text-sm">
-          {t("wordsHint")}
-        </p>
-        <Button
-          variant="secondary"
-          onClick={draft}
-          disabled={busy !== null || (!photo && !words.trim())}
-        >
-          <Sparkles aria-hidden />
-          {busy === "draft" ? t("drafting") : t("draft")}
-        </Button>
-      </div>
-      {drafted && <Notice live>{t("drafted")}</Notice>}
-      <div className="space-y-2">
-        <Label htmlFor="title">{t("itemTitle")}</Label>
-        <Input
-          id="title"
-          maxLength={80}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="description">{t("description")}</Label>
-        <Textarea
-          id="description"
-          maxLength={500}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="price">{t("price")}</Label>
-        <Input
-          id="price"
-          inputMode="decimal"
-          autoComplete="off"
-          value={price}
-          onChange={(event) => setPrice(event.target.value.replace(",", "."))}
-        />
-      </div>
-      {error && (
-        <Notice tone="danger" live>
-          {error}
-        </Notice>
-      )}
-      <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
-        {t("publish")}
-      </Button>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="title">{t("itemTitle")}</Label>
+          <Input
+            id="title"
+            maxLength={80}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="description">{t("description")}</Label>
+          <Textarea
+            id="description"
+            maxLength={500}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="price">{t("price")}</Label>
+          <Input
+            id="price"
+            inputMode="decimal"
+            autoComplete="off"
+            value={price}
+            onChange={(event) => setPrice(event.target.value.replace(",", "."))}
+            aria-describedby="price-hint"
+          />
+          <p id="price-hint" className="text-soft text-sm">
+            {t("priceHint")}
+          </p>
+        </div>
+      </Screen>
     </form>
   );
 }

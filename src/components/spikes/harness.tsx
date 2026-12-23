@@ -266,7 +266,7 @@ export function SpikeHarness({
 
   return (
     <div className="space-y-8">
-      <Notice tone={network === "mainnet" ? "danger" : "info"}>
+      <Notice tone={network === "mainnet" ? "care" : "info"}>
         <strong>
           {network === "mainnet" ? "MAINNET: this spends real Pi." : "Testnet: Test Pi only."}
         </strong>{" "}
@@ -397,7 +397,7 @@ function Run({
   children: ReactNode;
 }) {
   return (
-    <Button variant="secondary" disabled={running !== null} onClick={onClick} className="w-full">
+    <Button variant="outline" disabled={running !== null} onClick={onClick} className="w-full">
       {running === id ? "Running…" : children}
     </Button>
   );
@@ -409,7 +409,7 @@ function HostNotice() {
   const inside = useSyncExternalStore(noSubscription, insidePiHost, () => true);
   if (inside) return null;
   return (
-    <Notice tone="caution">
+    <Notice tone="care">
       This isn&apos;t Pi Browser, so every SDK test will time out. Open this page in Pi Browser.
     </Notice>
   );

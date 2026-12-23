@@ -20,7 +20,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         <li>
           Your trades made through Amanah: the amount, the item text, the time and the other person.
         </li>
-        <li>Listings you publish, and ratings and dispute statements you write.</li>
+        <li>Listings you publish, and ratings and problem reports you write.</li>
+        <li>Which notifications you want.</li>
       </ul>
       <p>
         We don&apos;t ask for your real name, phone number, email or identity documents. We never
@@ -29,22 +30,28 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
 
       <h2>What other people can see</h2>
       <p>
-        Your trust page is public. It shows your username, whether you&apos;re verified, when you
-        joined, and totals such as how many different verified people have paid you. It doesn&apos;t
-        list your trades or who you traded with. Someone paying you sees your wallet address, and
-        everything on the Pi blockchain is public by design.
+        Your trust page is public. It shows your username, whether you&apos;re verified, your city
+        if you added one, when you joined, what you sell, and totals such as how many different
+        verified people have paid you. If a buyer reports a problem, it shows the date, the kind of
+        problem and where it stands, but not who reported it or what they wrote. It doesn&apos;t
+        list your trades or who you traded with.
+      </p>
+      <p>
+        When someone opens your payment code, you see their username and whether they are reading or
+        paying. Someone paying you sees your wallet address. If one of you reports a problem, you
+        both see what the other wrote. Everything on the Pi blockchain is public by design.
       </p>
 
       <h2>AI features</h2>
       <p>
-        Scam Shield, the listing helper and dispute suggestions use an AI model from Anthropic. When
-        you use one, the text and pictures you give it are sent to Anthropic, which may keep them
-        for up to 30 days for safety and legal reasons. If you paste something that looks like a
-        wallet passphrase, we remove it before anything is sent.
+        Scam Shield, the listing helper and suggestions on reported problems use an AI model from
+        Anthropic. When you use one, the text and pictures you give it are sent to Anthropic, which
+        may keep them for up to 30 days for safety and legal reasons. If you paste something that
+        looks like a wallet passphrase, we remove it before anything is sent.
       </p>
       <p>
         Amanah doesn&apos;t save what you check with Scam Shield. We keep a fingerprint that
-        can&apos;t be turned back into the content, plus the result. Listings and dispute statements
+        can&apos;t be turned back into the content, plus the result. Listings and problem reports
         are saved, because other people need to see them or act on them.
       </p>
 
@@ -57,7 +64,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <h2>Deleting your data</h2>
       <p>
         Use &quot;Delete my data&quot; in Settings. Your username, wallet address, city, listings
-        and dispute statements are removed straight away. Trades stay without your name, so other
+        and problem reports are removed straight away. Trades stay without your name, so other
         people&apos;s records remain correct. Nobody can remove a payment from the Pi blockchain.
       </p>
     </Prose>

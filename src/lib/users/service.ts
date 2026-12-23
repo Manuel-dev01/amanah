@@ -6,10 +6,15 @@ import type { User } from "@/lib/db/schema";
 
 const { users, intents, trades, ratings, disputes, trustScores, scamChecks, notifications } =
   schema;
-const GONE = "deleted";
+/** Stands in for text and addresses that someone deleted. */
+export const GONE = "deleted";
 
-export async function setCity(db: Db, user: User, city: string | null) {
-  await db.update(users).set({ city }).where(eq(users.id, user.id));
+export async function updateSettings(
+  db: Db,
+  user: User,
+  changes: Partial<Pick<User, "city" | "notifyPayments" | "notifyProblems">>,
+) {
+  await db.update(users).set(changes).where(eq(users.id, user.id));
 }
 
 /**
@@ -31,6 +36,7 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
       .update(intents)
       .set({ sellerWallet: GONE, item: null })
       .where(eq(intents.sellerId, user.id));
+    await tx.update(intents).set({ buyerId: null }).where(eq(intents.buyerId, user.id));
     await tx.update(trades).set({ buyerWallet: GONE }).where(eq(trades.buyerId, user.id));
     await tx.update(ratings).set({ note: null }).where(eq(ratings.raterId, user.id));
 

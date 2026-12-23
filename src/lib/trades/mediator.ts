@@ -58,7 +58,7 @@ export async function mediate(db: Db, tradeId: string, client?: Anthropic): Prom
         {
           type: "text",
           text: [
-            `<trade_facts>Paid ${normalizeAmount(trade.amount)} Pi on ${trade.settledAt.toISOString()}, confirmed on the blockchain. Opened by the ${openerIs}.</trade_facts>`,
+            `<trade_facts>Paid ${normalizeAmount(trade.amount)} Pi on ${trade.settledAt.toISOString()}, confirmed on the blockchain. Opened by the ${openerIs}, who chose the reason "${dispute.reason}".</trade_facts>`,
             fence("item", item ?? "not stated"),
             fence("opener_statement", redactSecrets(dispute.openerStatement).text),
             fence("other_statement", redactSecrets(dispute.responderStatement ?? "").text),

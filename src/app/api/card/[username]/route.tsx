@@ -2,20 +2,67 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import { hasLocale } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { ApiError, handle } from "@/lib/api/errors";
 import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
 import { getDb } from "@/lib/db";
-import { siteUrl } from "@/lib/site";
-import { ringDots } from "@/lib/trust/ring";
+import { drawFace, drawPeople, INK, peopleSvg, type PeopleDrawing } from "@/lib/people";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 
-const font = (name: string) => readFile(path.join(process.cwd(), "src/assets", name));
-const fonts = Promise.all([font("BeVietnamPro-SemiBold.ttf"), font("BeVietnamPro-ExtraBold.ttf")]);
+const SIZE = 1080;
+const EDGE = 60;
+
+/**
+ * Each font comes in three files by alphabet, so all three are listed. The
+ * Playpen ones have their GSUB table removed, because Satori can't read it.
+ */
+const PARTS = ["latin", "latin-ext", "vietnamese"];
+const FACES = [
+  { family: "Onest", file: "onest", weight: 500 },
+  { family: "Onest", file: "onest", weight: 700 },
+  { family: "Playpen", file: "playpen", weight: 800 },
+] as const;
+const stack = (family: string) => PARTS.map((part) => `${family}-${part}`).join(", ");
+const DISPLAY = { fontFamily: stack("Playpen"), fontWeight: 800, letterSpacing: "-0.01em" };
+
+const fonts = Promise.all(
+  FACES.flatMap(({ family, file, weight }) =>
+    PARTS.map(async (part) => ({
+      name: `${family}-${part}`,
+      weight,
+      data: await readFile(
+        path.join(process.cwd(), "src/assets/fonts", `${file}-${part}-${weight}.woff`),
+      ),
+    })),
+  ),
+);
 fonts.catch(() => {}); // Reported when a request awaits it.
 
-const SIZE = 1080;
+function Drawing({ drawing, width }: { drawing: PeopleDrawing; width: number }) {
+  const [, , boxWidth, boxHeight] = drawing.viewBox.split(" ").map(Number);
+  const svg = Buffer.from(peopleSvg(drawing)).toString("base64");
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- rendered by Satori
+    <img
+      alt=""
+      width={width}
+      height={Math.round((width * boxHeight) / boxWidth)}
+      src={`data:image/svg+xml;base64,${svg}`}
+    />
+  );
+}
+
+/** The widest row that still leaves room for every row. */
+function crowd(count: number, problems: number) {
+  const width = SIZE - 2 * 44;
+  const height = 480;
+  for (let perRow = Math.min(8, Math.max(count, 3)); ; perRow++) {
+    const drawing = drawPeople(count, { perRow, width, problems, maxRadius: 58 });
+    if (drawing.height <= height || perRow >= 14)
+      return <Drawing drawing={drawing} width={width} />;
+  }
+}
 
 /** The image sellers post in WhatsApp and Facebook groups. */
 export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/[username]">) => {
@@ -28,19 +75,17 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
   const user = await findUserByUsername(db, username);
   if (!user) throw new ApiError("not_found", "user_not_found");
   const trust = await publicTrust(db, user);
-  const t = await getTranslations({ locale, namespace: "Trust" });
-  const common = await getTranslations({ locale, namespace: "Common" });
-  const { dots, tracks } = ringDots(trust.independentCounterparties);
-  const [semibold, extrabold] = await fonts;
-  const host = new URL(siteUrl()).host;
-
-  const ring =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">` +
-    tracks
-      .map((r) => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#2c7a61"/>`)
-      .join("") +
-    dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="#dcf5e9"/>`).join("") +
-    `<circle cx="100" cy="100" r="34" fill="#dcf5e9"/></svg>`;
+  const [t, common, format] = await Promise.all([
+    getTranslations({ locale, namespace: "Trust" }),
+    getTranslations({ locale, namespace: "Common" }),
+    getFormatter({ locale }),
+  ]);
+  const count = trust.independentCounterparties;
+  const fresh = trust.settledTrades === 0;
+  const status = trust.verified ? common("verified") : common("unverified");
+  const headline = fresh ? t("newTitle") : t("people", { count });
+  const figures = { trades: trust.settledTrades, people: count, days: trust.daysActive };
+  const row = { display: "flex", alignItems: "center" } as const;
 
   return new ImageResponse(
     <div
@@ -49,77 +94,92 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "56px 64px",
-        background: "#0a5c43",
-        color: "#ffffff",
-        fontFamily: "BeVietnam",
-        fontWeight: 600,
+        background: "#ffffff",
+        color: "#14204f",
+        fontFamily: stack("Onest"),
+        fontWeight: 500,
+        fontSize: 36,
+        lineHeight: 1.22,
       }}
     >
-      <div
-        style={{ display: "flex", width: "100%", justifyContent: "space-between", fontSize: 38 }}
-      >
-        <span style={{ fontWeight: 800 }}>Amanah</span>
-        <span>{trust.verified ? common("verified") : common("unverified")}</span>
-      </div>
-      <div style={{ display: "flex", position: "relative", width: 500, height: 500 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori */}
-        <img
-          alt=""
-          width={500}
-          height={500}
-          src={`data:image/svg+xml;base64,${Buffer.from(ring).toString("base64")}`}
-        />
+      <div style={{ ...row, padding: `44px ${EDGE}px 0` }}>
         <div
           style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: 500,
-            height: 500,
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 84,
-            fontWeight: 800,
-            color: "#0a4533",
+            alignItems: "flex-end",
+            width: 118,
+            height: 118,
+            borderRadius: 33,
+            background: "#eef2ff",
+            overflow: "hidden",
           }}
         >
-          {trust.username.charAt(0).toUpperCase()}
+          <Drawing drawing={drawFace(trust.username)} width={118} />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", marginLeft: 28 }}>
+          <div style={{ ...DISPLAY, fontSize: trust.username.length > 20 ? 40 : 58 }}>
+            {trust.username}
+          </div>
+          <div>{trust.city ? common("cityLine", { status, city: trust.city }) : status}</div>
         </div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div
-          style={{
-            fontSize: trust.username.length > 18 ? 52 : 76,
-            fontWeight: 800,
-            letterSpacing: "-0.02em",
-          }}
-        >
-          {trust.username}
+      <div style={{ display: "flex", flexDirection: "column", padding: `16px ${EDGE}px 0` }}>
+        <div style={{ ...DISPLAY, fontSize: headline.length > 26 ? 54 : 64, textWrap: "balance" }}>
+          {headline}
         </div>
-        <div style={{ fontSize: 44, textAlign: "center" }}>
-          {t("people", { count: trust.independentCounterparties })}
+        <div>
+          {fresh
+            ? t("newShort")
+            : trust.cities > 0
+              ? t("sentenceCities", { ...figures, cities: trust.cities })
+              : t("sentence", figures)}
         </div>
-        {trust.problems > 0 && (
-          <div style={{ fontSize: 34, marginTop: 8 }}>
+      </div>
+      <div style={{ ...row, flex: 1, justifyContent: "center" }}>
+        {crowd(count, trust.problems)}
+      </div>
+      {trust.problems > 0 && (
+        <div style={{ ...row, justifyContent: "center", padding: `0 ${EDGE}px 24px` }}>
+          <div
+            style={{
+              ...row,
+              background: "#ffeae5",
+              color: INK.problem,
+              borderRadius: 24,
+              padding: "12px 26px 12px 16px",
+              fontSize: 38,
+              fontWeight: 700,
+            }}
+          >
+            <svg width="52" height="52" viewBox="0 0 24 24" style={{ marginRight: 18 }}>
+              <rect width="24" height="24" rx="3" fill={INK.problem} />
+              <path d="M10.4 4.5h3.2v9.5h-3.2zM10.4 16.5h3.2v3h-3.2z" fill="#ffffff" />
+            </svg>
             {t("problems", { count: trust.problems })}
           </div>
-        )}
-      </div>
-      <div style={{ fontSize: 32, color: "#dcf5e9" }}>
-        {`${t("cardCta")}: ${host}/u/${trust.username}`}
+        </div>
+      )}
+      <div
+        style={{
+          ...row,
+          justifyContent: "space-between",
+          background: INK.line,
+          color: "#ffffff",
+          padding: `24px ${EDGE}px`,
+          fontSize: 30,
+        }}
+      >
+        <div style={{ ...DISPLAY, fontSize: 50 }}>Amanah</div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+          <div style={{ fontWeight: 700 }}>{t("liveRecord")}</div>
+          <div>{t("asOf", { date: format.dateTime(new Date(), { dateStyle: "long" }) })}</div>
+        </div>
       </div>
     </div>,
     {
       width: SIZE,
       height: SIZE,
-      fonts: [
-        { name: "BeVietnam", data: semibold, weight: 600 },
-        { name: "BeVietnam", data: extrabold, weight: 800 },
-      ],
+      fonts: await fonts,
       headers: { "cache-control": "public, max-age=60, s-maxage=300" },
     },
   );

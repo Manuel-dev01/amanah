@@ -1,8 +1,8 @@
 import "server-only";
-import { and, eq, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { schema, type Db } from "@/lib/db";
-import type { User } from "@/lib/db/schema";
+import type { DisputeReason, User } from "@/lib/db/schema";
 import { chooseSeeds, personalisedPageRank } from "./pagerank";
 import {
   computeTrust,
@@ -11,6 +11,7 @@ import {
   type TrustResult,
   type TrustTrade,
 } from "./engine";
+import { problemState, type ProblemState } from "./problem";
 
 const { trades, ratings, disputes, users, trustScores } = schema;
 
@@ -19,6 +20,8 @@ export interface PublicTrust {
   username: string;
   verified: boolean;
   memberSince: string;
+  /** Only if they added one. */
+  city: string | null;
   pro: boolean;
   score: number;
   independentCounterparties: number;
@@ -26,6 +29,8 @@ export interface PublicTrust {
   cities: number;
   daysActive: number;
   problems: number;
+  /** The newest problem, in fixed words. Never who reported it or what they wrote. */
+  latestProblem: { at: string; reason: DisputeReason | null; state: ProblemState } | null;
   explanation: string;
   /** Percentile by who trusts whom, 0 to 100. Null until there's enough data. */
   networkRank: number | null;
@@ -42,8 +47,13 @@ const selectTrades = (db: Db, where: SQL | undefined) =>
       settledAt: trades.settledAt,
       bothVerified: trades.bothVerified,
       buyerRating: ratings.value,
-      disputeOpenedBy: disputes.openedBy,
-      disputeResolution: disputes.resolution,
+      dispute: {
+        openedBy: disputes.openedBy,
+        status: disputes.status,
+        resolution: disputes.resolution,
+        reason: disputes.reason,
+        createdAt: disputes.createdAt,
+      },
     })
     .from(trades)
     .leftJoin(ratings, and(eq(ratings.tradeId, trades.id), eq(ratings.raterId, trades.buyerId)))
@@ -68,10 +78,7 @@ function toTrustTrade(row: TradeRow): TrustTrade {
     amount: Number(row.amount),
     settledAt: row.settledAt,
     bothVerified: row.bothVerified,
-    buyerRating: row.buyerRating,
-    lostDispute:
-      (row.disputeResolution === "for_opener" && row.disputeOpenedBy === row.buyerId) ||
-      (row.disputeResolution === "against_opener" && row.disputeOpenedBy === row.sellerId),
+    problem: problemState(row) !== null,
   };
 }
 
@@ -134,6 +141,24 @@ export async function findUserByUsername(db: Db, username: string): Promise<User
   return user ?? null;
 }
 
+async function latestProblem(db: Db, sellerId: string): Promise<PublicTrust["latestProblem"]> {
+  const rows = await selectTrades(
+    db,
+    and(eq(trades.sellerId, sellerId), eq(trades.bothVerified, true)),
+  ).orderBy(desc(sql`coalesce(${disputes.createdAt}, ${trades.settledAt})`));
+  for (const row of rows) {
+    const state = problemState(row);
+    if (!state) continue;
+    const reported = state !== "reported" && row.dispute?.openedBy === row.buyerId;
+    return {
+      at: ((reported && row.dispute?.createdAt) || row.settledAt).toISOString(),
+      reason: reported ? (row.dispute?.reason ?? null) : null,
+      state,
+    };
+  }
+  return null;
+}
+
 export async function publicTrust(db: Db, user: User, now = new Date()): Promise<PublicTrust> {
   const [stored] = await db
     .select()
@@ -144,6 +169,7 @@ export async function publicTrust(db: Db, user: User, now = new Date()): Promise
     username: user.username,
     verified: user.verifiedAt !== null,
     memberSince: user.createdAt.toISOString(),
+    city: user.city,
     pro: user.proUntil !== null && user.proUntil > now,
     score: stored?.score ?? 0,
     independentCounterparties: stored?.independentCounterparties ?? 0,
@@ -151,6 +177,7 @@ export async function publicTrust(db: Db, user: User, now = new Date()): Promise
     cities: stored?.cities ?? 0,
     daysActive: stored?.daysActive ?? 0,
     problems: stored?.problems ?? 0,
+    latestProblem: stored?.problems ? await latestProblem(db, user.id) : null,
     explanation: stored?.explanation ?? "No settled trades with verified Pioneers yet.",
     networkRank: stored?.networkRank ?? null,
     computedAt: stored?.computedAt.toISOString() ?? null,

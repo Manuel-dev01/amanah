@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
@@ -11,6 +11,14 @@ const { listings, users } = schema;
 /** Everyone can list a few things. Pro is for people who run a shop. */
 export const FREE_LISTINGS = 3;
 export const PRO_LISTINGS = 50;
+
+export const listingLimit = (seller: User, now = new Date()) =>
+  seller.proUntil && seller.proUntil > now ? PRO_LISTINGS : FREE_LISTINGS;
+
+export interface MyListings {
+  items: ListingView[];
+  limit: number;
+}
 
 export interface ListingView {
   id: string;
@@ -37,6 +45,12 @@ export async function listingsOf(db: Db, sellerId: string): Promise<ListingView[
   return rows.map((row) => ({ ...row, price: normalizeAmount(row.price) }));
 }
 
+/** What the seller's own screen needs. */
+export const myListings = async (db: Db, seller: User): Promise<MyListings> => ({
+  items: await listingsOf(db, seller.id),
+  limit: listingLimit(seller),
+});
+
 export async function createListing(
   db: Db,
   seller: User,
@@ -48,7 +62,7 @@ export async function createListing(
   if (verdictFromRules(runRules(`${input.title}\n${input.description}`)) === "likely_scam") {
     throw new ApiError("invalid_request", "listing_blocked");
   }
-  const limit = seller.proUntil && seller.proUntil > now ? PRO_LISTINGS : FREE_LISTINGS;
+  const limit = listingLimit(seller, now);
   await db.transaction(async (tx) => {
     // Lock the seller, so two quick taps can't both pass the limit.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, seller.id)).for("update");
@@ -83,14 +97,4 @@ export async function listingPhoto(db: Db, id: string): Promise<Buffer | null> {
     .where(eq(listings.id, id))
     .limit(1);
   return row?.photo ? Buffer.from(row.photo, "base64") : null;
-}
-
-/** What others ask, so the copilot can suggest a price from real figures. */
-export async function comparablePrices(db: Db, sellerId: string) {
-  return db
-    .select({ title: listings.title, price: listings.price })
-    .from(listings)
-    .where(ne(listings.sellerId, sellerId))
-    .orderBy(desc(listings.createdAt))
-    .limit(60);
 }

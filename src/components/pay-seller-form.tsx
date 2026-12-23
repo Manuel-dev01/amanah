@@ -7,7 +7,10 @@ import { api } from "@/lib/client/api";
 import { useErrorText } from "@/lib/client/use-error-text";
 import type { IntentView } from "@/lib/intents/view";
 import { isPositiveAmount } from "@/lib/money";
-import { AmountFields } from "./amount-fields";
+import type { PublicTrust } from "@/lib/trust/service";
+import { AmountField, ItemField } from "./amount-fields";
+import { Screen } from "./frame";
+import { PersonHead } from "./record";
 import { Button } from "./ui/button";
 
 /** A buyer starts the payment themselves, from someone's trust page. */
@@ -15,7 +18,7 @@ export function PaySellerForm({
   seller,
   preset,
 }: {
-  seller: string;
+  seller: PublicTrust;
   preset?: { amount: string; item: string };
 }) {
   const t = useTranslations("Pay");
@@ -29,13 +32,14 @@ export function PaySellerForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!amount.trim()) return setError(receive("amountFirst"));
     if (!isPositiveAmount(amount)) return setError(receive("invalidAmount"));
     setBusy(true);
     setError(null);
     try {
       const { id } = await api<IntentView>("/api/intents", {
         method: "POST",
-        json: { amount, item, seller },
+        json: { amount, item, seller: seller.username },
       });
       router.push(`/i/${id}`);
     } catch (failure) {
@@ -45,18 +49,32 @@ export function PaySellerForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-6">
-      <p className="text-muted-foreground">{t("createIntro")}</p>
-      <AmountFields
-        amount={amount}
-        item={item}
-        onAmount={setAmount}
-        onItem={setItem}
-        error={error}
-      />
-      <Button type="submit" size="lg" className="w-full" disabled={busy}>
-        {t("continue")}
-      </Button>
+    <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
+      <Screen
+        heading
+        title={t("payTitle", { name: seller.username })}
+        actions={
+          <>
+            <p className="text-soft text-sm">{t("createIntro")}</p>
+            <Button type="submit" disabled={busy}>
+              {t("continue")}
+            </Button>
+          </>
+        }
+      >
+        <PersonHead trust={seller} />
+        <AmountField
+          value={amount}
+          onChange={(value) => {
+            setError(null);
+            setAmount(value);
+          }}
+          error={error}
+        />
+        <div className="flex flex-col gap-2">
+          <ItemField value={item} onChange={setItem} />
+        </div>
+      </Screen>
     </form>
   );
 }

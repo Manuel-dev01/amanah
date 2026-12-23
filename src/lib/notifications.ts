@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, like, or } from "drizzle-orm";
 import { createTranslator, hasLocale } from "next-intl";
 import { routing, type Locale } from "@/i18n/routing";
 import { schema, type Db } from "@/lib/db";
@@ -34,6 +34,10 @@ export async function deliverNotifications(
       and(
         isNull(notifications.sentAt),
         isNull(users.deletedAt),
+        or(
+          and(like(notifications.kind, "trade_%"), eq(users.notifyPayments, true)),
+          and(like(notifications.kind, "dispute_%"), eq(users.notifyProblems, true)),
+        ),
         gt(notifications.createdAt, new Date(now.getTime() - MAX_AGE_MS)),
       ),
     )

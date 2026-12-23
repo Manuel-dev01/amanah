@@ -1,51 +1,53 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { insidePiHost, piReady, withTimeout } from "@/lib/pi/sdk";
+import { cn } from "cn";
+import { copyText } from "@/lib/client/share";
 import { Button } from "./ui/button";
 
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch (error) {
-    // Embedded frames often block the clipboard. Pi Browser has its own way in.
-    if (!insidePiHost()) throw error;
-    const pi = await piReady(5000);
-    await withTimeout("Copy", pi.copyText(text), 5000);
-  }
-}
-
-export function CopyButton({
-  text,
-  label,
-  className,
-}: {
-  text: string;
-  /** What is being copied, for screen readers. Shown when `className` is set. */
-  label?: string;
-  className?: string;
-}) {
+/** Turns blue once copied, and stays so: it marks which steps are done. */
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const t = useTranslations("Common");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const done = copied === text;
   return (
     <Button
-      variant="secondary"
-      className={className}
-      aria-label={label && !copied ? `${t("copy")}: ${label}` : undefined}
+      size="sm"
+      variant={done ? "default" : "outline"}
+      className={cn("min-w-23 shrink-0 px-2.5", !done && "bg-wash border-wash")}
+      aria-label={done ? undefined : `${t("copy")}: ${label}`}
       onClick={() =>
-        copy(text).then(
-          () => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          },
-          () => setCopied(false),
+        copyText(text).then(
+          () => setCopied(text),
+          () => setCopied(null),
         )
       }
     >
-      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-      <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
+      <span aria-live="polite">{done ? t("copied") : t("copy")}</span>
     </Button>
   );
+}
+
+/** A short word at the bottom of the screen that goes away by itself. */
+export function useToast(): [React.ReactNode, (text: string) => void] {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    if (!text) return;
+    const timer = setTimeout(() => setText(""), 2200);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return [
+    <div
+      key="toast"
+      role="status"
+      className={cn(
+        "bg-ink fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md rounded-lg px-4 py-3 text-sm font-semibold text-white",
+        !text && "sr-only",
+      )}
+    >
+      {text}
+    </div>,
+    setText,
+  ];
 }

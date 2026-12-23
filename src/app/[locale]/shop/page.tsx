@@ -12,14 +12,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/shop">):
 
 export default async function Page({ params }: PageProps<"/[locale]/shop">) {
   await pageLocale(params);
-  const t = await getTranslations("Shop");
   return (
-    <>
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">{t("title")}</h1>
-      <p className="text-muted-foreground -mt-3 mb-6">{t("intro")}</p>
-      <SignInGate>
-        <Shop />
-      </SignInGate>
-    </>
+    <SignInGate>
+      <Shop />
+    </SignInGate>
   );
 }

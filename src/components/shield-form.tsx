@@ -1,28 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import {
-  ImagePlus,
-  OctagonAlert,
-  ShieldCheck,
-  ShieldQuestion,
-  TriangleAlert,
-  X,
-} from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { cn } from "cn";
+import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
+import { copyText } from "@/lib/client/share";
 import { shrinkImage } from "@/lib/client/shrink-image";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { redactSecrets } from "@/lib/shield/redact";
 import { runRules, verdictFromRules } from "@/lib/shield/rules";
 import type { ShieldResult } from "@/lib/shield/service";
-import { Notice } from "./notice";
-import { Button } from "./ui/button";
+import { Screen, TabScreen, TabTitle } from "./frame";
+import { Icon } from "./icons";
+import { LineDrawing, type LineShape } from "./lines";
+import { ErrorLine, Notice } from "./notice";
+import { Loading } from "./states";
+import { Button, buttonVariants } from "./ui/button";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 
 type Image = Awaited<ReturnType<typeof shrinkImage>>;
 const MAX_IMAGES = 3;
+
+const counterparty = () => new URLSearchParams(window.location.search).get("with") ?? undefined;
 
 export function ShieldForm() {
   const t = useTranslations("Shield");
@@ -34,11 +35,6 @@ export function ShieldForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const resultRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (result) resultRef.current?.focus();
-  }, [result]);
 
   async function addImages(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])];
@@ -54,8 +50,8 @@ export function ShieldForm() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (text.trim() === "" && images.length === 0) return setError(t("empty"));
     setError(null);
-    setResult(null);
     // Strip a pasted passphrase here, so it never leaves the phone.
     const clean = redactSecrets(text);
     const hits = runRules(clean.text);
@@ -73,10 +69,9 @@ export function ShieldForm() {
 
     setBusy(true);
     try {
-      const counterparty = new URLSearchParams(window.location.search).get("with") ?? undefined;
       const answer = await api<ShieldResult>("/api/shield", {
         method: "POST",
-        json: { text: clean.text, images, locale, counterparty },
+        json: { text: clean.text, images, locale, counterparty: counterparty() },
       });
       setResult({ ...answer, redacted: answer.redacted || clean.redacted });
     } catch (failure) {
@@ -88,11 +83,26 @@ export function ShieldForm() {
     }
   }
 
-  const empty = text.trim() === "" && images.length === 0;
+  if (busy) return <Loading title={t("reading")} body={t("readingBody")} />;
+  if (result) {
+    return (
+      <Result
+        result={result}
+        onBack={() => setResult(null)}
+        onAnother={() => {
+          setResult(null);
+          setText("");
+          setImages([]);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <form onSubmit={submit} className="space-y-4">
-        <div className="space-y-2">
+    <TabScreen header={<TabTitle>{t("title")}</TabTitle>}>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <p>{t("intro")}</p>
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="evidence">{t("label")}</Label>
           <Textarea
             id="evidence"
@@ -100,112 +110,160 @@ export function ShieldForm() {
             maxLength={12_000}
             placeholder={t("placeholder")}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setError(null);
+              setText(event.target.value);
+            }}
             aria-describedby="evidence-privacy"
           />
-          <p id="evidence-privacy" className="text-muted-foreground text-sm">
-            {t("privacy")}
-          </p>
         </div>
         {images.length > 0 && (
-          <ul className="flex flex-wrap gap-3">
+          <ul className="flex flex-wrap gap-4 pt-2">
             {images.map((image, i) => (
               <li key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
                 <img
                   src={`data:${image.mediaType};base64,${image.data}`}
                   alt={t("imageAlt", { number: i + 1 })}
-                  className="h-28 w-20 rounded-md border object-cover"
+                  className="border-line h-28 w-20 rounded-lg border-2 object-cover"
                 />
                 <Button
-                  variant="outline"
                   size="icon"
                   aria-label={t("removeImage", { number: i + 1 })}
-                  className="absolute -top-3 -right-3 rounded-full"
+                  className="absolute -top-4 -right-4 rounded-full"
                   onClick={() => setImages((all) => all.filter((_, index) => index !== i))}
                 >
-                  <X aria-hidden />
+                  <Icon name="close" />
                 </Button>
               </li>
             ))}
           </ul>
         )}
+        {error && <ErrorLine>{error}</ErrorLine>}
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={addImages} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <Button
             variant="outline"
+            className="px-2"
             onClick={() => fileInput.current?.click()}
             disabled={images.length >= MAX_IMAGES}
           >
-            <ImagePlus aria-hidden />
+            <Icon name="picture" />
             {t("addImage")}
           </Button>
-          <Button type="submit" disabled={busy || empty}>
-            {busy ? t("checking") : t("submit")}
+          <Button
+            variant="link"
+            className="px-1 text-base"
+            onClick={() => {
+              setError(null);
+              setText(t("example"));
+            }}
+          >
+            {t("useExample")}
           </Button>
         </div>
+        <Button type="submit">{t("submit")}</Button>
+        <p id="evidence-privacy" className="text-soft text-sm">
+          {t("privacy")}
+        </p>
       </form>
-      {error && (
-        <Notice tone="danger" live>
-          {error}
-        </Notice>
-      )}
-      {result && (
-        <section ref={resultRef} tabIndex={-1} aria-live="polite" className="outline-none">
-          <Result result={result} />
-        </section>
-      )}
-    </div>
+    </TabScreen>
   );
 }
 
-const LOOK = {
-  safe: { Icon: ShieldCheck, tone: "bg-secondary text-secondary-foreground" },
-  unchecked: { Icon: ShieldQuestion, tone: "bg-caution-soft text-caution" },
-  caution: { Icon: TriangleAlert, tone: "bg-caution-soft text-caution" },
-  likely_scam: { Icon: OctagonAlert, tone: "bg-destructive text-white" },
+const LOOK: Record<ShieldResult["verdict"], { shape: LineShape; band: string }> = {
+  safe: { shape: "flat", band: "bg-wash" },
+  unchecked: { shape: "broken", band: "bg-wash" },
+  caution: { shape: "wavy", band: "bg-care" },
+  likely_scam: { shape: "tangled", band: "bg-problem-wash" },
 };
 
-function Result({ result }: { result: ShieldResult }) {
+function Result({
+  result,
+  onBack,
+  onAnother,
+}: {
+  result: ShieldResult;
+  onBack: () => void;
+  onAnother: () => void;
+}) {
   const t = useTranslations("Shield");
-  const { Icon, tone } = LOOK[result.verdict];
+  const trust = useTranslations("Trust");
+  const common = useTranslations("Common");
+  const router = useRouter();
+  const [copied, setCopied] = useState(false);
+  const { verdict } = result;
+  const { shape, band } = LOOK[verdict];
+  const scam = verdict === "likely_scam";
   const reasons =
     result.reasons.length > 0
       ? result.reasons
       : result.ruleCodes.slice(0, 3).map((code) => t(`rules.${code}`));
+
+  const primary = scam ? (
+    <Button onClick={() => copyText(t("warning")).then(() => setCopied(true), console.warn)}>
+      <span aria-live="polite">{copied ? common("copied") : t("copyWarning")}</span>
+    </Button>
+  ) : verdict === "unchecked" ? (
+    <Button onClick={onBack}>{common("retry")}</Button>
+  ) : counterparty() ? (
+    <Button onClick={() => router.back()}>{trust("backToSeller")}</Button>
+  ) : (
+    <Link href="/scan" className={buttonVariants()}>
+      {t("scanSeller")}
+    </Link>
+  );
+
   return (
-    <div className="bg-card overflow-hidden rounded-xl">
-      <div className={`flex gap-3 p-4 ${tone}`}>
-        <Icon className="mt-0.5 size-7 shrink-0" aria-hidden />
-        <div>
-          <h2 className="text-xl font-extrabold">{t(result.verdict)}</h2>
-          <p>{t(`${result.verdict}Body`)}</p>
-        </div>
+    <Screen
+      arrive
+      title={t("title")}
+      onBack={onBack}
+      className="pt-0"
+      actions={
+        <>
+          {primary}
+          <Button variant="link" size="sm" onClick={onAnother}>
+            {t("another")}
+          </Button>
+        </>
+      }
+    >
+      <div className={cn("-mx-4 flex flex-col gap-2 px-4 pt-3.5 pb-4", band)}>
+        <LineDrawing shape={shape} className="w-31" />
+        <h1 className={cn("text-3xl", scam && "text-problem")}>{t(verdict)}</h1>
+        <p>{t(`${verdict}Body`)}</p>
       </div>
-      <div className="space-y-4 p-4 empty:hidden">
-        {result.redacted && <Notice tone="danger">{t("redacted")}</Notice>}
-        {reasons.length > 0 && (
-          <div>
-            <h3 className="font-bold">{t("why")}</h3>
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {result.nextStep && (
-          <div>
-            <h3 className="font-bold">{t("next")}</h3>
-            <p className="mt-1">{result.nextStep}</p>
-          </div>
-        )}
-        {result.source === "rules" && result.aiSkipped !== "clear_pattern" && (
-          <p className="text-muted-foreground text-sm">
-            {result.aiSkipped === "daily_limit" ? t("dailyLimit") : t("basicOnly")}
-          </p>
-        )}
-      </div>
-    </div>
+      {result.redacted && (
+        <Notice tone="care" className="font-semibold">
+          {t("redacted")}
+        </Notice>
+      )}
+      {reasons.length > 0 && (
+        <ul aria-label={t("why")}>
+          {reasons.map((reason) => (
+            <li key={reason} className="flex gap-3 border-t py-2">
+              <span
+                aria-hidden
+                className={cn(
+                  "mt-2.5 h-1 w-3.5 shrink-0 rounded-full",
+                  scam ? "bg-problem" : "bg-line",
+                )}
+              />
+              <span className="min-w-0 break-words">{reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Notice>
+        <h2 className="text-soft font-sans text-sm font-bold tracking-normal">{t("next")}</h2>
+        <p className="text-lg font-semibold">{result.nextStep ?? t(`nextStep.${verdict}`)}</p>
+      </Notice>
+      {result.source === "rules" && result.aiSkipped !== "clear_pattern" && (
+        <p className="text-soft text-sm">
+          {result.aiSkipped === "daily_limit" ? t("dailyLimit") : t("basicOnly")}
+        </p>
+      )}
+    </Screen>
   );
 }

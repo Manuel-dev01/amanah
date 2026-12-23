@@ -32,10 +32,11 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
         Shield can be wrong in both directions. Use your own judgement before you pay.
       </p>
 
-      <h2>Disputes</h2>
+      <h2>Reported problems</h2>
       <p>
-        Either person can open a dispute within 72 hours of a trade. The outcome can change a trust
-        record. It never moves money.
+        Either person can report a problem within 72 hours of a trade. A buyer&apos;s report shows
+        on the seller&apos;s record straight away. The outcome can change that record. It never
+        moves money.
       </p>
 
       <h2>Fair use</h2>

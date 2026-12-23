@@ -1,25 +1,52 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { BuyerStage } from "@/lib/intents/service";
 import type { IntentView } from "@/lib/intents/view";
 import { api, ApiFailure } from "./api";
 
 const POLL_MS = 3000;
+/** Repeated so the seller's screen knows the buyer is still there. */
+const STAGE_MS = 40_000;
 
-/** Follows a payment request until it is paid. Pauses while hidden. */
-export function useIntent(initial: IntentView): IntentView {
+const isFinished = ({ status }: IntentView) => status === "paid" || status === "cancelled";
+
+/**
+ * Follows a payment request until it is paid. Pauses while hidden. `check` looks
+ * straight away, for people who don't want to wait for the next turn.
+ */
+export function useIntent(initial: IntentView) {
   const [intent, setIntent] = useState(initial);
   const { id } = initial;
-  const finished = intent.status === "paid" || intent.status === "cancelled";
+  const finished = isFinished(intent);
+  const openedFinished = isFinished(initial);
+
+  const load = useCallback(
+    (signal?: AbortSignal) => api<IntentView>(`/api/intents/${id}`, { signal }),
+    [id],
+  );
+  const check = useCallback(async () => {
+    const next = await load();
+    setIntent(next);
+    return next;
+  }, [load]);
 
   useEffect(() => {
-    if (finished) return;
     const controller = new AbortController();
+    if (finished) {
+      // Opened after it was paid: only a signed-in look says whose trade it was.
+      if (openedFinished)
+        load(controller.signal).then(
+          (next) => !controller.signal.aborted && setIntent(next),
+          () => {},
+        );
+      return () => controller.abort();
+    }
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       if (!document.hidden) {
         try {
-          const next = await api<IntentView>(`/api/intents/${id}`, { signal: controller.signal });
+          const next = await load(controller.signal);
           if (!controller.signal.aborted) setIntent(next);
         } catch (error) {
           // A dropped connection just means trying again on the next tick.
@@ -34,14 +61,28 @@ export function useIntent(initial: IntentView): IntentView {
       clearTimeout(timer);
       void tick();
     };
-    timer = setTimeout(tick, POLL_MS);
+    // The server-rendered page doesn't know who is looking, so ask right away.
+    void tick();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       controller.abort();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [id, finished]);
+  }, [load, finished, openedFinished]);
 
-  return intent;
+  return { intent, check };
+}
+
+/** Lets the seller see that their buyer is reading, or paying. */
+export function useBuyerStage(id: string, stage: BuyerStage | null) {
+  useEffect(() => {
+    if (!stage) return;
+    const tell = () =>
+      // Only a courtesy: paying works the same if this never arrives.
+      api(`/api/intents/${id}/stage`, { method: "POST", json: { stage } }).catch(() => {});
+    void tell();
+    const timer = setInterval(tell, STAGE_MS);
+    return () => clearInterval(timer);
+  }, [id, stage]);
 }

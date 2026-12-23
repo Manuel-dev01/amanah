@@ -32,5 +32,5 @@ export const POST = handle(async (request: Request) => {
   const seller = input.seller ? await findUserByUsername(db, input.seller) : viewer;
   if (!seller) throw new ApiError("not_found", "user_not_found");
   const intent = await createIntent(db, seller, input);
-  return Response.json(await viewIntent(db, intent), { status: 201 });
+  return Response.json(await viewIntent(db, intent, { viewer }), { status: 201 });
 });

@@ -1,110 +1,171 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { QrCode, ScanLine } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
 import type { TradeListItem } from "@/lib/intents/service";
 import type { PublicTrust } from "@/lib/trust/service";
-import { Failed, Loading } from "./states";
-import { TrustSummary } from "./trust-summary";
-import { buttonVariants } from "./ui/button";
+import { rowClass, TabScreen } from "./frame";
+import { Icon, ProblemSign } from "./icons";
+import { BusyLine, LineDrawing } from "./lines";
+import { Face, People } from "./people";
+import { Record, useWho } from "./record";
+import { Button, buttonVariants } from "./ui/button";
 
 interface Me {
   trust: PublicTrust;
   trades: TradeListItem[];
-  hasWallet: boolean;
 }
 
-export function Dashboard() {
+const FIRST = 3;
+
+export function Dashboard({ username }: { username: string }) {
   const t = useTranslations("Home");
+  const trust = useTranslations("Trust");
   const common = useTranslations("Common");
-  const format = useFormatter();
+  const who = useWho();
   const [me, setMe] = useState<Me | null>(null);
-  const [error, setError] = useState<unknown>(null);
-
-  const load = useCallback(() => {
-    setError(null);
-    api<Me>("/api/me").then(setMe, setError);
-  }, []);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(
+    () =>
+      api<Me>("/api/me").then(setMe, (error) => {
+        console.warn("[home]", error);
+        setFailed(true);
+      }),
+    [],
+  );
   useEffect(() => {
-    api<Me>("/api/me").then(setMe, setError);
-  }, []);
+    void load();
+  }, [load]);
 
-  if (error) return <Failed error={error} retry={load} />;
-  if (!me) return <Loading />;
+  const header = (
+    <header className="flex items-center gap-3 px-4 pt-3 pb-1">
+      <Face name={username} />
+      <div className="min-w-0 flex-1">
+        <p className="display text-2xl break-words">{username}</p>
+        <p className="min-h-5.5 text-sm break-words">{me && who(me.trust)}</p>
+      </div>
+      <Link
+        href="/share"
+        aria-label={trust("shareTitle")}
+        className="grid size-12 shrink-0 place-items-center"
+      >
+        <Icon name="share" />
+      </Link>
+    </header>
+  );
 
+  if (failed) {
+    return (
+      <TabScreen header={header}>
+        <div role="alert" className="flex flex-1 flex-col justify-center gap-3.5">
+          <LineDrawing shape="broken" />
+          <h1 className="text-3xl">{t("errorTitle")}</h1>
+          <p>{t("errorBody")}</p>
+        </div>
+        <Button
+          onClick={() => {
+            setFailed(false);
+            void load();
+          }}
+        >
+          {common("retry")}
+        </Button>
+        <Link href="/receive" className={buttonVariants({ variant: "outline" })}>
+          {t("paidAnyway")}
+        </Link>
+      </TabScreen>
+    );
+  }
+  if (!me) {
+    return (
+      <TabScreen header={header}>
+        <div role="status" className="flex flex-col gap-3.5">
+          <BusyLine />
+          <p className="font-semibold">{t("loading")}</p>
+          <div className="bg-wash h-8 w-11/12 rounded-md" />
+          <div className="bg-wash h-8 w-2/3 rounded-md" />
+          <div className="bg-wash h-5 rounded-md" />
+        </div>
+      </TabScreen>
+    );
+  }
   return (
-    <div className="space-y-8">
-      <section className="bg-card rounded-xl p-4">
-        <h1 className="sr-only">{t("viewPage")}</h1>
-        <TrustSummary trust={me.trust} />
-        <Link
-          href={`/u/${me.trust.username}`}
-          className={buttonVariants({ variant: "secondary", className: "mt-4 w-full" })}
-        >
-          {t("viewPage")}
-        </Link>
-        <Link
-          href="/shop"
-          className={buttonVariants({ variant: "ghost", className: "mt-2 w-full" })}
-        >
-          {t("myShop")}
-        </Link>
-      </section>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Link
-          href="/receive"
-          className={buttonVariants({ className: "min-h-28 flex-col text-lg [&_svg]:size-8" })}
-        >
-          <QrCode aria-hidden />
+    <TabScreen header={header}>
+      <MyRecord me={me} />
+      <div className="grid grid-cols-2 gap-2.5">
+        <Link href="/receive" className={buttonVariants()}>
           {t("getPaid")}
         </Link>
-        <Link
-          href="/scan"
-          className={buttonVariants({ className: "min-h-28 flex-col text-lg [&_svg]:size-8" })}
-        >
-          <ScanLine aria-hidden />
+        <Link href="/scan" className={buttonVariants({ variant: "outline" })}>
           {t("scanToPay")}
         </Link>
       </div>
+      {me.trades.length > 0 && <Trades trades={me.trades} />}
+    </TabScreen>
+  );
+}
 
-      <section>
-        <h2 className="text-xl font-extrabold tracking-tight">{t("recent")}</h2>
-        {me.trades.length === 0 ? (
-          <p className="text-muted-foreground mt-2">{t("noTrades")}</p>
-        ) : (
-          <ul className="bg-card mt-3 divide-y rounded-xl">
-            {me.trades.map((trade) => {
-              const name = trade.counterparty ?? common("someone");
-              return (
-                <li key={trade.id}>
-                  <Link
-                    href={`/trades/${trade.id}`}
-                    className="flex min-h-16 items-center justify-between gap-4 px-4 py-3"
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-semibold break-words">
-                        {trade.role === "buyer" ? t("bought", { name }) : t("sold", { name })}
-                      </span>
-                      <span className="text-muted-foreground block truncate text-sm">
-                        {trade.item ? `${trade.item} · ` : ""}
-                        {format.dateTime(new Date(trade.settledAt), { dateStyle: "medium" })}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-bold tabular-nums">
-                      {trade.role === "buyer" ? "−" : "+"}
-                      {common("pi", { amount: trade.amount })}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+function MyRecord({ me }: { me: Me }) {
+  const t = useTranslations("Home");
+  const router = useRouter();
+  if (me.trust.settledTrades === 0) {
+    return (
+      <section className="flex flex-1 flex-col justify-center gap-3">
+        <People count={0} />
+        <h1 className="text-3xl">{t("newTitle")}</h1>
+        <p className="text-lg">{t("newBody")}</p>
       </section>
-    </div>
+    );
+  }
+  const reported = me.trades.find((trade) => trade.role === "seller" && trade.status === "problem");
+  return (
+    <Record
+      drawingFirst
+      trust={me.trust}
+      onProblem={() => router.push(reported ? `/trades/${reported.id}` : `/u/${me.trust.username}`)}
+    />
+  );
+}
+
+function Trades({ trades }: { trades: TradeListItem[] }) {
+  const t = useTranslations("Home");
+  const common = useTranslations("Common");
+  const format = useFormatter();
+  const [all, setAll] = useState(false);
+  const shown = all ? trades : trades.slice(0, FIRST);
+  return (
+    <section>
+      <h2 className="pb-1 text-xl">{t("recent")}</h2>
+      <ul>
+        {shown.map((trade) => {
+          const name = trade.counterparty ?? common("someone");
+          const date = format.dateTime(new Date(trade.settledAt), { dateStyle: "medium" });
+          return (
+            <li key={trade.id}>
+              <Link href={`/trades/${trade.id}`} className={rowClass()}>
+                {trade.status === "problem" && <ProblemSign className="size-5" />}
+                <span className="min-w-0 flex-1">
+                  <b className="block break-words">
+                    {trade.role === "buyer" ? t("bought", { name }) : t("sold", { name })}
+                  </b>
+                  <span className="block break-words">
+                    {trade.status ? `${date}. ${t(trade.status)}` : date}
+                  </span>
+                </span>
+                <b className="whitespace-nowrap">{common("pi", { amount: trade.amount })}</b>
+                <Icon name="next" className="size-5" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {!all && trades.length > FIRST && (
+        <Button variant="link" size="sm" className="w-full" onClick={() => setAll(true)}>
+          {t("showAll", { count: trades.length })}
+        </Button>
+      )}
+    </section>
   );
 }

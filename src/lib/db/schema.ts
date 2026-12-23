@@ -31,6 +31,14 @@ export const disputeResolution = pgEnum("dispute_resolution", [
   "mutual",
   "withdrawn",
 ]);
+/** Fixed choices, because the reason is shown in public and must stay polite. */
+export const disputeReason = pgEnum("dispute_reason", [
+  "never_came",
+  "late",
+  "not_as_described",
+  "other",
+]);
+export const buyerStage = pgEnum("buyer_stage", ["seen", "paying"]);
 export const verdictEnum = pgEnum("scam_verdict", ["safe", "caution", "likely_scam"]);
 
 export const users = pgTable(
@@ -47,6 +55,9 @@ export const users = pgTable(
     locale: text("locale"),
     city: text("city"),
     proUntil: ts("pro_until"),
+    /** What to send through Pi's notifications. */
+    notifyPayments: boolean("notify_payments").notNull().default(true),
+    notifyProblems: boolean("notify_problems").notNull().default(true),
     createdAt: createdAt(),
     /** Set by "Delete my data": the row is anonymised, its trade edges stay. */
     deletedAt: ts("deleted_at"),
@@ -87,8 +98,12 @@ export const intents = pgTable(
     item: text("item"),
     status: intentStatus("status").notNull().default("open"),
     path: payPath("path"),
-    /** Largest matching payment seen when it was below the asked amount. */
+    /** What has arrived so far from one payer, while it's below the asked amount. */
     underpaidAmount: piAmount("underpaid_amount"),
+    /** Only a hint for the seller's screen. The chain decides who paid. */
+    buyerStage: buyerStage("buyer_stage"),
+    buyerStageAt: ts("buyer_stage_at"),
+    buyerId: uuid("buyer_id").references(() => users.id),
     createdVia: text("created_via").notNull().default("app"),
     expiresAt: ts("expires_at").notNull(),
     createdAt: createdAt(),
@@ -154,8 +169,10 @@ export const disputes = pgTable("disputes", {
     .notNull()
     .references(() => users.id),
   status: disputeStatus("status").notNull().default("open"),
+  reason: disputeReason("reason").notNull().default("other"),
   openerStatement: text("opener_statement").notNull(),
   responderStatement: text("responder_statement"),
+  respondedAt: ts("responded_at"),
   /** Neutral summary by the AI mediator, one text per app language. */
   aiSummary: jsonb("ai_summary").$type<Record<string, string>>(),
   /** What the mediator suggests. Only final once both people accept it. */
@@ -277,5 +294,6 @@ export const spikeLogs = pgTable("spike_logs", {
 
 export type User = typeof users.$inferSelect;
 export type Intent = typeof intents.$inferSelect;
+export type DisputeReason = (typeof disputeReason.enumValues)[number];
 export type Trade = typeof trades.$inferSelect;
 export type TrustScore = typeof trustScores.$inferSelect;
