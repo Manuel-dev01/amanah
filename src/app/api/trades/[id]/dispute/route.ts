@@ -9,7 +9,7 @@ import { disputeReason } from "@/lib/db/schema";
 import { mediate } from "@/lib/trades/mediator";
 import { openDispute, respondToDispute, tradeDetail, withdrawDispute } from "@/lib/trades/service";
 
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 const statement = z.string().trim().min(10).max(2000);
 const Report = z.object({ reason: z.enum(disputeReason.enumValues), statement });

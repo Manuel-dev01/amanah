@@ -1,5 +1,4 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import Anthropic from "@anthropic-ai/sdk";
 import { eq, sql } from "drizzle-orm";
 import type { ChainPayment } from "@/lib/chain/horizon";
 import { createPgliteDb, schema, type Db } from "@/lib/db";
@@ -319,7 +318,7 @@ describe("Scam Shield service", () => {
   };
   const request = { text: "Is the phone still there?", images: [], locale: "en" };
 
-  beforeEach(() => vi.stubEnv("ANTHROPIC_API_KEY", "test"));
+  beforeEach(() => vi.stubEnv("DEEPSEEK_API_KEY", "test"));
 
   it("answers known scams from rules without calling the AI", async () => {
     const assess = vi.fn();
@@ -381,25 +380,19 @@ async function settledTrade() {
   return settled[0];
 }
 
-const mediatorClient = (outcome: string) =>
-  new Anthropic({
-    apiKey: "test",
-    maxRetries: 0,
-    fetch: async (_url, init) => {
-      sentToAi = String(init?.body);
-      const summary = { en: "Summary", vi: "Tóm tắt", id: "Ringkasan" };
-      return Response.json({
-        id: "msg_1",
-        type: "message",
-        role: "assistant",
-        model: "claude-opus-5-6",
-        stop_reason: "end_turn",
-        stop_sequence: null,
-        content: [{ type: "text", text: JSON.stringify({ outcome, summary }) }],
-        usage: { input_tokens: 1, output_tokens: 1 },
-      });
-    },
-  });
+const mediatorClient =
+  (outcome: string): typeof fetch =>
+  async (_url, init) => {
+    sentToAi = String(init?.body);
+    const summary = { en: "Summary", vi: "Tóm tắt", id: "Ringkasan" };
+    return Response.json({
+      model: "deepseek-flash",
+      choices: [
+        { finish_reason: "stop", message: { content: JSON.stringify({ outcome, summary }) } },
+      ],
+      usage: { prompt_tokens: 1, completion_tokens: 1 },
+    });
+  };
 let sentToAi = "";
 
 describe("dispute mediation", () => {

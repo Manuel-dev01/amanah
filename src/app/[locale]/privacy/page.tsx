@@ -45,9 +45,10 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <h2>AI features</h2>
       <p>
         Scam Shield, the listing helper and suggestions on reported problems use an AI model from
-        Anthropic. When you use one, the text and pictures you give it are sent to Anthropic, which
-        may keep them for up to 30 days for safety and legal reasons. If you paste something that
-        looks like a wallet passphrase, we remove it before anything is sent.
+        DeepSeek, a company in China. When you use one, the text and pictures you give it are sent
+        to DeepSeek and processed there. DeepSeek may keep them and use them to improve its models,
+        so hide names, numbers and anything private first. If you paste something that looks like a
+        wallet passphrase, we remove it before anything is sent.
       </p>
       <p>
         Amanah doesn&apos;t save what you check with Scam Shield. We keep a fingerprint that
@@ -58,7 +59,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <h2>Who processes your data</h2>
       <p>
         Pi Network (sign-in, payments and notifications), our hosting and database providers, and
-        Anthropic (AI features). We don&apos;t sell data or use it for advertising.
+        DeepSeek (AI features). We don&apos;t sell data or use it for advertising.
       </p>
 
       <h2>Deleting your data</h2>

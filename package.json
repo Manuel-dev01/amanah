@@ -14,6 +14,8 @@
     "check": "npm run lint && npm run typecheck && npm test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/migrate.ts",
+    "check:flow": "tsx scripts/check-flow.ts",
+    "check:ai": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/check-ai.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-demo.ts",
     "apikey:create": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/create-api-key.ts",
     "watch:chain": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/watch-chain.ts",
@@ -21,7 +23,6 @@
     "spikes:report": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/spike-report.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@electric-sql/pglite": "^0.6.4",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@stellar/stellar-sdk": "^17.5.0",

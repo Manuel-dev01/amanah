@@ -1,6 +1,6 @@
 "use client";
 
-/** Claude reads images at up to about this many pixels on the long edge. */
+/** Enough for the AI to read small chat text. */
 const MAX_EDGE = 1568;
 const MAX_BASE64 = 1_400_000;
 

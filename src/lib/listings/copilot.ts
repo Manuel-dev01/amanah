@@ -1,7 +1,6 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { askClaude, fence, SMALL_MODEL } from "@/lib/ai";
+import { askAi, fence } from "@/lib/ai";
 
 const draftSchema = z.object({
   title: z.string().describe("Up to 60 characters. What it is, with no sales talk."),
@@ -10,7 +9,8 @@ const draftSchema = z.object({
 
 const SYSTEM = `You help a small seller write a listing for something they sell for Pi inside the Amanah app. You get a photo, a few words, or both.
 
-- Describe only what you can see or were told. Don't invent a brand, size, material, condition or guarantee. If something matters and is unknown, leave it out.
+- Describe only what you can see or were told. Don't invent a brand, size, material, condition or guarantee. If something matters and is unknown, leave it out and don't say it is missing.
+- You are writing the seller's own words to buyers, so never speak of "the seller".
 - Write in the language given in <language>, plainly and honestly, the way a trusted market seller talks. No hype, no emoji, no exclamation marks.
 - Never include phone numbers, links, usernames or addresses, even if they appear in the photo.
 - Never mention or suggest a price. The seller sets it.
@@ -24,36 +24,20 @@ export interface ListingDraft {
 
 export async function draftListing(
   input: { words: string; photo: string | null; language: string },
-  client?: Anthropic,
+  send?: typeof fetch,
 ): Promise<ListingDraft | null> {
-  const answer = await askClaude(
+  const answer = await askAi(
     {
-      model: SMALL_MODEL,
+      depth: "quick",
       system: SYSTEM,
       schema: draftSchema,
-      content: [
-        ...(input.photo
-          ? [
-              {
-                type: "image" as const,
-                source: {
-                  type: "base64" as const,
-                  media_type: "image/jpeg" as const,
-                  data: input.photo,
-                },
-              },
-            ]
-          : []),
-        {
-          type: "text",
-          text: [
-            `<language>${input.language}</language>`,
-            fence("seller_words", input.words || "none"),
-          ].join("\n"),
-        },
-      ],
+      images: input.photo ? [{ mediaType: "image/jpeg", data: input.photo }] : [],
+      text: [
+        `<language>${input.language}</language>`,
+        fence("seller_words", input.words || "none"),
+      ].join("\n"),
     },
-    client,
+    send,
   );
   if (!answer) return null;
   const { title, description } = answer.output;

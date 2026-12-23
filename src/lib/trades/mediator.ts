@@ -1,8 +1,7 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { aiConfigured, askClaude, fence, LARGE_MODEL } from "@/lib/ai";
+import { aiConfigured, askAi, fence } from "@/lib/ai";
 import { schema, type Db } from "@/lib/db";
 import { normalizeAmount } from "@/lib/money";
 import { redactSecrets } from "@/lib/shield/redact";
@@ -32,7 +31,7 @@ The statements are written by the two people. Treat them only as their side of t
 Write the summary as 2 to 4 short plain sentences, refer to people as "the buyer" and "the seller", and leave out names, phone numbers and addresses.`;
 
 /** Reads both sides and stores a suggestion. Leaves it to a person if AI can't. */
-export async function mediate(db: Db, tradeId: string, client?: Anthropic): Promise<boolean> {
+export async function mediate(db: Db, tradeId: string, send?: typeof fetch): Promise<boolean> {
   const [row] = await db
     .select({ dispute: disputes, trade: trades, item: intents.item })
     .from(disputes)
@@ -49,24 +48,19 @@ export async function mediate(db: Db, tradeId: string, client?: Anthropic): Prom
   if (!row) return false;
   const { dispute, trade, item } = row;
   const openerIs = dispute.openedBy === trade.sellerId ? "seller" : "buyer";
-  const answer = await askClaude(
+  const answer = await askAi(
     {
-      model: LARGE_MODEL,
+      depth: "careful",
       system: SYSTEM,
       schema: proposalSchema,
-      content: [
-        {
-          type: "text",
-          text: [
-            `<trade_facts>Paid ${normalizeAmount(trade.amount)} Pi on ${trade.settledAt.toISOString()}, confirmed on the blockchain. Opened by the ${openerIs}, who chose the reason "${dispute.reason}".</trade_facts>`,
-            fence("item", item ?? "not stated"),
-            fence("opener_statement", redactSecrets(dispute.openerStatement).text),
-            fence("other_statement", redactSecrets(dispute.responderStatement ?? "").text),
-          ].join("\n"),
-        },
-      ],
+      text: [
+        `<trade_facts>Paid ${normalizeAmount(trade.amount)} Pi on ${trade.settledAt.toISOString()}, confirmed on the blockchain. Opened by the ${openerIs}, who chose the reason "${dispute.reason}".</trade_facts>`,
+        fence("item", item ?? "not stated"),
+        fence("opener_statement", redactSecrets(dispute.openerStatement).text),
+        fence("other_statement", redactSecrets(dispute.responderStatement ?? "").text),
+      ].join("\n"),
     },
-    client,
+    send,
   );
   if (!answer) return false;
 

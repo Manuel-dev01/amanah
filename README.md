@@ -2,7 +2,7 @@
 
 See who really trades honestly before you pay in Pi. Buyers pay sellers directly, wallet to wallet, and each different verified buyer becomes one more person on the seller's record. Amanah never holds anyone's Pi.
 
-Next.js 16, React 19, TypeScript, Tailwind 4, Postgres with Drizzle, and the Claude API. What the code has to do is in `../docs/SPEC.md`.
+Next.js 16, React 19, TypeScript, Tailwind 4, Postgres with Drizzle, and the DeepSeek API. What the code has to do is in `../docs/SPEC.md`.
 
 ## Run it
 
@@ -34,7 +34,7 @@ On Windows, run the tests from a path that starts with a capital `C:`.
 | `src/lib/intents`, `src/lib/chain` | Payment requests, and matching them to payments on the Pi blockchain       |
 | `src/lib/trust`                    | How a record is counted, and how rings of friends are caught               |
 | `src/lib/people.ts`                | The line drawing used by the app, the share card and the landing page      |
-| `src/lib/shield`                   | Scam Shield: fixed rules first, then Claude                                |
+| `src/lib/shield`                   | Scam Shield: fixed rules first, then DeepSeek                              |
 | `src/components`                   | Screens. `frame.tsx` holds their shape, `landing/` the public page         |
 | `messages`                         | All text, in English, Vietnamese and Indonesian. Keys must match (tested). |
 | `/spikes`                          | Checks to run on a real phone. Needs `SPIKES_ENABLED=1`.                   |
