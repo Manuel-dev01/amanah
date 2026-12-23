@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { markStarted } from "@/lib/client/started";
 import { Actions } from "./frame";
 import { People } from "./people";

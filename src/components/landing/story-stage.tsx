@@ -30,7 +30,7 @@ export function StoryStage({ picture, children }: { picture: string; children: R
 
   return (
     <div ref={root} className="story relative -mt-16 h-[600svh]">
-      <div className="sticky top-0 h-svh [overflow:clip] overflow-hidden">
+      <div className="sticky top-0 h-svh">
         <canvas
           ref={canvas}
           role="img"

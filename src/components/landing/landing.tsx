@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { Link } from "@/i18n/navigation";
 import { LANGUAGES, routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site";

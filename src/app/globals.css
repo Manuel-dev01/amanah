@@ -196,6 +196,12 @@
   padding-inline: clamp(1.25rem, 5vw, 4rem);
 }
 
+/* Clipped, not scrollable: tabbing to a later stage must not drag it sideways. */
+.story > div {
+  overflow: hidden;
+  overflow: clip;
+}
+
 /* Set before React starts when the app is open in Pi. */
 .in-pi .landing {
   display: none;

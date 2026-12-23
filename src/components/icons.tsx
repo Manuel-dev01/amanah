@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 
 /** One weight, one corner, drawn to sit beside the line of people. */
 const PATHS = {

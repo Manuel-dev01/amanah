@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import type { ListingView } from "@/lib/listings/service";
 import { Icon } from "./icons";
 

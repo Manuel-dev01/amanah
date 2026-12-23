@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
 import { copyText } from "@/lib/client/share";

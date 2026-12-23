@@ -5,3 +5,4 @@ package-lock.json
 AGENTS.md
 CLAUDE.md
 next-env.d.ts
+src/lib/cn-tables.mjs

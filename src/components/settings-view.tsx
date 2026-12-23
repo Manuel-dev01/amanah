@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
 import { LANGUAGES, routing } from "@/i18n/routing";
 import type { MySettings } from "@/app/api/me/route";

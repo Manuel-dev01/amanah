@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { Icon, type IconName } from "./icons";
 import { OfflineBar } from "./states";

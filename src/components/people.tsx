@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { drawFace, drawPeople, INK, type PeopleDrawing } from "@/lib/people";
 
 function Fills({ fills }: { fills: PeopleDrawing["fills"] }) {

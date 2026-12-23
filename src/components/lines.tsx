@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 
 const WAVES = "q7 22 14 0q7 -22 14 0";
 

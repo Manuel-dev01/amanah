@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 
 /** shadcn/ui button on a plain element, sized for thumbs: 48px is the minimum. */
 const buttonVariants = cva(

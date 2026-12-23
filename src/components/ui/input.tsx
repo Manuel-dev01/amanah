@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 
 export const fieldClass =
   "w-full border-3 border-line bg-white px-3.5 text-ink placeholder:text-soft/70 aria-invalid:border-problem";

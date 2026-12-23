@@ -1,6 +1,6 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import type { PublicTrust } from "@/lib/trust/service";
 import { Icon, ProblemSign } from "./icons";
 import { LineDrawing } from "./lines";

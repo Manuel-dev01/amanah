@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { withCn } from "cn/next";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -36,4 +37,5 @@ const withNextIntl = createNextIntlPlugin({
   },
 });
 
-export default withNextIntl(nextConfig);
+// Ships class-merging rules only for the classes we use, not all of Tailwind.
+export default withCn(withNextIntl(nextConfig), { out: "src/lib/cn-tables.mjs" });
