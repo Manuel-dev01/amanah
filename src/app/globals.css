@@ -117,6 +117,11 @@
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    html:has(.landing) {
+      scroll-behavior: smooth;
+    }
+  }
   body {
     @apply bg-background text-foreground font-sans text-base antialiased;
   }
@@ -154,6 +159,15 @@
 .line-draw-loop {
   animation-iteration-count: 3;
 }
+/* Draws as it scrolls into view, in browsers that can. Others show it whole. */
+@supports (animation-timeline: view()) {
+  .line-grow {
+    stroke-dasharray: 1;
+    animation: line-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 50%;
+  }
+}
 .line-pop {
   animation: line-pop 0.5s 1.7s ease-out backwards;
 }
@@ -172,6 +186,14 @@
   width: 100%;
   max-width: 70rem;
   padding-inline: clamp(1rem, 5vw, 2.5rem);
+}
+
+/* The landing page spreads wider than the app does. */
+@utility wide-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 90rem;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
 }
 
 /* Set before React starts when the app is open in Pi. */

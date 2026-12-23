@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Onest } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { PiBoot } from "@/components/pi-boot";
 import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site";
@@ -38,12 +38,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations();
+  // Only the server writes the landing page, so phones needn't load its words.
+  const messages = { ...(await getMessages()), Landing: undefined };
 
   return (
     // The home page marks <html> before React starts, so React must not object.
     <html lang={locale} className={onest.variable} suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
           <a
             href="#main"
             className="bg-line sr-only rounded-md px-4 py-3 text-white focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20"

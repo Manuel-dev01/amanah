@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 import { drawFace, drawPeople, INK, type PeopleDrawing } from "@/lib/people";
@@ -60,7 +60,10 @@ export function People({
   fresh = false,
   perRow,
   width = 328,
+  maxRadius,
+  label,
   className,
+  children,
 }: {
   count: number;
   problems?: number;
@@ -68,21 +71,34 @@ export function People({
   fresh?: boolean;
   perRow?: number;
   width?: number;
+  maxRadius?: number;
+  /** Replaces the usual description when the drawing makes another point. */
+  label?: string;
   className?: string;
+  /** Anything drawn on top, in the same units. */
+  children?: ReactNode;
 }) {
   const t = useTranslations("Trust");
   const drawing = useMemo(
-    () => drawPeople(count, { perRow: perRow ?? (count < 9 ? 6 : 8), width, problems, fresh }),
-    [count, perRow, width, problems, fresh],
+    () =>
+      drawPeople(count, {
+        perRow: perRow ?? (count < 9 ? 6 : 8),
+        width,
+        problems,
+        fresh,
+        maxRadius,
+      }),
+    [count, perRow, width, problems, fresh, maxRadius],
   );
   return (
     <svg
       viewBox={drawing.viewBox}
       role="img"
-      aria-label={t("drawing", { count })}
+      aria-label={label ?? t("drawing", { count })}
       className={cn("block h-auto w-full overflow-visible", className)}
     >
       <Drawing drawing={drawing} />
+      {children}
     </svg>
   );
 }

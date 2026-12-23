@@ -6,7 +6,7 @@
  * Nobody here is a portrait. People take turns through a fixed order, so
  * neighbours always differ in shape as well as colour.
  */
-type Point = [number, number];
+export type Point = [number, number];
 /** Three spot colours, plus paper for faces that sit on top of a colour. */
 type Fills = [string, string, string, string];
 
@@ -28,22 +28,26 @@ export interface PeopleDrawing {
 export const MAX_DRAWN = 40;
 const DRAWN_WHEN_MANY = 24;
 
-const ORDER = [2, 0, 4, 6, 3, 1, 5, 0, 4, 2, 8, 3, 6, 1, 8, 4, 0, 2, 5, 3, 6, 0, 1, 3];
+/** Who comes next in line, as looks. */
+export const ORDER = [2, 0, 4, 6, 3, 1, 5, 0, 4, 2, 8, 3, 6, 1, 8, 4, 0, 2, 5, 3, 6, 0, 1, 3];
 const LOOKS = [0, 1, 2, 3, 4, 5, 6, 8];
 const RAD = Math.PI / 180;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const round = (value: number) => String(Math.round(value * 10) / 10);
-const noFills = (): Fills => ["", "", "", ""];
+export const noFills = (): Fills => ["", "", "", ""];
 
-/** One head and shoulders as points, left to right, standing on y = 0. */
-function outline(r: number, look: number): Point[] {
+/**
+ * One head and shoulders as points, left to right, standing on y = 0. `fine` is
+ * for drawings big enough to show the corners.
+ */
+export function outline(r: number, look: number, fine = false): Point[] {
   const points: Point[] = [];
   const centre = -2.5 * r;
   const near = r > 24;
 
   const curve = (...control: Point[]) => {
-    const steps = near ? 12 : 7;
+    const steps = fine ? 16 : near ? 12 : 7;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
       const u = 1 - t;
@@ -58,7 +62,7 @@ function outline(r: number, look: number): Point[] {
     from: number,
     to: number,
     size: number | ((angle: number, t: number) => number) = 1,
-    step = near ? 9 : 18,
+    step = fine ? 5 : near ? 9 : 18,
   ) => {
     const steps = Math.ceil(Math.abs(to - from) / step);
     for (let i = 0; i <= steps; i++) {
@@ -101,8 +105,9 @@ function outline(r: number, look: number): Point[] {
     arc(345, 195, 1.06);
     if (look === 5) {
       arc(195, 262, 1.1);
-      for (let i = 0; i <= 14; i++) {
-        const angle = (110 + (i / 14) * 340) * RAD;
+      const steps = fine ? 28 : 14;
+      for (let i = 0; i <= steps; i++) {
+        const angle = (110 + (i / steps) * 340) * RAD;
         points.push([Math.cos(angle) * r * 0.42, centre - r * 1.48 + Math.sin(angle) * r * 0.42]);
       }
       arc(278, 350, 1.1);
@@ -110,7 +115,7 @@ function outline(r: number, look: number): Point[] {
       arc(195, 350, 1.12);
     }
   } else if (look === 1) {
-    arc(150, 390, (angle) => 1.45 + 0.09 * Math.abs(Math.sin(angle * RAD * 5.5)), 7);
+    arc(150, 390, (angle) => 1.45 + 0.09 * Math.abs(Math.sin(angle * RAD * 5.5)), fine ? 4 : 7);
   } else if (look === 2) {
     arc(200, 335, (_, t) => 1 - 0.22 * bow(t));
     arc(345, 190, (_, t) => 1.05 + 0.55 * Math.pow(bow(t), 0.6));
@@ -148,7 +153,7 @@ const disc = (x: number, y: number, r: number) =>
   `a${round(r)} ${round(r)} 0 1 0 ${round(-2 * r)} 0`;
 
 /** Adds spot colour, printed a little out of place like a cheap poster. */
-function paint(
+export function paint(
   fills: Fills,
   {
     x,

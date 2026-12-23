@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "cn";
 import { Link, useRouter } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { LANGUAGES, routing } from "@/i18n/routing";
 import type { MySettings } from "@/app/api/me/route";
 import { api } from "@/lib/client/api";
 import { setPersona } from "@/lib/client/persona";
@@ -19,8 +19,6 @@ import { ErrorLine, Notice } from "./notice";
 import { Button, buttonVariants } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-
-const LANGUAGES = { en: "English", vi: "Tiếng Việt", id: "Bahasa Indonesia" };
 
 type View = "all" | "language" | "city" | "delete" | "gone";
 
