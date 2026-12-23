@@ -6,16 +6,22 @@ import { SignInGate } from "@/components/sign-in-gate";
 import { TrustSummary } from "@/components/trust-summary";
 import { pageLocale } from "@/i18n/page";
 import { getDb } from "@/lib/db";
+import { listingsOf } from "@/lib/listings/service";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false } };
 
-export default async function PaySellerPage({ params }: PageProps<"/[locale]/u/[username]/pay">) {
+export default async function PaySellerPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/u/[username]/pay">) {
   await pageLocale(params);
   const db = await getDb();
   const user = await findUserByUsername(db, decodeURIComponent((await params).username));
   if (!user) notFound();
+  const wanted = (await searchParams).listing;
+  const listing = (await listingsOf(db, user.id)).find((l) => l.id === wanted);
   const t = await getTranslations("Pay");
   return (
     <div className="space-y-6">
@@ -26,7 +32,10 @@ export default async function PaySellerPage({ params }: PageProps<"/[locale]/u/[
         <TrustSummary trust={await publicTrust(db, user)} />
       </section>
       <SignInGate>
-        <PaySellerForm seller={user.username} />
+        <PaySellerForm
+          seller={user.username}
+          preset={listing && { amount: listing.price, item: listing.title }}
+        />
       </SignInGate>
     </div>
   );

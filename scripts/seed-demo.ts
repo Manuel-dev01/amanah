@@ -3,6 +3,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { memoFor, newIntentId, newShortCode } from "@/lib/intents/codes";
+import { createListing } from "@/lib/listings/service";
 import { recomputeTrust } from "@/lib/trust/service";
 
 /**
@@ -114,6 +115,17 @@ async function main() {
   for (let i = 5; i < 11; i++) await trade(buyers[i], linh, 2 + i, "12.5", i);
   // Buyers also shop with each other, so this isn't one closed group.
   for (let i = 0; i < 15; i++) await trade(buyers[i], buyers[i + 7], 10 + i, "4", i);
+
+  await createListing(db, amina, {
+    title: "Brown leather sandals",
+    description: "Handmade in Lagos. Sizes 40 to 44, pick yours when you message me.",
+    price: "12",
+  });
+  await createListing(db, amina, {
+    title: "Ankara fabric, 6 yards",
+    description: "Cotton, blue and yellow print.",
+    price: "18.5",
+  });
 
   for (const user of [amina, linh, ...buyers]) await recomputeTrust(db, user.id);
   console.log("Seeded. Test users: amina_stores, tunde_buys, linh_shop, new_pioneer");

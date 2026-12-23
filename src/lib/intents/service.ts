@@ -14,7 +14,7 @@ const { intents, trades, users, notifications } = schema;
 
 export const INTENT_TTL_MS = 60 * 60_000;
 /** Keep watching after expiry: someone may already have sent the payment. */
-export const LATE_PAYMENT_GRACE_MS = 24 * 60 * 60_000;
+export const LATE_PAYMENT_GRACE_MS = 48 * 60 * 60_000;
 const MAX_OPEN_INTENTS = 50;
 
 export async function createIntent(
@@ -183,13 +183,21 @@ export async function checkIntents(
 }
 
 /** Everything still worth watching: open, or expired within the grace period. */
-export async function watchableIntents(db: Db, now = new Date(), limit = 500): Promise<Intent[]> {
+export async function watchableIntents(
+  db: Db,
+  {
+    sellerId,
+    now = new Date(),
+    limit = 500,
+  }: { sellerId?: string; now?: Date; limit?: number } = {},
+): Promise<Intent[]> {
   return db
     .select()
     .from(intents)
     .where(
       and(
         eq(intents.network, PI_NETWORK),
+        sellerId ? eq(intents.sellerId, sellerId) : undefined,
         inArray(intents.status, ["open", "expired"]),
         gt(intents.expiresAt, new Date(now.getTime() - LATE_PAYMENT_GRACE_MS)),
       ),

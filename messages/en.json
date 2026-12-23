@@ -43,7 +43,8 @@
     "noTrades": "No trades yet. Show a buyer your code to make your first one.",
     "viewPage": "See my trust page",
     "bought": "You paid {name}",
-    "sold": "{name} paid you"
+    "sold": "{name} paid you",
+    "myShop": "Things I sell"
   },
   "SignIn": {
     "title": "Pi sign-in isn't switched on yet",
@@ -73,7 +74,9 @@
     "metaTitle": "{name}'s trading record",
     "notFound": "We couldn't find that person",
     "notFoundBody": "Check the spelling of the username. They may not have joined Amanah yet.",
-    "cardCta": "Check before you pay"
+    "cardCta": "Check before you pay",
+    "forSale": "For sale",
+    "buy": "Buy"
   },
   "Receive": {
     "title": "Get paid",
@@ -155,7 +158,7 @@
     "basicOnly": "This was a basic check for known tricks.",
     "dailyLimit": "You've used today's full checks, so this was a basic check for known tricks.",
     "redacted": "We removed something that looked like a wallet passphrase. If you sent it to anyone, move your Pi to a new wallet now.",
-    "privacy": "What you paste is used for this check and is not saved by Amanah.",
+    "privacy": "To check this, we send it to our AI provider. Amanah doesn't save it. Hide anything private first.",
     "rules": {
       "passphrase": "It asks for your wallet passphrase. Nobody honest ever needs it, not even Pi.",
       "fake_wallet_link": "It links to a site pretending to be Pi. The only official wallet is wallet.pinet.com in Pi Browser.",
@@ -191,11 +194,31 @@
     "disputeOpen": "Dispute open. Waiting for the other person's side.",
     "disputeReviewing": "Both sides are in. The dispute is being reviewed.",
     "disputeResolved": "This dispute is resolved.",
-    "notFound": "We couldn't find this trade"
+    "notFound": "We couldn't find this trade",
+    "withdraw": "Withdraw my dispute",
+    "proposalTitle": "Suggested outcome",
+    "proposalBy": "Written by AI from both statements. It only counts if you both agree.",
+    "proposal_mine": "The suggestion is in your favour.",
+    "proposal_theirs": "The suggestion is in the other person's favour.",
+    "proposal_shared": "The suggestion is that you share responsibility.",
+    "agree": "I agree",
+    "disagree": "I don't agree",
+    "waitingOther": "You agreed. Waiting for the other person.",
+    "personReviews": "You didn't both agree, so a person from Amanah will review it. You can still change your answer."
   },
   "Settings": {
     "title": "Settings",
-    "language": "Language"
+    "language": "Language",
+    "city": "Your city (optional)",
+    "cityHint": "Helps show that sellers trade with people from different places. It isn't shown next to your name.",
+    "save": "Save",
+    "saved": "Saved",
+    "deleteTitle": "Delete my data",
+    "deleteBody": "This removes your username, wallet address, city, listings and messages from Amanah. Your trading record is gone for good and can't be brought back. Past trades stay without your name, and payments stay on the Pi blockchain.",
+    "delete": "Delete my data",
+    "deleteConfirm": "Yes, delete everything",
+    "cancel": "Keep my account",
+    "deleted": "Your data has been deleted."
   },
   "Errors": {
     "generic": "That didn't work. Check your connection and try again.",
@@ -212,6 +235,55 @@
     "dispute_exists": "There's already a dispute on this trade.",
     "pageTitle": "Something went wrong",
     "notFoundTitle": "This page doesn't exist",
-    "goHome": "Go to home"
+    "goHome": "Go to home",
+    "listing_limit": "You've reached your limit. Remove something first.",
+    "listing_blocked": "This text matches a known scam pattern, so it can't be published. Change it and try again.",
+    "copilot_unavailable": "The writing helper isn't available right now. You can fill it in yourself.",
+    "dispute_closed": "This dispute is already resolved."
+  },
+  "Shop": {
+    "title": "Things I sell",
+    "intro": "They show on your trust page. Buyers pay you directly.",
+    "empty": "Nothing listed yet. Add a photo and a few words to start.",
+    "add": "Add something to sell",
+    "photo": "Add a photo",
+    "changePhoto": "Change photo",
+    "photoAlt": "Photo of {title}",
+    "yourPhoto": "Your photo",
+    "words": "What is it?",
+    "wordsHint": "A few words are enough, like \"brown leather sandals, size 42\"",
+    "draft": "Write it for me",
+    "drafting": "Writing…",
+    "drafted": "Check that everything is true before you publish.",
+    "itemTitle": "Name",
+    "description": "Description",
+    "price": "Price in Pi",
+    "publish": "Publish",
+    "remove": "Remove",
+    "removeItem": "Remove {title}",
+    "missing": "Add a name and a price above 0.",
+    "published": "Published. It's on your trust page now."
+  },
+  "Notify": {
+    "trade_received": {
+      "title": "You got paid",
+      "body": "{amount} Pi arrived in your wallet."
+    },
+    "trade_sent": {
+      "title": "Payment settled",
+      "body": "Your {amount} Pi payment went through. How did it go?"
+    },
+    "dispute_opened": {
+      "title": "A dispute was opened",
+      "body": "Tell your side of the story."
+    },
+    "dispute_proposal": {
+      "title": "A suggested outcome is ready",
+      "body": "Read it and say if you agree."
+    },
+    "dispute_resolved": {
+      "title": "Dispute resolved",
+      "body": "See how it ended."
+    }
   }
 }

@@ -1,15 +1,8 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { askClaude, fence, LARGE_MODEL, SMALL_MODEL } from "@/lib/ai";
 import type { RuleHit, Verdict } from "./rules";
-
-/**
- * Scam Shield, layer 2. A small model reads every check; anything it finds
- * doubtful, and every screenshot, goes to the larger one.
- */
-export const SMALL_MODEL = "claude-haiku-5-5";
-export const LARGE_MODEL = "claude-opus-5-6";
 
 export type ShieldImage = {
   mediaType: "image/jpeg" | "image/png" | "image/webp";
@@ -63,8 +56,6 @@ Write reasons and next_step in the language given in <language>, in short plain 
 
 function userContent(input: ShieldInput): Anthropic.Beta.BetaContentBlockParam[] {
   const rules = input.ruleHits.map((hit) => hit.code).join(", ") || "none";
-  // Stops pasted text from closing the evidence block early.
-  const evidence = input.text.replaceAll(/<\/?evidence>/gi, "");
   return [
     ...input.images.map((image): Anthropic.Beta.BetaImageBlockParam => ({
       type: "image",
@@ -76,68 +67,36 @@ function userContent(input: ShieldInput): Anthropic.Beta.BetaContentBlockParam[]
         `<language>${input.language}</language>`,
         `<other_person_record>${input.counterparty ?? "unknown"}</other_person_record>`,
         `<pattern_matches>${rules}</pattern_matches>`,
-        `<evidence>\n${evidence || "(see the attached screenshots)"}\n</evidence>`,
+        fence("evidence", input.text || "(see the attached screenshots)"),
       ].join("\n"),
     },
   ];
 }
 
-async function ask(
-  client: Anthropic,
-  model: typeof SMALL_MODEL | typeof LARGE_MODEL,
-  input: ShieldInput,
-): Promise<ShieldOpinion | null> {
-  const large = model === LARGE_MODEL;
-  const response = await client.beta.messages.parse(
-    {
-      model,
-      max_tokens: large ? 8000 : 3000,
-      system: SYSTEM,
-      messages: [{ role: "user", content: userContent(input) }],
-      output_config: {
-        effort: large ? "medium" : "low",
-        format: betaZodOutputFormat(opinionSchema),
-      },
-      // Scam texts can trip safety classifiers. Let the API re-run a declined
-      // request on another model instead of leaving the person without an answer.
-      ...(large
-        ? { betas: ["server-side-fallback-2026-07-01" as const], fallbacks: "default" as const }
-        : {}),
-    },
-    { timeout: large ? 45_000 : 15_000, maxRetries: 1 },
-  );
-  if (response.stop_reason !== "end_turn" || !response.parsed_output) return null;
-  const { verdict, reasons, next_step } = response.parsed_output;
-  return {
-    verdict,
-    reasons: reasons.slice(0, 3),
-    nextStep: next_step,
-    model: response.model,
-    inputTokens: response.usage.input_tokens,
-    outputTokens: response.usage.output_tokens,
-  };
-}
-
-export function aiConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-}
-
-/** Returns null when no model gave a usable answer; the caller falls back to rules. */
+/**
+ * Scam Shield, layer 2. A small model reads every check; anything it finds
+ * doubtful, and every screenshot, goes to the larger one. Returns null when no
+ * model gave a usable answer; the caller falls back to rules.
+ */
 export async function assessWithAi(
   input: ShieldInput,
-  client: Anthropic = new Anthropic(),
+  client?: Anthropic,
 ): Promise<ShieldOpinion | null> {
-  const attempt = async (model: typeof SMALL_MODEL | typeof LARGE_MODEL) => {
-    try {
-      return await ask(client, model, input);
-    } catch (error) {
-      if (error instanceof Anthropic.APIError) {
-        console.error(`[shield] ${model} failed`, error.status, error.message);
-      } else {
-        console.error(`[shield] ${model} returned unusable output`, error);
-      }
-      return null;
-    }
+  const attempt = async (
+    model: typeof SMALL_MODEL | typeof LARGE_MODEL,
+  ): Promise<ShieldOpinion | null> => {
+    const answer = await askClaude(
+      { model, system: SYSTEM, content: userContent(input), schema: opinionSchema },
+      client,
+    );
+    if (!answer) return null;
+    const { output, ...usage } = answer;
+    return {
+      verdict: output.verdict,
+      reasons: output.reasons.slice(0, 3),
+      nextStep: output.next_step,
+      ...usage,
+    };
   };
 
   const first = input.images.length > 0 ? null : await attempt(SMALL_MODEL);

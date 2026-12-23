@@ -11,13 +11,19 @@ import { AmountFields } from "./amount-fields";
 import { Button } from "./ui/button";
 
 /** A buyer starts the payment themselves, from someone's trust page. */
-export function PaySellerForm({ seller }: { seller: string }) {
+export function PaySellerForm({
+  seller,
+  preset,
+}: {
+  seller: string;
+  preset?: { amount: string; item: string };
+}) {
   const t = useTranslations("Pay");
   const receive = useTranslations("Receive");
   const errorText = useErrorText();
   const router = useRouter();
-  const [amount, setAmount] = useState("");
-  const [item, setItem] = useState("");
+  const [amount, setAmount] = useState(preset?.amount ?? "");
+  const [item, setItem] = useState(preset?.item ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations, useFormatter } from "next-intl";
 import { api } from "@/lib/client/api";
 import { useErrorText } from "@/lib/client/use-error-text";
 import type { TradeDetail } from "@/lib/trades/service";
+import { DisputeStatus } from "./dispute-status";
 import { Notice } from "./notice";
 import { Failed, Loading } from "./states";
 import { Button } from "./ui/button";
@@ -148,14 +149,7 @@ function Dispute({ trade, onChange }: { trade: TradeDetail; onChange: (t: TradeD
   const { dispute } = trade;
 
   if (!dispute && !trade.feedbackOpen) return null;
-  if (dispute && !dispute.canRespond) {
-    const text = {
-      open: t("disputeOpen"),
-      reviewing: t("disputeReviewing"),
-      resolved: t("disputeResolved"),
-    }[dispute.status];
-    return <Notice tone={dispute.status === "resolved" ? "info" : "caution"}>{text}</Notice>;
-  }
+  if (dispute && !dispute.canRespond) return <DisputeStatus trade={trade} onChange={onChange} />;
 
   async function submit(event: FormEvent) {
     event.preventDefault();

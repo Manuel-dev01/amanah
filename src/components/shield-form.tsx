@@ -45,7 +45,7 @@ export function ShieldForm() {
     event.target.value = "";
     setError(null);
     try {
-      const added = await Promise.all(files.map(shrinkImage));
+      const added = await Promise.all(files.map((file) => shrinkImage(file)));
       setImages((current) => [...current, ...added].slice(0, MAX_IMAGES));
     } catch {
       setError(t("badImage"));

@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { VerifiedBadge } from "@/components/badges";
 import { PaySellerButton } from "@/components/pay-seller-button";
+import { ListingPhoto } from "@/components/listing-photo";
 import { ShareCard } from "@/components/share-card";
 import { TrustRing } from "@/components/trust-ring";
 import { ProblemLine, TrustSentence } from "@/components/trust-sentence";
 import { pageLocale } from "@/i18n/page";
 import { getPathname } from "@/i18n/navigation";
 import { getDb } from "@/lib/db";
+import { listingsOf } from "@/lib/listings/service";
 import { siteUrl } from "@/lib/site";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 
@@ -19,7 +21,9 @@ export const dynamic = "force-dynamic";
 const loadTrust = cache(async (username: string) => {
   const db = await getDb();
   const user = await findUserByUsername(db, decodeURIComponent(username));
-  return user ? publicTrust(db, user) : null;
+  if (!user) return null;
+  const [trust, listings] = await Promise.all([publicTrust(db, user), listingsOf(db, user.id)]);
+  return { ...trust, listings };
 });
 
 export async function generateMetadata({
@@ -44,6 +48,7 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/u/[user
   const trust = await loadTrust((await params).username);
   const t = await getTranslations("Trust");
   if (!trust) notFound();
+  const common = await getTranslations("Common");
 
   const format = await getFormatter();
   const people = trust.independentCounterparties;
@@ -92,6 +97,30 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/u/[user
       </section>
 
       <PaySellerButton username={trust.username} />
+
+      {trust.listings.length > 0 && (
+        <section>
+          <h2 className="text-xl font-extrabold tracking-tight">{t("forSale")}</h2>
+          <ul className="mt-3 space-y-3">
+            {trust.listings.map((item) => (
+              <li key={item.id} className="bg-card space-y-3 rounded-xl p-4">
+                <div className="flex gap-4">
+                  <ListingPhoto item={item} alt="" />
+                  <div className="min-w-0">
+                    <h3 className="font-bold break-words">{item.title}</h3>
+                    <p className="text-lg font-extrabold tabular-nums">
+                      {common("pi", { amount: item.price })}
+                    </p>
+                  </div>
+                </div>
+                {item.description && <p className="break-words">{item.description}</p>}
+                <PaySellerButton username={trust.username} listing={item.id} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <ShareCard username={trust.username} url={url} />
 
       <section>

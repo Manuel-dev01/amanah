@@ -22,7 +22,10 @@ CREATE TABLE "disputes" (
 	"status" "dispute_status" DEFAULT 'open' NOT NULL,
 	"opener_statement" text NOT NULL,
 	"responder_statement" text,
-	"ai_summary" text,
+	"ai_summary" jsonb,
+	"proposal" "dispute_resolution",
+	"opener_accepts" boolean,
+	"responder_accepts" boolean,
 	"resolution" "dispute_resolution",
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"resolved_at" timestamp with time zone,
@@ -44,6 +47,16 @@ CREATE TABLE "intents" (
 	"expires_at" timestamp with time zone NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "intents_short_code_unique" UNIQUE("short_code")
+);
+--> statement-breakpoint
+CREATE TABLE "listings" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"seller_id" uuid NOT NULL,
+	"title" text NOT NULL,
+	"description" text NOT NULL,
+	"price" numeric(20, 7) NOT NULL,
+	"photo" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "notifications" (
@@ -128,6 +141,7 @@ CREATE TABLE "trust_scores" (
 	"days_active" integer NOT NULL,
 	"problems" integer NOT NULL,
 	"explanation" text NOT NULL,
+	"network_rank" real,
 	"flags" jsonb NOT NULL,
 	"computed_at" timestamp with time zone NOT NULL
 );
@@ -151,6 +165,7 @@ CREATE TABLE "users" (
 ALTER TABLE "disputes" ADD CONSTRAINT "disputes_trade_id_trades_id_fk" FOREIGN KEY ("trade_id") REFERENCES "public"."trades"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "disputes" ADD CONSTRAINT "disputes_opened_by_users_id_fk" FOREIGN KEY ("opened_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "intents" ADD CONSTRAINT "intents_seller_id_users_id_fk" FOREIGN KEY ("seller_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "listings" ADD CONSTRAINT "listings_seller_id_users_id_fk" FOREIGN KEY ("seller_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pro_payments" ADD CONSTRAINT "pro_payments_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ratings" ADD CONSTRAINT "ratings_trade_id_trades_id_fk" FOREIGN KEY ("trade_id") REFERENCES "public"."trades"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -162,6 +177,7 @@ ALTER TABLE "trades" ADD CONSTRAINT "trades_seller_id_users_id_fk" FOREIGN KEY (
 ALTER TABLE "trust_scores" ADD CONSTRAINT "trust_scores_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "intents_seller" ON "intents" USING btree ("seller_id","created_at");--> statement-breakpoint
 CREATE INDEX "intents_status" ON "intents" USING btree ("status","expires_at");--> statement-breakpoint
+CREATE INDEX "listings_seller" ON "listings" USING btree ("seller_id","created_at");--> statement-breakpoint
 CREATE INDEX "notifications_unsent" ON "notifications" USING btree ("sent_at","created_at");--> statement-breakpoint
 CREATE INDEX "scam_checks_hash" ON "scam_checks" USING btree ("content_hash","created_at");--> statement-breakpoint
 CREATE INDEX "scam_checks_user" ON "scam_checks" USING btree ("user_id","created_at");--> statement-breakpoint

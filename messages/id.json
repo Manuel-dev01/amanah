@@ -43,7 +43,8 @@
     "noTrades": "Belum ada transaksi. Tunjukkan kodemu ke pembeli untuk memulai.",
     "viewPage": "Lihat halaman kepercayaan saya",
     "bought": "Kamu membayar {name}",
-    "sold": "{name} membayarmu"
+    "sold": "{name} membayarmu",
+    "myShop": "Barang jualan saya"
   },
   "SignIn": {
     "title": "Masuk dengan Pi belum aktif",
@@ -73,7 +74,9 @@
     "metaTitle": "Catatan transaksi {name}",
     "notFound": "Orang ini tidak ditemukan",
     "notFoundBody": "Periksa ejaan nama penggunanya. Mungkin dia belum bergabung dengan Amanah.",
-    "cardCta": "Periksa sebelum membayar"
+    "cardCta": "Periksa sebelum membayar",
+    "forSale": "Dijual",
+    "buy": "Beli"
   },
   "Receive": {
     "title": "Terima uang",
@@ -155,7 +158,7 @@
     "basicOnly": "Ini hanya pemeriksaan dasar untuk trik yang sudah dikenal.",
     "dailyLimit": "Jatah pemeriksaan lengkap hari ini sudah habis, jadi ini hanya pemeriksaan dasar untuk trik yang sudah dikenal.",
     "redacted": "Kami menghapus sesuatu yang mirip frasa sandi dompet. Kalau kamu pernah mengirimnya ke siapa pun, segera pindahkan Pi ke dompet baru.",
-    "privacy": "Yang kamu tempel hanya dipakai untuk pemeriksaan ini dan tidak disimpan oleh Amanah.",
+    "privacy": "Untuk memeriksanya, isi ini kami kirim ke penyedia AI. Amanah tidak menyimpannya. Tutupi dulu hal yang pribadi.",
     "rules": {
       "passphrase": "Pesan ini meminta frasa sandi dompetmu. Orang jujur tidak pernah membutuhkannya, termasuk Pi.",
       "fake_wallet_link": "Ada tautan ke situs yang menyamar sebagai Pi. Satu-satunya dompet resmi adalah wallet.pinet.com di Pi Browser.",
@@ -191,11 +194,31 @@
     "disputeOpen": "Sengketa dibuka. Menunggu penjelasan pihak lain.",
     "disputeReviewing": "Kedua pihak sudah menjelaskan. Sengketa sedang ditinjau.",
     "disputeResolved": "Sengketa ini sudah selesai.",
-    "notFound": "Transaksi ini tidak ditemukan"
+    "notFound": "Transaksi ini tidak ditemukan",
+    "withdraw": "Tarik sengketa saya",
+    "proposalTitle": "Usulan hasil",
+    "proposalBy": "Ditulis AI dari penjelasan kedua pihak. Hanya berlaku kalau kalian berdua setuju.",
+    "proposal_mine": "Usulannya memihak kamu.",
+    "proposal_theirs": "Usulannya memihak pihak lain.",
+    "proposal_shared": "Usulannya: kalian berbagi tanggung jawab.",
+    "agree": "Saya setuju",
+    "disagree": "Saya tidak setuju",
+    "waitingOther": "Kamu setuju. Menunggu pihak lain.",
+    "personReviews": "Kalian belum sama-sama setuju, jadi orang dari Amanah akan meninjaunya. Kamu masih bisa mengubah jawabanmu."
   },
   "Settings": {
     "title": "Pengaturan",
-    "language": "Bahasa"
+    "language": "Bahasa",
+    "city": "Kotamu (opsional)",
+    "cityHint": "Membantu menunjukkan bahwa penjual bertransaksi dengan orang dari berbagai tempat. Tidak ditampilkan di samping namamu.",
+    "save": "Simpan",
+    "saved": "Tersimpan",
+    "deleteTitle": "Hapus data saya",
+    "deleteBody": "Ini menghapus nama pengguna, alamat dompet, kota, barang jualan, dan pesanmu dari Amanah. Catatan transaksimu hilang selamanya dan tidak bisa dikembalikan. Transaksi lama tetap ada tanpa namamu, dan pembayaran tetap tercatat di blockchain Pi.",
+    "delete": "Hapus data saya",
+    "deleteConfirm": "Ya, hapus semuanya",
+    "cancel": "Simpan akun saya",
+    "deleted": "Datamu sudah dihapus."
   },
   "Errors": {
     "generic": "Belum berhasil. Periksa koneksimu lalu coba lagi.",
@@ -212,6 +235,55 @@
     "dispute_exists": "Transaksi ini sudah punya sengketa.",
     "pageTitle": "Terjadi kesalahan",
     "notFoundTitle": "Halaman ini tidak ada",
-    "goHome": "Ke beranda"
+    "goHome": "Ke beranda",
+    "listing_limit": "Kamu sudah mencapai batas. Hapus satu barang dulu.",
+    "listing_blocked": "Teks ini mirip pola penipuan yang dikenal, jadi tidak bisa diterbitkan. Ubah lalu coba lagi.",
+    "copilot_unavailable": "Bantuan menulis sedang tidak tersedia. Kamu bisa mengisinya sendiri.",
+    "dispute_closed": "Sengketa ini sudah selesai."
+  },
+  "Shop": {
+    "title": "Barang jualan saya",
+    "intro": "Barang ini tampil di halaman kepercayaanmu. Pembeli membayar langsung ke kamu.",
+    "empty": "Belum ada barang. Tambahkan foto dan beberapa kata untuk memulai.",
+    "add": "Tambah barang",
+    "photo": "Tambah foto",
+    "changePhoto": "Ganti foto",
+    "photoAlt": "Foto {title}",
+    "yourPhoto": "Fotomu",
+    "words": "Barang apa ini?",
+    "wordsHint": "Beberapa kata saja cukup, misalnya \"sandal kulit cokelat, ukuran 42\"",
+    "draft": "Tuliskan untuk saya",
+    "drafting": "Menulis…",
+    "drafted": "Pastikan semuanya benar sebelum diterbitkan.",
+    "itemTitle": "Nama",
+    "description": "Keterangan",
+    "price": "Harga dalam Pi",
+    "publish": "Terbitkan",
+    "remove": "Hapus",
+    "removeItem": "Hapus {title}",
+    "missing": "Isi nama dan harga di atas 0.",
+    "published": "Sudah terbit. Barangnya sekarang ada di halaman kepercayaanmu."
+  },
+  "Notify": {
+    "trade_received": {
+      "title": "Kamu dibayar",
+      "body": "{amount} Pi sudah masuk ke dompetmu."
+    },
+    "trade_sent": {
+      "title": "Pembayaran selesai",
+      "body": "Pembayaran {amount} Pi kamu berhasil. Bagaimana hasilnya?"
+    },
+    "dispute_opened": {
+      "title": "Ada sengketa dibuka",
+      "body": "Ceritakan dari sisimu."
+    },
+    "dispute_proposal": {
+      "title": "Usulan hasil sudah ada",
+      "body": "Baca dan beri tahu apakah kamu setuju."
+    },
+    "dispute_resolved": {
+      "title": "Sengketa selesai",
+      "body": "Lihat hasilnya."
+    }
   }
 }

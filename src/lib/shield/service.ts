@@ -1,11 +1,12 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { aiConfigured } from "@/lib/ai";
 import { withinLimit } from "@/lib/api/rate-limit";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
-import { aiConfigured, assessWithAi, type ShieldImage } from "./ai";
+import { assessWithAi, type ShieldImage } from "./ai";
 import { redactSecrets } from "./redact";
 import { runRules, verdictFromRules, type RuleCode, type Verdict } from "./rules";
 

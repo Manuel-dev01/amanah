@@ -1,0 +1,66 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { and, eq, or } from "drizzle-orm";
+import { schema, type Db } from "@/lib/db";
+import type { User } from "@/lib/db/schema";
+
+const { users, intents, trades, ratings, disputes, trustScores, scamChecks, notifications } =
+  schema;
+const GONE = "deleted";
+
+export async function setCity(db: Db, user: User, city: string | null) {
+  await db.update(users).set({ city }).where(eq(users.id, user.id));
+}
+
+/**
+ * "Delete my data". The row stays as an anonymous node so that other people's
+ * records don't change; everything that could identify the person goes.
+ */
+export async function deleteUser(db: Db, user: User, now = new Date()) {
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.listings).where(eq(schema.listings.sellerId, user.id));
+    await tx.delete(notifications).where(eq(notifications.userId, user.id));
+    await tx.delete(trustScores).where(eq(trustScores.userId, user.id));
+    await tx.update(scamChecks).set({ userId: null }).where(eq(scamChecks.userId, user.id));
+    await tx
+      .update(intents)
+      .set({ status: "cancelled" })
+      .where(and(eq(intents.sellerId, user.id), eq(intents.status, "open")));
+    await tx
+      .update(intents)
+      .set({ sellerWallet: GONE, item: null })
+      .where(eq(intents.sellerId, user.id));
+    await tx.update(trades).set({ buyerWallet: GONE }).where(eq(trades.buyerId, user.id));
+    await tx.update(ratings).set({ note: null }).where(eq(ratings.raterId, user.id));
+
+    const own = await tx
+      .select({ dispute: disputes })
+      .from(disputes)
+      .innerJoin(trades, eq(trades.id, disputes.tradeId))
+      .where(or(eq(trades.sellerId, user.id), eq(trades.buyerId, user.id)));
+    for (const { dispute } of own) {
+      await tx
+        .update(disputes)
+        .set(
+          dispute.openedBy === user.id
+            ? { openerStatement: GONE }
+            : { responderStatement: dispute.responderStatement && GONE },
+        )
+        .where(eq(disputes.id, dispute.id));
+    }
+
+    const anonymous = `${GONE}_${randomBytes(9).toString("hex")}`;
+    await tx
+      .update(users)
+      .set({
+        piUid: anonymous,
+        username: anonymous,
+        walletAddress: null,
+        locale: null,
+        city: null,
+        proUntil: null,
+        deletedAt: now,
+      })
+      .where(eq(users.id, user.id));
+  });
+}

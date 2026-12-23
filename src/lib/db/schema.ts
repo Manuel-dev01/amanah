@@ -140,7 +140,12 @@ export const disputes = pgTable("disputes", {
   status: disputeStatus("status").notNull().default("open"),
   openerStatement: text("opener_statement").notNull(),
   responderStatement: text("responder_statement"),
-  aiSummary: text("ai_summary"),
+  /** Neutral summary by the AI mediator, one text per app language. */
+  aiSummary: jsonb("ai_summary").$type<Record<string, string>>(),
+  /** What the mediator suggests. Only final once both people accept it. */
+  proposal: disputeResolution("proposal"),
+  openerAccepts: boolean("opener_accepts"),
+  responderAccepts: boolean("responder_accepts"),
   resolution: disputeResolution("resolution"),
   createdAt: createdAt(),
   resolvedAt: ts("resolved_at"),
@@ -157,6 +162,8 @@ export const trustScores = pgTable("trust_scores", {
   daysActive: integer("days_active").notNull(),
   problems: integer("problems").notNull(),
   explanation: text("explanation").notNull(),
+  /** Trust engine v2: percentile (0 to 100) in the trade graph. Null if unranked. */
+  networkRank: real("network_rank"),
   /** Admin-only. Never returned by a public endpoint. */
   flags: jsonb("flags").$type<{ code: string; reason: string }[]>().notNull(),
   computedAt: ts("computed_at").notNull(),
@@ -210,6 +217,23 @@ export const notifications = pgTable(
     sentAt: ts("sent_at"),
   },
   (t) => [index("notifications_unsent").on(t.sentAt, t.createdAt)],
+);
+
+export const listings = pgTable(
+  "listings",
+  {
+    id: id(),
+    sellerId: uuid("seller_id")
+      .notNull()
+      .references(() => users.id),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    price: piAmount("price").notNull(),
+    /** A small JPEG, base64. Kept here to avoid a second storage service. */
+    photo: text("photo"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("listings_seller").on(t.sellerId, t.createdAt)],
 );
 
 export const apiKeys = pgTable("api_keys", {

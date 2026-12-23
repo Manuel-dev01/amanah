@@ -1,0 +1,67 @@
+import "server-only";
+import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { createTranslator, hasLocale } from "next-intl";
+import { routing, type Locale } from "@/i18n/routing";
+import { schema, type Db } from "@/lib/db";
+import { normalizeAmount } from "@/lib/money";
+import { sendNotifications, type PiNotification } from "@/lib/pi/platform";
+import en from "../../messages/en.json";
+import id from "../../messages/id.json";
+import vi from "../../messages/vi.json";
+
+const { notifications, users } = schema;
+const MESSAGES = { en, vi: vi as typeof en, id: id as typeof en } satisfies Record<Locale, unknown>;
+/** News that is a day late only confuses people. */
+const MAX_AGE_MS = 24 * 60 * 60_000;
+
+type Kind = keyof (typeof en)["Notify"];
+
+/** Off unless switched on, so nothing reaches real people by accident. */
+export const notificationsEnabled = () =>
+  process.env.NOTIFICATIONS_ENABLED === "1" && Boolean(process.env.PI_NETWORK_API_KEY);
+
+/** Sends what's queued, in each person's language, and marks what Pi accepted. */
+export async function deliverNotifications(
+  db: Db,
+  send: (items: PiNotification[]) => Promise<string[]> = sendNotifications,
+  now = new Date(),
+): Promise<number> {
+  const rows = await db
+    .select({ note: notifications, uid: users.piUid, locale: users.locale })
+    .from(notifications)
+    .innerJoin(users, eq(users.id, notifications.userId))
+    .where(
+      and(
+        isNull(notifications.sentAt),
+        isNull(users.deletedAt),
+        gt(notifications.createdAt, new Date(now.getTime() - MAX_AGE_MS)),
+      ),
+    )
+    .orderBy(asc(notifications.createdAt))
+    .limit(200);
+  if (rows.length === 0) return 0;
+
+  const accepted = new Set(
+    await send(
+      rows.map(({ note, uid, locale }) => {
+        const lang = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+        const t = createTranslator({ locale: lang, messages: MESSAGES[lang], namespace: "Notify" });
+        const kind = note.kind as Kind;
+        const prefix = lang === routing.defaultLocale ? "" : `/${lang}`;
+        return {
+          user_uid: uid,
+          title: t(`${kind}.title`),
+          body: t(`${kind}.body`, {
+            amount: note.payload.amount ? normalizeAmount(note.payload.amount) : "",
+          }),
+          subroute: `${prefix}/trades/${note.payload.tradeId}`,
+        };
+      }),
+    ),
+  );
+  const sent = rows.filter((row) => accepted.has(row.uid)).map((row) => row.note.id);
+  if (sent.length > 0) {
+    await db.update(notifications).set({ sentAt: now }).where(inArray(notifications.id, sent));
+  }
+  return sent.length;
+}

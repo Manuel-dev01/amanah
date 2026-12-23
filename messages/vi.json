@@ -43,7 +43,8 @@
     "noTrades": "Chưa có giao dịch nào. Đưa mã của bạn cho người mua để bắt đầu.",
     "viewPage": "Xem trang uy tín của tôi",
     "bought": "Bạn đã trả {name}",
-    "sold": "{name} đã trả bạn"
+    "sold": "{name} đã trả bạn",
+    "myShop": "Món tôi bán"
   },
   "SignIn": {
     "title": "Chưa bật đăng nhập bằng Pi",
@@ -73,7 +74,9 @@
     "metaTitle": "Lịch sử giao dịch của {name}",
     "notFound": "Không tìm thấy người này",
     "notFoundBody": "Hãy kiểm tra lại tên người dùng. Có thể họ chưa tham gia Amanah.",
-    "cardCta": "Kiểm tra trước khi trả tiền"
+    "cardCta": "Kiểm tra trước khi trả tiền",
+    "forSale": "Đang bán",
+    "buy": "Mua"
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -155,7 +158,7 @@
     "basicOnly": "Đây chỉ là kiểm tra cơ bản các chiêu lừa đã biết.",
     "dailyLimit": "Bạn đã dùng hết lượt kiểm tra đầy đủ hôm nay, nên đây chỉ là kiểm tra cơ bản các chiêu lừa đã biết.",
     "redacted": "Chúng tôi đã xóa một đoạn giống cụm mật khẩu ví. Nếu bạn đã gửi nó cho ai, hãy chuyển Pi sang ví mới ngay.",
-    "privacy": "Nội dung bạn dán chỉ dùng cho lần kiểm tra này và Amanah không lưu lại.",
+    "privacy": "Để kiểm tra, chúng tôi gửi nội dung này đến nhà cung cấp AI. Amanah không lưu lại. Hãy che thông tin riêng tư trước.",
     "rules": {
       "passphrase": "Họ hỏi cụm mật khẩu ví của bạn. Không ai trung thực cần đến nó, kể cả Pi.",
       "fake_wallet_link": "Có liên kết đến trang giả mạo Pi. Ví chính thức duy nhất là wallet.pinet.com trong Pi Browser.",
@@ -191,11 +194,31 @@
     "disputeOpen": "Đã mở khiếu nại. Đang chờ ý kiến của người kia.",
     "disputeReviewing": "Đã có ý kiến của cả hai bên. Khiếu nại đang được xem xét.",
     "disputeResolved": "Khiếu nại này đã được giải quyết.",
-    "notFound": "Không tìm thấy giao dịch này"
+    "notFound": "Không tìm thấy giao dịch này",
+    "withdraw": "Rút khiếu nại",
+    "proposalTitle": "Hướng giải quyết đề xuất",
+    "proposalBy": "Do AI viết dựa trên lời kể của hai bên. Chỉ có hiệu lực khi cả hai cùng đồng ý.",
+    "proposal_mine": "Đề xuất nghiêng về phía bạn.",
+    "proposal_theirs": "Đề xuất nghiêng về phía người kia.",
+    "proposal_shared": "Đề xuất là hai bên cùng chịu trách nhiệm.",
+    "agree": "Tôi đồng ý",
+    "disagree": "Tôi không đồng ý",
+    "waitingOther": "Bạn đã đồng ý. Đang chờ người kia.",
+    "personReviews": "Hai bên chưa cùng đồng ý, nên người của Amanah sẽ xem xét. Bạn vẫn có thể đổi câu trả lời."
   },
   "Settings": {
     "title": "Cài đặt",
-    "language": "Ngôn ngữ"
+    "language": "Ngôn ngữ",
+    "city": "Thành phố của bạn (không bắt buộc)",
+    "cityHint": "Giúp cho thấy người bán giao dịch với người ở nhiều nơi. Không hiện bên cạnh tên của bạn.",
+    "save": "Lưu",
+    "saved": "Đã lưu",
+    "deleteTitle": "Xóa dữ liệu của tôi",
+    "deleteBody": "Thao tác này xóa tên người dùng, địa chỉ ví, thành phố, món đang bán và lời nhắn của bạn khỏi Amanah. Hồ sơ giao dịch của bạn mất hẳn và không thể khôi phục. Giao dịch cũ vẫn còn nhưng không có tên bạn, và các khoản thanh toán vẫn nằm trên blockchain Pi.",
+    "delete": "Xóa dữ liệu của tôi",
+    "deleteConfirm": "Vâng, xóa tất cả",
+    "cancel": "Giữ tài khoản",
+    "deleted": "Dữ liệu của bạn đã được xóa."
   },
   "Errors": {
     "generic": "Không thực hiện được. Hãy kiểm tra kết nối rồi thử lại.",
@@ -212,6 +235,55 @@
     "dispute_exists": "Giao dịch này đã có khiếu nại.",
     "pageTitle": "Đã xảy ra lỗi",
     "notFoundTitle": "Trang này không tồn tại",
-    "goHome": "Về trang chủ"
+    "goHome": "Về trang chủ",
+    "listing_limit": "Bạn đã đạt giới hạn. Hãy gỡ bớt một món trước.",
+    "listing_blocked": "Nội dung này giống một chiêu lừa đã biết nên không thể đăng. Hãy sửa rồi thử lại.",
+    "copilot_unavailable": "Trợ giúp viết hiện chưa dùng được. Bạn có thể tự điền.",
+    "dispute_closed": "Khiếu nại này đã được giải quyết."
+  },
+  "Shop": {
+    "title": "Món tôi bán",
+    "intro": "Chúng hiện trên trang uy tín của bạn. Người mua trả thẳng cho bạn.",
+    "empty": "Chưa có món nào. Thêm một tấm ảnh và vài chữ để bắt đầu.",
+    "add": "Thêm món để bán",
+    "photo": "Thêm ảnh",
+    "changePhoto": "Đổi ảnh",
+    "photoAlt": "Ảnh {title}",
+    "yourPhoto": "Ảnh của bạn",
+    "words": "Đó là món gì?",
+    "wordsHint": "Vài chữ là đủ, ví dụ \"dép da nâu, cỡ 42\"",
+    "draft": "Viết giúp tôi",
+    "drafting": "Đang viết…",
+    "drafted": "Hãy kiểm tra mọi điều đều đúng trước khi đăng.",
+    "itemTitle": "Tên món",
+    "description": "Mô tả",
+    "price": "Giá bằng Pi",
+    "publish": "Đăng",
+    "remove": "Gỡ",
+    "removeItem": "Gỡ {title}",
+    "missing": "Hãy nhập tên món và giá lớn hơn 0.",
+    "published": "Đã đăng. Món này đã có trên trang uy tín của bạn."
+  },
+  "Notify": {
+    "trade_received": {
+      "title": "Bạn vừa nhận tiền",
+      "body": "{amount} Pi đã vào ví của bạn."
+    },
+    "trade_sent": {
+      "title": "Đã thanh toán xong",
+      "body": "Khoản {amount} Pi của bạn đã hoàn tất. Giao dịch thế nào?"
+    },
+    "dispute_opened": {
+      "title": "Có khiếu nại mới",
+      "body": "Hãy cho biết ý kiến của bạn."
+    },
+    "dispute_proposal": {
+      "title": "Đã có hướng giải quyết đề xuất",
+      "body": "Hãy đọc và cho biết bạn có đồng ý không."
+    },
+    "dispute_resolved": {
+      "title": "Khiếu nại đã giải quyết",
+      "body": "Xem kết quả."
+    }
   }
 }

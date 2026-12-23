@@ -1,8 +1,9 @@
 import "server-only";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
+import { chooseSeeds, personalisedPageRank } from "./pagerank";
 import {
   computeTrust,
   explain,
@@ -26,12 +27,13 @@ export interface PublicTrust {
   daysActive: number;
   problems: number;
   explanation: string;
+  /** Percentile by who trusts whom, 0 to 100. Null until there's enough data. */
+  networkRank: number | null;
   computedAt: string | null;
 }
 
-async function loadTrades(db: Db, userIds: string[]): Promise<TrustTrade[]> {
-  if (userIds.length === 0) return [];
-  const rows = await db
+const selectTrades = (db: Db, where: SQL | undefined) =>
+  db
     .select({
       id: trades.id,
       buyerId: trades.buyerId,
@@ -46,13 +48,20 @@ async function loadTrades(db: Db, userIds: string[]): Promise<TrustTrade[]> {
     .from(trades)
     .leftJoin(ratings, and(eq(ratings.tradeId, trades.id), eq(ratings.raterId, trades.buyerId)))
     .leftJoin(disputes, eq(disputes.tradeId, trades.id))
-    .where(
-      and(
-        eq(trades.network, PI_NETWORK),
-        or(inArray(trades.sellerId, userIds), inArray(trades.buyerId, userIds)),
-      ),
-    );
-  return rows.map((row) => ({
+    .where(and(eq(trades.network, PI_NETWORK), where));
+type TradeRow = Awaited<ReturnType<typeof selectTrades>>[number];
+
+async function loadTrades(db: Db, userIds: string[]): Promise<TrustTrade[]> {
+  if (userIds.length === 0) return [];
+  const rows = await selectTrades(
+    db,
+    or(inArray(trades.sellerId, userIds), inArray(trades.buyerId, userIds)),
+  );
+  return rows.map(toTrustTrade);
+}
+
+function toTrustTrade(row: TradeRow): TrustTrade {
+  return {
     id: row.id,
     buyerId: row.buyerId,
     sellerId: row.sellerId,
@@ -63,7 +72,7 @@ async function loadTrades(db: Db, userIds: string[]): Promise<TrustTrade[]> {
     lostDispute:
       (row.disputeResolution === "for_opener" && row.disputeOpenedBy === row.buyerId) ||
       (row.disputeResolution === "against_opener" && row.disputeOpenedBy === row.sellerId),
-  }));
+  };
 }
 
 export async function calculateTrust(
@@ -143,6 +152,49 @@ export async function publicTrust(db: Db, user: User, now = new Date()): Promise
     daysActive: stored?.daysActive ?? 0,
     problems: stored?.problems ?? 0,
     explanation: stored?.explanation ?? "No settled trades with verified Pioneers yet.",
+    networkRank: stored?.networkRank ?? null,
     computedAt: stored?.computedAt.toISOString() ?? null,
   };
+}
+
+const RANK_WINDOW_MS = 365 * 86_400_000;
+/** Below this many ranked people a percentile says nothing. */
+const MIN_RANKED = 50;
+
+/** Trust engine v2 over the whole graph. Run by the cron job, not per request. */
+export async function recomputeRanks(db: Db, now = new Date()): Promise<number> {
+  const rows = await selectTrades(
+    db,
+    gt(trades.settledAt, new Date(now.getTime() - RANK_WINDOW_MS)),
+  );
+  const scores = await db
+    .select({ score: trustScores, since: users.createdAt })
+    .from(trustScores)
+    .innerJoin(users, eq(users.id, trustScores.userId));
+  const seeds = chooseSeeds(
+    scores.map(({ score, since }) => ({
+      id: score.userId,
+      since,
+      independentCounterparties: score.independentCounterparties,
+      problems: score.problems,
+      flagged: score.flags.length > 0,
+    })),
+    now,
+  );
+  // With no seeds, rank would flow from everyone, including a ring of fakes.
+  if (seeds.length === 0) return 0;
+  const ranks = personalisedPageRank(rows.map(toTrustTrade), seeds, now);
+  const ranked = scores.filter(({ score }) => (ranks.get(score.userId) ?? 0) > 0);
+  if (ranked.length < MIN_RANKED) return 0;
+  ranked.sort((a, b) => ranks.get(a.score.userId)! - ranks.get(b.score.userId)!);
+  await db.transaction(async (tx) => {
+    await tx.update(trustScores).set({ networkRank: null });
+    for (const [i, { score }] of ranked.entries()) {
+      await tx
+        .update(trustScores)
+        .set({ networkRank: Math.round((100 * i) / (ranked.length - 1)) })
+        .where(eq(trustScores.userId, score.userId));
+    }
+  });
+  return ranked.length;
 }

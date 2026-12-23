@@ -19,7 +19,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         <li>
           Your trades made through Amanah: the amount, the item text, the time and the other person.
         </li>
-        <li>Ratings and dispute statements you write.</li>
+        <li>Listings you publish, and ratings and dispute statements you write.</li>
       </ul>
       <p>
         We don&apos;t ask for your real name, phone number, email or identity documents. We never
@@ -34,26 +34,30 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         everything on the Pi blockchain is public by design.
       </p>
 
-      <h2>Scam Shield</h2>
+      <h2>AI features</h2>
       <p>
-        Known tricks are checked by simple rules. For a fuller check, the text and screenshots you
-        submit are sent to Anthropic, the company that provides the AI model, which may keep them
-        for a limited time under its own terms. Amanah doesn&apos;t save them. We keep a fingerprint
-        of the content that can&apos;t be turned back into it, plus the result. If you paste
-        something that looks like a wallet passphrase, we remove it before anything is sent.
+        Scam Shield, the listing helper and dispute suggestions use an AI model from Anthropic. When
+        you use one, the text and pictures you give it are sent to Anthropic, which may keep them
+        for up to 30 days for safety and legal reasons. If you paste something that looks like a
+        wallet passphrase, we remove it before anything is sent.
+      </p>
+      <p>
+        Amanah doesn&apos;t save what you check with Scam Shield. We keep a fingerprint that
+        can&apos;t be turned back into the content, plus the result. Listings and dispute statements
+        are saved, because other people need to see them or act on them.
       </p>
 
       <h2>Who processes your data</h2>
       <p>
         Pi Network (sign-in, payments and notifications), our hosting and database providers, and
-        Anthropic (Scam Shield). We don&apos;t sell data or use it for advertising.
+        Anthropic (AI features). We don&apos;t sell data or use it for advertising.
       </p>
 
       <h2>Deleting your data</h2>
       <p>
-        You can ask us to delete your account. Your username, wallet address and city are removed.
-        Trades stay without your name, so other people&apos;s records remain correct. Nobody can
-        remove a payment from the Pi blockchain.
+        Use &quot;Delete my data&quot; in Settings. Your username, wallet address, city, listings
+        and dispute statements are removed straight away. Trades stay without your name, so other
+        people&apos;s records remain correct. Nobody can remove a payment from the Pi blockchain.
       </p>
     </Prose>
   );
