@@ -4,7 +4,8 @@ import { ApiError, handle, readJson } from "@/lib/api/errors";
 import { jpeg } from "@/lib/api/fields";
 import { enforceLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
-import { LANGUAGE_IN_ENGLISH, locales } from "@/i18n/routing";
+import { LANGUAGE_IN_ENGLISH } from "@/i18n/languages";
+import { locales } from "@/i18n/routing";
 import { draftListing } from "@/lib/listings/copilot";
 import { redactSecrets } from "@/lib/shield/redact";
 

@@ -15,7 +15,7 @@ export function LandingHeader({
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-10 bg-white">
-      <div className="wide-page flex min-h-16 items-center justify-between gap-1.5">
+      <div className="wide-page flex min-h-16 flex-wrap items-center justify-between gap-x-1.5">
         <span className="display shrink-0 text-[clamp(1.375rem,5vw,1.875rem)] whitespace-nowrap">
           Amanah
         </span>
@@ -26,7 +26,7 @@ export function LandingHeader({
             </a>
           ))}
         </nav>
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 flex-1 basis-44 items-center justify-end gap-1 min-[62rem]:flex-none">
           <OpenButton variant="outline" size="sm" className="text-line px-3 text-balance">
             {words.open}
           </OpenButton>

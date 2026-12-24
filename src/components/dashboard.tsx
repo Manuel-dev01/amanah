@@ -44,9 +44,9 @@ export function Dashboard({ username }: { username: string }) {
   }, [load]);
 
   const header = (
-    <header className="flex items-center gap-3 px-4 pt-3 pb-1">
+    <header className="flex flex-wrap items-center gap-x-3 px-4 pt-3 pb-1">
       <Face name={username} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-32">
         <p className="display text-2xl break-words">{username}</p>
         <p className="min-h-5.5 text-sm break-words">{me && who(me.trust)}</p>
       </div>
@@ -99,7 +99,7 @@ export function Dashboard({ username }: { username: string }) {
     <TabScreen header={header}>
       <MyRecord me={me} />
       {!me.wallet.address && me.wallet.open && <ConnectFirst />}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="pair">
         <Link href="/receive" className={buttonVariants()}>
           {t("getPaid")}
         </Link>
@@ -154,9 +154,9 @@ function Trades({ trades }: { trades: TradeListItem[] }) {
           const date = format.dateTime(new Date(trade.settledAt), { dateStyle: "medium" });
           return (
             <li key={trade.id}>
-              <Link href={`/trades/${trade.id}`} className={rowClass()}>
+              <Link href={`/trades/${trade.id}`} className={rowClass("flex-wrap")}>
                 {trade.status === "problem" && <ProblemSign className="size-5" />}
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 basis-32">
                   <b className="block break-words">
                     {trade.role === "buyer" ? t("bought", { name }) : t("sold", { name })}
                   </b>

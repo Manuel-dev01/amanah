@@ -127,12 +127,12 @@ function Tabs() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className="relative flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-xs font-semibold"
+                className="relative flex min-h-[min(3.75rem,20vw)] flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[min(var(--text-xs),4.6vw)] leading-[1.2] font-semibold"
               >
                 {active && (
-                  <span className="bg-line absolute top-0 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full" />
+                  <span className="bg-line absolute top-0 left-1/2 h-1 w-[min(2.5rem,10vw)] -translate-x-1/2 rounded-full" />
                 )}
-                <Icon name={icon} />
+                <Icon name={icon} className="size-[min(1.5rem,8vw)]" />
                 {t(key)}
               </Link>
             </li>

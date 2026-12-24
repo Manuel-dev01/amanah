@@ -109,6 +109,13 @@
   letter-spacing: -0.01em;
 }
 
+/* Two buttons side by side, or one above the other when large text needs it. */
+@utility pair {
+  display: grid;
+  gap: 0.625rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -123,7 +130,7 @@
     }
   }
   body {
-    @apply bg-background text-foreground font-sans text-base antialiased;
+    @apply bg-background text-foreground font-sans text-base wrap-break-word antialiased;
   }
   h1,
   h2 {
@@ -149,7 +156,7 @@
 }
 :lang(ko) {
   word-break: keep-all;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 :lang(ko) :is(h1, h2, .display) {
   letter-spacing: normal;

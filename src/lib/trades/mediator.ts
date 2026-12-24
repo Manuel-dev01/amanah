@@ -3,7 +3,8 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { aiConfigured, askAi, fence } from "@/lib/ai";
 import { schema, type Db } from "@/lib/db";
-import { LANGUAGE_IN_ENGLISH, locales, type Locale } from "@/i18n/routing";
+import { LANGUAGE_IN_ENGLISH } from "@/i18n/languages";
+import { locales, type Locale } from "@/i18n/routing";
 import { normalizeAmount } from "@/lib/money";
 import { redactSecrets } from "@/lib/shield/redact";
 

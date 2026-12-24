@@ -161,7 +161,7 @@ function Payment({
       ) : trade.myRating === null && canAnswer ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-2xl">{t("rateTitle")}</h2>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="pair">
             <Button variant="outline" disabled={busy} onClick={() => rate("good")}>
               <Icon name="check" />
               {t("good")}

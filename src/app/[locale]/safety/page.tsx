@@ -69,7 +69,7 @@ export default async function SafetyPage({ params }: PageProps<"/[locale]/safety
             {found.tricks.map(({ code, count }) => (
               <li key={code} className="flex flex-col gap-1.5 border-t py-3">
                 <div className="flex items-baseline justify-between gap-3 font-bold">
-                  <span>{t(`tricks.${code}`)}</span>
+                  <span className="min-w-0">{t(`tricks.${code}`)}</span>
                   <span className="display text-2xl">{format.number(count)}</span>
                 </div>
                 <span

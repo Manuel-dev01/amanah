@@ -23,9 +23,9 @@ export function Who({ trust }: { trust: PublicTrust }) {
 
 export function PersonHead({ trust, children }: { trust: PublicTrust; children?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-3">
       <Face name={trust.username} className="size-14" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-32">
         <p className="display text-2xl break-words">{trust.username}</p>
         <p className="text-sm break-words">
           <Who trust={trust} />

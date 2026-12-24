@@ -51,9 +51,9 @@ export default async function JoinPage({ params }: Props) {
       <Link href="/" className="display flex min-h-12 items-center self-start text-2xl">
         Amanah
       </Link>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3">
         <Face name={name} className="size-14" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-32">
           <p className="display text-2xl break-words">{name}</p>
           <p className="text-sm break-words">
             <Who trust={trust} />

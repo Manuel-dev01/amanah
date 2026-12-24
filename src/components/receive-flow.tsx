@@ -223,7 +223,7 @@ function Code({ intent, onBack }: { intent: IntentView; onBack: () => void }) {
       title={t("show")}
       onBack={onBack}
       actions={
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="pair">
           <Button
             variant="outline"
             onClick={() =>

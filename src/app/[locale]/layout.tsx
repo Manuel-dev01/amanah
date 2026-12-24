@@ -39,8 +39,13 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations();
-  // Only the server writes the landing page, so phones needn't load its words.
-  const messages = { ...(await getMessages()), Landing: undefined };
+  // Only the server uses these words, so phones needn't load them.
+  const messages = {
+    ...(await getMessages()),
+    Landing: undefined,
+    Meta: undefined,
+    Notify: undefined,
+  };
 
   return (
     // The home page marks <html> before React starts, so React must not object.

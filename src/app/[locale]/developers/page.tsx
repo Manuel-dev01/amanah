@@ -17,7 +17,7 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
       </p>
 
       <h2>Get a trust record</h2>
-      <pre>
+      <pre tabIndex={0}>
         <code>{`GET ${base}/api/v1/trust/{username}
 
 {
@@ -40,7 +40,7 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
       </p>
 
       <h2>Create a payment request</h2>
-      <pre>
+      <pre tabIndex={0}>
         <code>{`POST ${base}/api/v1/intents
 Authorization: Bearer amn_...
 
@@ -52,7 +52,7 @@ Authorization: Bearer amn_...
       </p>
 
       <h2>MCP server for AI agents</h2>
-      <pre>
+      <pre tabIndex={0}>
         <code>{`${base}/api/mcp`}</code>
       </pre>
       <ul>

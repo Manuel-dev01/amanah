@@ -31,7 +31,7 @@ export function FirstSteps({ onDone }: { onDone: () => void }) {
   }
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
-      <header className="flex items-center justify-between pt-1.5 pr-2 pl-4">
+      <header className="flex flex-wrap items-center justify-between pt-1.5 pr-2 pl-4">
         <span className="display text-2xl">Amanah</span>
         <Button variant="link" size="sm" className="px-3 text-base" onClick={finish}>
           {t("skip")}
@@ -57,7 +57,7 @@ export function FirstSteps({ onDone }: { onDone: () => void }) {
             />
           ))}
         </div>
-        <h1 ref={heading} tabIndex={-1} className="text-3xl outline-none">
+        <h1 ref={heading} tabIndex={-1} className="text-3xl break-words outline-none">
           {t(step.title)}
         </h1>
         <p className="text-lg">{t(step.body)}</p>

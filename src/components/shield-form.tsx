@@ -142,7 +142,7 @@ export function ShieldForm() {
         )}
         {error && <ErrorLine>{error}</ErrorLine>}
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={addImages} />
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="pair">
           <Button
             variant="outline"
             className="px-2"

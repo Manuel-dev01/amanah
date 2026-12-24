@@ -102,7 +102,7 @@ declare global {
   }
 }
 
-export const PI_SDK_URL = "https://sdk.minepi.com/pi-sdk.js";
+const PI_SDK_URL = "https://sdk.minepi.com/pi-sdk.js";
 
 /**
  * Pi Browser, the Sandbox and PiNet all load the app in a frame. In a plain
@@ -177,8 +177,7 @@ export const piReady = (ms = 20_000) => withTimeout("Pi SDK", ready, ms);
 
 let started = false;
 
-/** Called by the root layout on every page, so Pi counts the visit. */
-export function startPi() {
+function startPi() {
   if (started || !window.Pi) return;
   started = true;
   const sandbox = insideSandbox();
@@ -193,4 +192,26 @@ export function startPi() {
   }
 }
 
-export const piScriptFailed = () => markFailed(new Error("The Pi SDK script did not load"));
+let requested = false;
+
+/**
+ * Called by the root layout on every page, so Pi counts the visit. The script is
+ * 290 KB to download. A <Script> tag would fetch it ahead of our own code, which
+ * holds up a slow phone for a second or more, so it's added once the app is up.
+ */
+export function loadPi() {
+  if (requested) return;
+  requested = true;
+  const add = (retriesLeft: number) => {
+    const script = document.createElement("script");
+    script.src = PI_SDK_URL;
+    script.onload = startPi;
+    script.onerror = () => {
+      script.remove();
+      if (retriesLeft > 0) setTimeout(add, 2_000, retriesLeft - 1);
+      else markFailed(new Error("The Pi SDK script did not load"));
+    };
+    document.head.append(script);
+  };
+  add(2);
+}

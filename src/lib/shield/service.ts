@@ -1,5 +1,6 @@
 import "server-only";
-import { LANGUAGE_IN_ENGLISH, type Locale } from "@/i18n/routing";
+import { LANGUAGE_IN_ENGLISH } from "@/i18n/languages";
+import type { Locale } from "@/i18n/routing";
 import { createHash } from "node:crypto";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { aiConfigured } from "@/lib/ai";

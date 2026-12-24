@@ -52,11 +52,11 @@ export function PayFromPage({
   return (
     <>
       <div className="border-line sticky bottom-0 z-10 border-t-2 bg-white pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:border-0 md:py-0">
-        <div className="page flex gap-2.5">
-          <Button className="flex-1 md:flex-none md:px-8" onClick={() => pay()}>
+        <div className="page flex flex-wrap gap-2.5">
+          <Button className="flex-1 basis-32 md:flex-none md:px-8" onClick={() => pay()}>
             <span className="min-w-0 break-words">{t("payName", { name: username })}</span>
           </Button>
-          <Button variant="outline" className="shrink-0" onClick={share}>
+          <Button variant="outline" className="grow md:grow-0" onClick={share}>
             {t("share")}
           </Button>
         </div>
@@ -76,9 +76,9 @@ export function PayFromPage({
           <ul className="flex flex-wrap gap-x-8">
             {listings.map((item, i) => (
               <li key={item.id} className="border-line flex-[1_1_20rem] border-t-2 py-3.5">
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-x-4">
                   <ListingPhoto item={item} tint={i} className="size-19" />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-24">
                     <h3 className="font-sans text-lg font-bold tracking-normal break-words">
                       {item.title}
                     </h3>

@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/migrate.ts",
     "check:flow": "tsx scripts/check-flow.ts",
+    "check:a11y": "node scripts/check-a11y.mjs",
     "check:ai": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/check-ai.ts",
     "translate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/translate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-demo.ts",

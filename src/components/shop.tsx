@@ -101,9 +101,9 @@ function MyThings({
         <ul>
           {items.map((item, i) => (
             <li key={item.id} className="border-t py-2">
-              <div className="flex min-h-17 items-center gap-3">
+              <div className="flex min-h-17 flex-wrap items-center gap-3">
                 <ListingPhoto item={item} tint={i} className="size-17" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-24">
                   <p className="font-bold break-words">{item.title}</p>
                   <p className="display text-xl">{common("pi", { amount: item.price })}</p>
                 </div>
@@ -118,7 +118,7 @@ function MyThings({
                 </Button>
               </div>
               {removing === item.id && (
-                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <div className="pair pt-2">
                   <Button size="sm" variant="danger" onClick={() => remove(item.id)}>
                     {t("remove")}
                   </Button>

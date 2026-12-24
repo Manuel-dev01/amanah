@@ -61,9 +61,9 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
         </Link>
       </div>
       <div className="page flex flex-col gap-4">
-        <header className="flex items-center gap-4">
+        <header className="flex flex-wrap items-center gap-x-4">
           <Face name={name} className="size-20" />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 basis-32">
             {/* Shrinks a long username before it has to break in the middle. */}
             <h1
               className="text-4xl leading-tight break-words"

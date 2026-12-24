@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { Link } from "@/i18n/navigation";
-import { LANGUAGES, routing } from "@/i18n/routing";
+import { LANGUAGES } from "@/i18n/languages";
+import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site";
 import { DevBar } from "../dev-bar";
 import { People } from "../people";
@@ -240,7 +241,7 @@ function Way({
           <b>{what}</b> {body}
         </p>
       </div>
-      <div className="-mb-1.5 min-w-65 flex-[0_1_26rem]">{children}</div>
+      <div className="-mb-1.5 min-w-[min(100%,16.25rem)] flex-[0_1_26rem]">{children}</div>
     </li>
   );
 }
@@ -296,7 +297,7 @@ function Footer() {
   const common = useTranslations("Common");
   const safety = useTranslations("Safety");
   const current = useLocale();
-  const link = "flex min-h-12 items-center underline underline-offset-4";
+  const link = "flex min-h-12 min-w-12 items-center underline underline-offset-4";
   return (
     <footer className="wide-page pt-6 pb-10 text-sm">
       <p className="max-w-[46em]">{t("footer")}</p>
