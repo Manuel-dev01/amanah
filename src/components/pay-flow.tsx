@@ -1,18 +1,20 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { api, ApiFailure } from "@/lib/client/api";
-import { authenticateWithPi } from "@/lib/client/pi-sign-in";
-import { useViewer } from "@/lib/client/session";
+import { api } from "@/lib/client/api";
+import { payPerson } from "@/lib/client/pay-person";
+import { getPersona } from "@/lib/client/persona";
+import { signIn } from "@/lib/client/pi-sign-in";
+import { getSession, useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useBuyerStage, useIntent } from "@/lib/client/use-intent";
 import { useWallet } from "@/lib/client/use-wallet";
 import type { IntentView } from "@/lib/intents/view";
 import { fromStroops, toStroops } from "@/lib/money";
-import { insidePiHost, piReady } from "@/lib/pi/sdk";
-import { signedXdrFrom } from "@/lib/pi/signed-xdr";
+import { PI_NETWORK } from "@/lib/pi/network";
+import { insidePiApp } from "@/lib/pi/sdk";
 import type { WalletStatus } from "@/lib/payments/terms";
 import { ConnectWallet } from "./connect-wallet";
 import { CopyButton } from "./copy-button";
@@ -26,25 +28,35 @@ import { PersonHead, ProblemDetails, Record } from "./record";
 import { SignInToCount } from "./sign-in-gate";
 import { Button, buttonVariants } from "./ui/button";
 
-/** Off until spike S1 shows Pi Wallet signs app-built payments. */
-const PATH_A = process.env.NEXT_PUBLIC_PAY_PATH_A === "1";
+/**
+ * Paying with a button, signed in Pi Wallet. On for Testnet, where spike S1 is
+ * run. On Mainnet it stays off until that shows it works on real phones.
+ */
+const WALLET_PAY =
+  process.env.NEXT_PUBLIC_PAY_PATH_A === "1" ||
+  (PI_NETWORK === "testnet" && process.env.NEXT_PUBLIC_PAY_PATH_A !== "0");
+const PI_WALLET_URL = "https://wallet.pinet.com";
 
 type View = "review" | "problem" | "wallet" | "hand" | "unseen";
 
 export function PayFlow({ initial }: { initial: IntentView }) {
   const t = useTranslations("Pay");
   const trust = useTranslations("Trust");
+  const common = useTranslations("Common");
   const { intent, check } = useIntent(initial);
   const [view, setView] = useState<View>("review");
   const [checking, setChecking] = useState(false);
   /** What had arrived when the buyer last said they'd sent something. */
   const [hadArrived, setHadArrived] = useState<string | null>(null);
-  const wallet = useWalletPayment(intent.id);
   const viewer = useViewer();
   const { seller } = intent;
   const isBuyer = viewer !== seller.username;
-  /** The status shown while the buyer connects a wallet first. */
-  const [connecting, setConnecting] = useState<WalletStatus | null>(null);
+  /** Set while the buyer connects a wallet first, and what they do after it. */
+  const [connecting, setConnecting] = useState<{ status: WalletStatus; next: View } | null>(null);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const errorText = useErrorText();
+  const locale = useLocale();
 
   const reading = view === "review" || view === "problem";
   const waiting = intent.status !== "paid" && isBuyer && viewer !== undefined;
@@ -61,10 +73,31 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     setChecking(false);
   }
   // The wallet pays the full amount, so it isn't offered for the rest.
-  const canUseWallet = PATH_A && viewer !== null && intent.underpaidAmount === null;
-  function payWithWallet() {
+  const canUseWallet =
+    WALLET_PAY &&
+    viewer !== undefined &&
+    intent.underpaidAmount === null &&
+    (getPersona() !== null || insidePiApp());
+  /** One button for all of it: signing in, connecting a wallet, then paying. */
+  async function payWithWallet() {
+    setError(null);
+    setSent(false);
     setView("wallet");
-    void wallet.pay();
+    try {
+      if (!getPersona() && !getSession()) await signIn(locale);
+      const status = await api<WalletStatus>("/api/wallet");
+      if (!status.address) {
+        setView("review");
+        setConnecting({ status, next: "wallet" });
+        return;
+      }
+      if ((await payPerson(intent.id)) === "unknown") return void lookNow();
+      setSent(true);
+      await check().catch(() => {}); // It keeps looking by itself anyway.
+    } catch (failure) {
+      console.warn("[pay]", failure);
+      setError(errorText(failure));
+    }
   }
 
   if (intent.status === "paid") return <Sent intent={intent} before={initial} />;
@@ -105,8 +138,17 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     );
   }
   if (connecting) {
-    const close = () => setConnecting(null);
-    return <ConnectWallet status={connecting} onDone={close} onBack={close} />;
+    const { status, next } = connecting;
+    return (
+      <ConnectWallet
+        status={status}
+        onBack={() => setConnecting(null)}
+        onDone={() => {
+          setConnecting(null);
+          if (next === "wallet") void payWithWallet();
+        }}
+      />
+    );
   }
   if (view === "problem") {
     return (
@@ -121,29 +163,53 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     );
   }
   if (view === "wallet") {
+    const byHand = (
+      <Button variant="link" size="sm" onClick={() => setView("hand")}>
+        {t("byHand")}
+      </Button>
+    );
     return (
       <Screen
+        key={error ? "failed" : "wallet"}
         arrive
-        title={t("waitTitle")}
+        title={t(error ? "title" : "waitTitle")}
         onBack={() => setView("review")}
         className="justify-center"
         actions={
-          <>
+          error ? (
+            <>
+              <Button onClick={payWithWallet}>{common("retry")}</Button>
+              {byHand}
+            </>
+          ) : sent ? (
             <Button variant="outline" onClick={lookNow} disabled={checking}>
               {t("checkNow")}
             </Button>
-            <Button variant="link" size="sm" onClick={() => setView("hand")}>
-              {t("byHand")}
-            </Button>
-          </>
+          ) : (
+            byHand
+          )
         }
       >
-        <BusyLine />
-        <h1 className="text-3xl">{t("waitHeading")}</h1>
-        <p role="status" className="text-lg">
-          {t("waitBody", { amount: intent.amount, name: seller.username })}
-        </p>
-        {wallet.error && <ErrorLine>{wallet.error}</ErrorLine>}
+        {error ? (
+          <>
+            <LineDrawing shape="broken" />
+            <h1 className="text-3xl">{t("failedHeading")}</h1>
+            <ErrorLine>{error}</ErrorLine>
+          </>
+        ) : (
+          <>
+            <BusyLine />
+            <div role="status" className="flex flex-col gap-3">
+              <h1 className="text-3xl">{t(sent ? "sentHeading" : "approveHeading")}</h1>
+              <p className="text-lg">
+                {sent
+                  ? t("sentBody")
+                  : t("approveBody", { amount: intent.amount, name: seller.username })}
+              </p>
+            </div>
+            {!sent && <Notice>{t("approveSlow")}</Notice>}
+          </>
+        )}
       </Screen>
     );
   }
@@ -155,7 +221,16 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         onBack={() => setView("review")}
         onSent={lookNow}
         onWallet={canUseWallet ? payWithWallet : null}
-      />
+      >
+        <SignInToCount name={seller.username} />
+        {viewer && isBuyer && (
+          <ConnectToCount
+            key={viewer}
+            name={seller.username}
+            onStart={(status) => setConnecting({ status, next: "hand" })}
+          />
+        )}
+      </ByHand>
     );
   }
 
@@ -168,10 +243,6 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     >
       <PersonHead trust={seller} />
       <Record trust={seller} onProblem={() => setView("problem")} />
-      <SignInToCount name={seller.username} />
-      {viewer && isBuyer && (
-        <ConnectToCount key={viewer} name={seller.username} onStart={setConnecting} />
-      )}
       {/* On a short phone this must not cover the record it is about. */}
       <Actions className="border-line -mx-4 mt-auto -mb-4 border-t-2 pt-2 [@media(max-height:44rem)]:static">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -188,7 +259,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         </Link>
         <Final>{t("finalWho")}</Final>
         <Button onClick={canUseWallet ? payWithWallet : () => setView("hand")}>
-          {t(canUseWallet ? "wallet" : "payAmount", { amount: intent.amount })}
+          {t("payAmount", { amount: intent.amount })}
         </Button>
         {canUseWallet && (
           <Button variant="link" size="sm" onClick={() => setView("hand")}>
@@ -236,14 +307,75 @@ function Final({ children }: { children: ReactNode }) {
 function CopyStep({ label, value, small }: { label: string; value: string; small?: boolean }) {
   return (
     <div className="border-line flex items-center gap-2.5 rounded-xl border-2 py-2.5 pr-2.5 pl-3.5">
-      <div className="min-w-0 flex-1">
+      <dl className="min-w-0 flex-1">
         <dt className="text-soft text-sm">{label}</dt>
         <dd className={small ? "text-sm font-bold break-all" : "text-xl font-bold break-all"}>
           {value}
         </dd>
-      </div>
+      </dl>
       <CopyButton text={value.replace(/ Pi$/, "")} label={label} />
     </div>
+  );
+}
+
+/**
+ * Everything to do in Pi Wallet, in order. Amanah can't open the payment there
+ * with these filled in, so this has to say plainly where each one goes.
+ */
+function HandSteps({ intent, amount }: { intent: IntentView; amount: string }) {
+  const t = useTranslations("Pay");
+  const name = intent.seller.username;
+  return (
+    <>
+      {PI_NETWORK === "testnet" && (
+        <Notice tone="care">
+          <b>{t("testTitle")}</b> {t("testBody")}
+        </Notice>
+      )}
+      <ol className="flex flex-col gap-5">
+        <HandStep number={1} text={t("handAddress", { name })}>
+          <CopyStep label={t("stepAddress", { name })} value={intent.sellerWallet} small />
+        </HandStep>
+        <HandStep number={2} text={t("handDetails")}>
+          <CopyStep label={t("stepAmount")} value={`${amount} Pi`} />
+          <CopyStep label={t("stepMemo")} value={intent.memo} />
+        </HandStep>
+        <HandStep number={3} text={t("handOpen")}>
+          <a
+            href={PI_WALLET_URL}
+            target="_blank"
+            rel="noopener"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            {t("openWallet")}
+          </a>
+        </HandStep>
+        <HandStep number={4} text={t("handBack")} />
+      </ol>
+      <Notice tone="care">
+        <b>{t("memoTitle")}</b> {t("memoBody")}
+      </Notice>
+    </>
+  );
+}
+
+function HandStep({
+  number,
+  text,
+  children,
+}: {
+  number: number;
+  text: string;
+  children?: ReactNode;
+}) {
+  return (
+    <li className="flex flex-col gap-2.5">
+      <p className="flex gap-2.5 font-semibold">
+        <span aria-hidden>{number}.</span>
+        <span className="min-w-0">{text}</span>
+      </p>
+      {children}
+    </li>
   );
 }
 
@@ -253,12 +385,15 @@ function ByHand({
   onBack,
   onSent,
   onWallet,
+  children,
 }: {
   intent: IntentView;
   checking: boolean;
   onBack: () => void;
   onSent: () => void;
   onWallet: (() => void) | null;
+  /** What to do first, so the payment counts. */
+  children: ReactNode;
 }) {
   const t = useTranslations("Pay");
   return (
@@ -281,18 +416,8 @@ function ByHand({
       }
     >
       <p>{t("byHandIntro")}</p>
-      <dl className="flex flex-col gap-4">
-        <CopyStep label={`1. ${t("stepAmount")}`} value={`${intent.amount} Pi`} />
-        <CopyStep
-          label={`2. ${t("stepAddress", { name: intent.seller.username })}`}
-          value={intent.sellerWallet}
-          small
-        />
-        <CopyStep label={`3. ${t("stepMemo")}`} value={intent.memo} />
-      </dl>
-      <Notice tone="care">
-        <b>{t("memoTitle")}</b> {t("memoBody")}
-      </Notice>
+      {children}
+      <HandSteps intent={intent} amount={intent.amount} />
       <Final>{t("finalCheck")}</Final>
     </Screen>
   );
@@ -325,11 +450,7 @@ function Owe({
       <h1 className="text-3xl">{t("owe", { name, received, asked: intent.amount })}</h1>
       <ProgressLine at={Number(received) / Number(intent.amount)} />
       <p className="text-lg">{t("oweBody", { rest })}</p>
-      <dl className="flex flex-col gap-4">
-        <CopyStep label={`1. ${t("stepAmount")}`} value={`${rest} Pi`} />
-        <CopyStep label={`2. ${t("stepAddress", { name })}`} value={intent.sellerWallet} small />
-        <CopyStep label={`3. ${t("stepMemo")}`} value={intent.memo} />
-      </dl>
+      <HandSteps intent={intent} amount={rest} />
     </Screen>
   );
 }
@@ -411,27 +532,4 @@ function Sent({ intent, before }: { intent: IntentView; before: IntentView }) {
       </div>
     </div>
   );
-}
-
-/** Path A: we build the payment, the buyer signs it in their own wallet. */
-function useWalletPayment(id: string) {
-  const errorText = useErrorText();
-  const [error, setError] = useState<string | null>(null);
-  async function pay() {
-    setError(null);
-    try {
-      if (!insidePiHost()) throw new ApiFailure(0, "pi_browser_required");
-      const pi = await piReady();
-      await authenticateWithPi();
-      const { xdr } = await api<{ xdr: string }>(`/api/intents/${id}/xdr`, { method: "POST" });
-      const signed = signedXdrFrom(await pi.Wallet.signTransaction(xdr));
-      if (!signed) throw new Error("Pi Wallet returned no signed transaction");
-      await pi.Wallet.submitTransaction(signed);
-      // Nothing is marked paid here. The chain watcher decides that.
-    } catch (failure) {
-      console.warn("[pay]", failure);
-      setError(errorText(failure));
-    }
-  }
-  return { pay, error };
 }

@@ -33,6 +33,11 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
           payment request. They see how many people joined, not who.
         </li>
         <li>Which notifications you want, and the shop address you choose with Pro.</li>
+        <li>
+          How paying with Pi Wallet went: whether it worked, the error if it didn&apos;t, and
+          whether the phone was an Android or an iPhone. This isn&apos;t saved with your name,
+          wallet or payment.
+        </li>
       </ul>
       <p>
         We don&apos;t ask for your real name, phone number, email or identity documents. We never

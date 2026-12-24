@@ -2,7 +2,7 @@
  * Opens every screen on the local server as a phone would and reports what gets
  * in the way of people: axe's rules, text at twice the size, small buttons.
  *   npm run dev -- -p 3111     (in another window, with the demo data)
- *   npm run check:a11y [-- vi]
+ *   npm run check:a11y [-- vi [pay]]     (only the screens with "pay" in the name)
  */
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -14,6 +14,7 @@ const BASE = process.env.AMANAH_URL ?? "http://localhost:3111";
 const BROWSER =
   process.env.BROWSER_PATH ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const locale = process.argv[2] ?? "en";
+const only = process.argv[3] ?? "";
 const prefix = locale === "en" ? "" : `/${locale}`;
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -56,7 +57,9 @@ const SCREENS = [
   ["share", "/share", "amina_stores"],
   ["settings", "/settings", "amina_stores"],
   ["trade", "@trade", "amina_stores"],
-];
+  ["pay", "@pay", "tunde_buys"],
+  ["pay by hand", "@pay", "tunde_buys", `document.querySelector("main button.underline").click();`],
+].filter(([name]) => name.includes(only));
 
 const profile = mkdtempSync(path.join(tmpdir(), "a11y-"));
 const port = 9300 + Math.floor(Math.random() * 500);
@@ -145,6 +148,16 @@ async function newPhone(browserSend) {
   return { run, open };
 }
 
+/** Something to pay for, asked by the demo seller. */
+async function payRequest() {
+  const response = await fetch(`${BASE}/api/intents`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-amanah-dev-persona": "amina_stores" },
+    body: JSON.stringify({ amount: "1", item: "Phone case" }),
+  });
+  return (await response.json()).id;
+}
+
 const RULES = `
   // Unpins the bar at the bottom, or it counts as covering what scrolls under it.
   const unpin = document.createElement("style");
@@ -189,6 +202,8 @@ async function check({ run, open }, [name, address, who, before]) {
     );
     if (!link) throw new Error("No trade to open. Run npm run db:seed.");
     await open(link);
+  } else if (address === "@pay") {
+    await open(`${prefix}/i/${await payRequest()}`);
   } else {
     await open(prefix + address);
   }
