@@ -43,7 +43,9 @@ export function chooseWallet(
 
 function language(preferred: string | null, appLocale: Locale): Locale {
   const short = preferred?.toLowerCase().split(/[-_]/)[0];
-  return locales.find((locale) => locale === short) ?? appLocale;
+  // Phones call Tagalog "fil".
+  const wanted = short === "fil" ? "tl" : short;
+  return locales.find((locale) => locale === wanted) ?? appLocale;
 }
 
 /** Creates or updates the person Pi confirmed, and starts a session for them. */

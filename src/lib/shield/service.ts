@@ -1,4 +1,5 @@
 import "server-only";
+import { LANGUAGE_IN_ENGLISH, type Locale } from "@/i18n/routing";
 import { createHash } from "node:crypto";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { aiConfigured } from "@/lib/ai";
@@ -31,7 +32,7 @@ export interface ShieldResult {
 export interface CheckRequest {
   text: string;
   images: ShieldImage[];
-  locale: string;
+  locale: Locale;
   counterparty?: string;
 }
 
@@ -122,7 +123,7 @@ export async function checkForScam(
   const opinion = await assess({
     text,
     images: request.images,
-    language: request.locale,
+    language: LANGUAGE_IN_ENGLISH[request.locale],
     ruleHits: hits,
     counterparty: record,
   });

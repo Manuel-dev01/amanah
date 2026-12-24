@@ -16,7 +16,9 @@ export function LandingHeader({
   return (
     <header className="sticky top-0 z-10 bg-white">
       <div className="wide-page flex min-h-16 items-center justify-between gap-1.5">
-        <span className="display text-[clamp(1.375rem,5vw,1.875rem)]">Amanah</span>
+        <span className="display shrink-0 text-[clamp(1.375rem,5vw,1.875rem)] whitespace-nowrap">
+          Amanah
+        </span>
         <nav aria-label={words.nav} className="hidden gap-7 min-[62rem]:flex">
           {links.map(({ href, label }) => (
             <a key={href} href={href} className="flex min-h-12 items-center font-semibold">
@@ -24,8 +26,8 @@ export function LandingHeader({
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-1">
-          <OpenButton variant="outline" size="sm" className="text-line px-3 whitespace-nowrap">
+        <div className="flex min-w-0 items-center gap-1">
+          <OpenButton variant="outline" size="sm" className="text-line px-3 text-balance">
             {words.open}
           </OpenButton>
           <button
@@ -33,7 +35,7 @@ export function LandingHeader({
             aria-label={words.menu}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="-mr-3 grid size-12 place-items-center min-[62rem]:hidden"
+            className="-mr-3 grid size-12 shrink-0 place-items-center min-[62rem]:hidden"
           >
             <Icon name="list" />
           </button>

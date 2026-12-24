@@ -4,6 +4,7 @@ import { ApiError, handle, readJson } from "@/lib/api/errors";
 import { jpeg } from "@/lib/api/fields";
 import { enforceLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
+import { LANGUAGE_IN_ENGLISH, locales } from "@/i18n/routing";
 import { draftListing } from "@/lib/listings/copilot";
 import { redactSecrets } from "@/lib/shield/redact";
 
@@ -13,7 +14,7 @@ const Input = z
   .object({
     words: z.string().trim().max(500),
     photo: jpeg(400_000).nullish(),
-    locale: z.enum(["en", "vi", "id"]),
+    locale: z.enum(locales),
   })
   .refine((input) => input.words !== "" || input.photo);
 
@@ -26,7 +27,7 @@ export const POST = handle(async (request: Request) => {
   const draft = await draftListing({
     words: redactSecrets(words).text,
     photo: photo ?? null,
-    language: locale,
+    language: LANGUAGE_IN_ENGLISH[locale],
   });
   if (!draft) throw new ApiError("upstream_unavailable", "copilot_unavailable");
   return Response.json(draft);

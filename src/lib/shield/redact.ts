@@ -8,7 +8,9 @@ const GLUE = new Set(
     "a an the and or but for of to in on at by is are was were be been am i me my we us our you your he she it its they them " +
     "this that with from have has had not no yes so if as do does did will would can could please pay send sent buy sell " +
     "yang dan di ke dari ini itu saya kamu anda untuk dengan tidak ada akan bisa sudah " +
-    "của và là có không cho tôi bạn này được với"
+    "của và là có không cho tôi bạn này được với " +
+    "ang mga para hindi ako ikaw siya kami kayo lang naman kung dito yung nang pero may po ito iyan ba " +
+    "dey dem wey una wetin abeg don fit make go am"
   ).split(" "),
 );
 

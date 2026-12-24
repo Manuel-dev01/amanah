@@ -160,7 +160,7 @@ describe("the public scam report", () => {
   });
 
   it("learns from known tricks, but only from people who are signed in", async () => {
-    const request = { text: "send me your passphrase", images: [], locale: "en" };
+    const request = { text: "send me your passphrase", images: [], locale: "en" as const };
     const assess = vi.fn();
     await checkForScam(db, null, request, assess);
     expect(await db.select().from(schema.scamChecks)).toHaveLength(0);

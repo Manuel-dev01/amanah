@@ -6,11 +6,15 @@ import { schema, type Db } from "@/lib/db";
 import { normalizeAmount } from "@/lib/money";
 import { sendNotifications, type PiNotification } from "@/lib/pi/platform";
 import en from "../../messages/en.json";
+import hi from "../../messages/hi.json";
 import id from "../../messages/id.json";
+import ko from "../../messages/ko.json";
+import pcm from "../../messages/pcm.json";
+import tl from "../../messages/tl.json";
 import vi from "../../messages/vi.json";
 
 const { notifications, users } = schema;
-const MESSAGES = { en, vi: vi as typeof en, id: id as typeof en } satisfies Record<Locale, unknown>;
+const MESSAGES = { en, pcm, vi, id, tl, ko, hi } as Record<Locale, typeof en>;
 /** News that is a day late only confuses people. */
 const MAX_AGE_MS = 24 * 60 * 60_000;
 

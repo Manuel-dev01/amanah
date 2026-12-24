@@ -70,7 +70,9 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
   await enforceLimit(`card:${clientIp(request)}`, 30, 60);
   const { username } = await ctx.params;
   const requested = new URL(request.url).searchParams.get("locale");
-  const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
+  const wanted = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
+  // Satori can't join Hindi letters and vowel marks, so that card is in English.
+  const locale = wanted === "hi" ? "en" : wanted;
 
   const db = await getDb();
   const user = await findUserByUsername(db, username);

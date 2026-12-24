@@ -318,7 +318,7 @@ describe("Scam Shield service", () => {
     inputTokens: 10,
     outputTokens: 5,
   };
-  const request = { text: "Is the phone still there?", images: [], locale: "en" };
+  const request = { text: "Is the phone still there?", images: [], locale: "en" as const };
 
   beforeEach(() => vi.stubEnv("DEEPSEEK_API_KEY", "test"));
 
@@ -386,7 +386,7 @@ const mediatorClient =
   (outcome: string): typeof fetch =>
   async (_url, init) => {
     sentToAi = String(init?.body);
-    const summary = { en: "Summary", vi: "Tóm tắt", id: "Ringkasan" };
+    const summary = { en: "Summary", ko: "요약", hi: "सारांश" };
     return Response.json({
       model: "deepseek-flash",
       choices: [
@@ -419,6 +419,18 @@ describe("dispute mediation", () => {
     await answerProposal(db, trade.id, seller, true, NOW);
     expect((await publicTrust(db, seller)).latestProblem?.state).toBe("agreed");
     await expect(answerProposal(db, trade.id, seller, false)).rejects.toThrow("dispute_closed");
+  });
+
+  it("writes the summary in English and the languages of the two people", async () => {
+    await db.update(schema.users).set({ locale: "ko" }).where(eq(schema.users.id, seller.id));
+    await db.update(schema.users).set({ locale: "hi" }).where(eq(schema.users.id, buyer.id));
+    const trade = await disputed();
+    await mediate(db, trade.id, mediatorClient("mutual"));
+    expect(sentToAi).toContain("Korean");
+    expect(sentToAi).toContain("Hindi");
+    expect(sentToAi).not.toContain("Vietnamese");
+    const { dispute } = await tradeDetail(db, trade.id, buyer, NOW);
+    expect(dispute?.proposal?.summary).toEqual({ en: "Summary", ko: "요약", hi: "सारांश" });
   });
 
   it("stays open for a person when someone refuses", async () => {

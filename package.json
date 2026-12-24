@@ -16,6 +16,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/migrate.ts",
     "check:flow": "tsx scripts/check-flow.ts",
     "check:ai": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/check-ai.ts",
+    "translate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/translate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-demo.ts",
     "apikey:create": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/create-api-key.ts",
     "watch:chain": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/watch-chain.ts",

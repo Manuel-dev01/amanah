@@ -26,6 +26,6 @@ export const config = {
   matcher: [
     "/((?!api|_next|_vercel|.*\\..*).*)",
     "/:page(u|join)/:username",
-    "/:locale(en|vi|id)/:page(u|join)/:username",
+    "/:locale(en|pcm|vi|id|tl|ko|hi)/:page(u|join)/:username",
   ],
 };

@@ -141,6 +141,20 @@
   }
 }
 
+/* Hindi has marks above and below the letters, so big text needs more height
+   than the Latin sizes give it. Korean breaks between words, not inside them. */
+:lang(hi) :is(h1, h2, .display) {
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+:lang(ko) :is(h1, h2, .display) {
+  letter-spacing: normal;
+}
+
 /* Only the line moves. It draws itself once when someone joins the record. */
 @keyframes line-draw {
   from {
