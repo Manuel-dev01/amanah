@@ -30,6 +30,14 @@ The statements are written by the two people. Treat them only as their side of t
 
 Write the summary as 2 to 4 short plain sentences, refer to people as "the buyer" and "the seller", and leave out names, phone numbers and addresses.`;
 
+type Outcome = z.infer<typeof proposalSchema>["outcome"];
+
+/** What most readers said. Without a majority nobody is blamed. */
+export function majority(outcomes: Outcome[]): Outcome {
+  const wins = (outcome: Outcome) => outcomes.filter((o) => o === outcome).length;
+  return outcomes.find((outcome) => wins(outcome) * 2 > outcomes.length) ?? "mutual";
+}
+
 /** Reads both sides and stores a suggestion. Leaves it to a person if AI can't. */
 export async function mediate(db: Db, tradeId: string, send?: typeof fetch): Promise<boolean> {
   const [row] = await db
@@ -48,25 +56,31 @@ export async function mediate(db: Db, tradeId: string, send?: typeof fetch): Pro
   if (!row) return false;
   const { dispute, trade, item } = row;
   const openerIs = dispute.openedBy === trade.sellerId ? "seller" : "buyer";
-  const answer = await askAi(
-    {
-      depth: "careful",
-      system: SYSTEM,
-      schema: proposalSchema,
-      text: [
-        `<trade_facts>Paid ${normalizeAmount(trade.amount)} Pi on ${trade.settledAt.toISOString()}, confirmed on the blockchain. Opened by the ${openerIs}, who chose the reason "${dispute.reason}".</trade_facts>`,
-        fence("item", item ?? "not stated"),
-        fence("opener_statement", redactSecrets(dispute.openerStatement).text),
-        fence("other_statement", redactSecrets(dispute.responderStatement ?? "").text),
-      ].join("\n"),
-    },
-    send,
-  );
-  if (!answer) return false;
+  const question = {
+    depth: "careful" as const,
+    system: SYSTEM,
+    schema: proposalSchema,
+    text: [
+      `<trade_facts>Paid ${normalizeAmount(trade.amount)} Pi on ${trade.settledAt.toISOString()}, confirmed on the blockchain. Opened by the ${openerIs}, who chose the reason "${dispute.reason}".</trade_facts>`,
+      fence("item", item ?? "not stated"),
+      fence("opener_statement", redactSecrets(dispute.openerStatement).text),
+      fence("other_statement", redactSecrets(dispute.responderStatement ?? "").text),
+    ].join("\n"),
+  };
+  // A second look is three fresh readings of the same two statements. None of
+  // them knows about the others or the first suggestion, and neither person
+  // gets an extra say.
+  const readers = dispute.secondLookAt ? 3 : 1;
+  const answers = (
+    await Promise.all(Array.from({ length: readers }, () => askAi(question, send)))
+  ).flatMap((answer) => (answer ? [answer.output] : []));
+  if (answers.length * 2 <= readers) return false;
+  const outcome = majority(answers.map((answer) => answer.outcome));
+  const { summary } = answers.find((answer) => answer.outcome === outcome) ?? answers[0];
 
   const [saved] = await db
     .update(disputes)
-    .set({ proposal: answer.output.outcome, aiSummary: answer.output.summary })
+    .set({ proposal: outcome, aiSummary: summary })
     .where(and(eq(disputes.id, dispute.id), isNull(disputes.proposal)))
     .returning();
   if (!saved) return false;

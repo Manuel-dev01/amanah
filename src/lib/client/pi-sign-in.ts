@@ -3,6 +3,7 @@
 import type { Locale } from "@/i18n/routing";
 import { insidePiHost, piReady, withTimeout, type PiAuthResult, type PiScope } from "@/lib/pi/sdk";
 import { api, ApiFailure } from "./api";
+import { forgetInvite, pendingInvite } from "./invite";
 import { getSession, setSession } from "./session";
 import { finishPaymentQuietly, noteUnfinished } from "./unfinished-payment";
 
@@ -56,8 +57,9 @@ export async function signIn(locale: Locale): Promise<void> {
   const { accessToken } = await authenticateWithPi();
   const { token, username } = await api<{ token: string; username: string }>("/api/auth", {
     method: "POST",
-    json: { accessToken, locale },
+    json: { accessToken, locale, invitedBy: pendingInvite() },
   });
+  forgetInvite();
   setSession({ token, username, confirmedAt: Date.now() });
   finishPaymentQuietly();
 }

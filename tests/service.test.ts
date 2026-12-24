@@ -22,9 +22,10 @@ import { checkForScam } from "@/lib/shield/service";
 import { createListing, deleteListing, FREE_LISTINGS, listingsOf } from "@/lib/listings/service";
 import { deliverNotifications } from "@/lib/notifications";
 import type { PiNotification } from "@/lib/pi/platform";
-import { mediate } from "@/lib/trades/mediator";
+import { majority, mediate } from "@/lib/trades/mediator";
 import {
   answerProposal,
+  askSecondLook,
   openDispute,
   rateTrade,
   resolveDispute,
@@ -428,6 +429,45 @@ describe("dispute mediation", () => {
     expect((await tradeDetail(db, trade.id, seller, NOW)).dispute?.status).toBe("reviewing");
     await resolveDispute(db, trade.id, "against_opener", NOW);
     expect((await publicTrust(db, seller)).problems).toBe(0);
+  });
+
+  it("gives a refused suggestion one second look, for both sides, if either has Pro", async () => {
+    const trade = await disputed();
+    const look = async (who: User) =>
+      (await tradeDetail(db, trade.id, who, NOW)).dispute?.secondLook;
+    await mediate(db, trade.id, mediatorClient("for_opener"));
+    const proUntil = new Date(NOW.getTime() + 1000);
+    await db.update(schema.users).set({ proUntil }).where(eq(schema.users.id, seller.id));
+    seller = { ...seller, proUntil };
+    await expect(askSecondLook(db, trade.id, seller, NOW)).rejects.toThrow("second_look_closed");
+
+    await answerProposal(db, trade.id, seller, false, NOW);
+    expect([await look(seller), await look(buyer)]).toEqual(["open", "open"]);
+    // The buyer has no Pro and can still ask.
+    await askSecondLook(db, trade.id, buyer, NOW);
+    const fresh = (await tradeDetail(db, trade.id, seller, NOW)).dispute;
+    expect(fresh).toMatchObject({ proposal: null, myAnswer: null, secondLook: "asked" });
+
+    const send = vi.fn(mediatorClient("against_opener"));
+    expect(await mediate(db, trade.id, send)).toBe(true);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(sentToAi).not.toMatch(/pro\b|second look|for_opener"/i);
+    await answerProposal(db, trade.id, buyer, false, NOW);
+    await expect(askSecondLook(db, trade.id, seller, NOW)).rejects.toThrow("second_look_closed");
+  });
+
+  it("offers no second look when neither person has Pro", async () => {
+    const trade = await disputed();
+    await mediate(db, trade.id, mediatorClient("for_opener"));
+    await answerProposal(db, trade.id, seller, false, NOW);
+    expect((await tradeDetail(db, trade.id, seller, NOW)).dispute?.secondLook).toBe("closed");
+    await expect(askSecondLook(db, trade.id, seller, NOW)).rejects.toThrow("pro_required");
+  });
+
+  it("blames nobody without a majority", () => {
+    expect(majority(["for_opener", "against_opener", "for_opener"])).toBe("for_opener");
+    expect(majority(["for_opener", "against_opener", "mutual"])).toBe("mutual");
+    expect(majority(["for_opener", "against_opener"])).toBe("mutual");
   });
 
   it("lets only the opener withdraw, and mediates once", async () => {

@@ -86,9 +86,26 @@ export function Record({
   );
 }
 
-export function ProblemLine({ problems, onOpen }: { problems: number; onOpen?: () => void }) {
+export function ProblemLine({
+  problems,
+  onOpen,
+  plain = false,
+}: {
+  problems: number;
+  onOpen?: () => void;
+  /** Just the words, where there is nothing to open. */
+  plain?: boolean;
+}) {
   const t = useTranslations("Trust");
   const text = t("problems", { count: problems });
+  if (problems > 0 && plain) {
+    return (
+      <p className="text-problem flex items-center gap-2.5 font-bold">
+        <ProblemSign />
+        {text}
+      </p>
+    );
+  }
   if (problems === 0) {
     return (
       <p className="flex min-h-8 items-center gap-2.5 text-sm font-semibold">

@@ -1,10 +1,11 @@
 import "server-only";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { DisputeReason, User } from "@/lib/db/schema";
 import { feedbackOpen } from "@/lib/intents/service";
 import { normalizeAmount } from "@/lib/money";
+import { isPro } from "@/lib/payments/pro";
 import { problemState } from "@/lib/trust/problem";
 import { recomputeTrust } from "@/lib/trust/service";
 import { GONE } from "@/lib/users/service";
@@ -44,6 +45,8 @@ export interface TradeDetail {
     proposal: { outcome: "mine" | "theirs" | "shared"; summary: Record<string, string> } | null;
     myAnswer: boolean | null;
     theirAnswer: boolean | null;
+    /** A fresh reading after a refusal. Either person can ask, once, if one of them has Pro. */
+    secondLook: "closed" | "open" | "asked";
   } | null;
 }
 
@@ -69,6 +72,11 @@ async function loadForParty(db: Db, tradeId: string, viewer: User) {
   }
   return row;
 }
+
+const refused = (dispute: typeof disputes.$inferSelect) =>
+  dispute.status === "reviewing" &&
+  dispute.proposal !== null &&
+  (dispute.openerAccepts === false || dispute.responderAccepts === false);
 
 const statement = (text: string | null, at: Date | null): Statement | null =>
   text && text !== GONE && at ? { text, at: at.toISOString() } : null;
@@ -127,6 +135,11 @@ export async function tradeDetail(
             : null,
           myAnswer: openedByMe ? dispute.openerAccepts : dispute.responderAccepts,
           theirAnswer: openedByMe ? dispute.responderAccepts : dispute.openerAccepts,
+          secondLook: dispute.secondLookAt
+            ? "asked"
+            : refused(dispute) && (isPro(viewer, now) || Boolean(other && isPro(other, now)))
+              ? "open"
+              : "closed",
         }
       : null,
   };
@@ -188,6 +201,7 @@ export async function openDispute(
         proposal: null,
         openerAccepts: null,
         responderAccepts: null,
+        secondLookAt: null,
         resolution: null,
         resolvedAt: null,
       },
@@ -270,6 +284,38 @@ export async function answerProposal(
   if (updated.openerAccepts && updated.responderAccepts) {
     await resolveDispute(db, tradeId, dispute.proposal, now);
   }
+}
+
+/**
+ * Clears the refused suggestion so the mediator reads everything afresh. It
+ * comes with Pro but serves both sides alike, and it can't favour whoever pays:
+ * the readers never learn who has Pro or who asked.
+ */
+export async function askSecondLook(db: Db, tradeId: string, viewer: User, now = new Date()) {
+  const { trade } = await loadForParty(db, tradeId, viewer);
+  const parties = [trade.sellerId, trade.buyerId].filter((id): id is string => id !== null);
+  const people = await db.select().from(users).where(inArray(users.id, parties));
+  if (!people.some((person) => isPro(person, now))) throw new ApiError("forbidden", "pro_required");
+  const [asked] = await db
+    .update(disputes)
+    .set({
+      secondLookAt: now,
+      proposal: null,
+      aiSummary: null,
+      openerAccepts: null,
+      responderAccepts: null,
+    })
+    .where(
+      and(
+        eq(disputes.tradeId, tradeId),
+        eq(disputes.status, "reviewing"),
+        isNull(disputes.secondLookAt),
+        isNotNull(disputes.proposal),
+        or(eq(disputes.openerAccepts, false), eq(disputes.responderAccepts, false)),
+      ),
+    )
+    .returning();
+  if (!asked) throw new ApiError("conflict", "second_look_closed");
 }
 
 export async function withdrawDispute(db: Db, tradeId: string, viewer: User, now = new Date()) {

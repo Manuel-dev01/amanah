@@ -1,8 +1,11 @@
-import { handle } from "@/lib/api/errors";
+import { z } from "zod";
+import { handle, readJson } from "@/lib/api/errors";
+import { enforceLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
 import { isPro } from "@/lib/payments/pro";
 import { paymentsOpen } from "@/lib/payments/service";
+import { chooseAddress, shopAddress, type ShopAddress } from "@/lib/shops/service";
 import { salesNumbers, type SalesNumbers } from "@/lib/sales/service";
 
 export interface ProStatus {
@@ -11,14 +14,28 @@ export interface ProStatus {
   open: boolean;
   /** Only for Pro. */
   sales: SalesNumbers | null;
+  /** Stays with its owner after Pro ends. */
+  shop: ShopAddress | null;
 }
 
 export const GET = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
+  const db = await getDb();
   const pro = isPro(viewer);
   return Response.json({
     until: pro ? viewer.proUntil!.toISOString() : null,
     open: paymentsOpen(),
-    sales: pro ? await salesNumbers(await getDb(), viewer) : null,
+    sales: pro ? await salesNumbers(db, viewer) : null,
+    shop: await shopAddress(db, viewer),
   } satisfies ProStatus);
+});
+
+/** Chooses the shop's address. */
+export const PATCH = handle(async (request: Request) => {
+  const viewer = await requireViewer(request);
+  await enforceLimit(`address:${viewer.id}`, 30, 3600);
+  const { address } = await readJson(request, z.object({ address: z.string().max(100) }));
+  const db = await getDb();
+  await chooseAddress(db, viewer, address);
+  return Response.json(await shopAddress(db, viewer));
 });

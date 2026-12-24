@@ -36,6 +36,7 @@ export function ReportedProblem(props: Props) {
   const dispute = trade.dispute!;
   const { proposal, myAnswer, theirAnswer } = dispute;
   const name = trade.counterparty ?? common("someone");
+  const second = dispute.secondLook === "asked";
   const reading = dispute.status === "reviewing" && proposal === null;
 
   useEffect(() => {
@@ -124,8 +125,8 @@ export function ReportedProblem(props: Props) {
       takeBack,
       <>
         <BusyLine />
-        <h1 className="text-3xl">{t("bothIn")}</h1>
-        <p role="status">{t("bothInBody")}</p>
+        <h1 className="text-3xl">{t(second ? "secondReading" : "bothIn")}</h1>
+        <p role="status">{t(second ? "secondReadingBody" : "bothInBody")}</p>
         {statements}
         {onRecord}
       </>,
@@ -134,6 +135,11 @@ export function ReportedProblem(props: Props) {
   if (myAnswer === false || theirAnswer === false) {
     return frame(
       <>
+        {dispute.secondLook === "open" && (
+          <Button disabled={busy} onClick={() => send("/dispute/second", { method: "POST" })}>
+            {t("secondAsk")}
+          </Button>
+        )}
         {myAnswer === false && theirAnswer !== false && (
           <Button variant="outline" disabled={busy} onClick={() => answer(true)}>
             {t("agreeAfterAll")}
@@ -145,6 +151,7 @@ export function ReportedProblem(props: Props) {
         <People count={1} perRow={2} width={170} className="max-w-43" />
         <h1 className="text-3xl">{t("person")}</h1>
         <p className="text-lg">{t("personBody")}</p>
+        {dispute.secondLook === "open" && <Notice>{t("secondBody")}</Notice>}
         {onRecord}
       </>,
     );
@@ -174,7 +181,7 @@ export function ReportedProblem(props: Props) {
     <>
       {statements}
       <section className="border-line flex flex-col gap-1.5 rounded-2xl border-3 p-3.5">
-        <p className="text-soft text-sm font-bold">{t("byAi")}</p>
+        <p className="text-soft text-sm font-bold">{t(second ? "bySecond" : "byAi")}</p>
         <h1 className="text-2xl">{t(`outcome.${favour}`)}</h1>
         <p className="text-sm break-words">{proposal.summary[locale] ?? proposal.summary.en}</p>
       </section>

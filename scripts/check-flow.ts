@@ -53,6 +53,22 @@ async function trade(item: string): Promise<string> {
   return mine.id;
 }
 
+/** Waits for the mediator to suggest something. */
+async function suggestion(id: string): Promise<{ outcome: string; seconds: number }> {
+  const start = Date.now();
+  let view: Json;
+  do {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    view = await ok(BUYER, "GET", `/api/trades/${id}`);
+  } while (!view.dispute.proposal && Date.now() - start < 65_000);
+  assert.ok(view.dispute.proposal, "the AI mediator never answered");
+  console.log("    ", JSON.stringify(view.dispute.proposal));
+  return {
+    outcome: view.dispute.proposal.outcome,
+    seconds: Math.round((Date.now() - start) / 1000),
+  };
+}
+
 async function main() {
   const run = Date.now().toString(36);
   const record = () => ok(null, "GET", `/api/v1/trust/${SELLER}`);
@@ -78,16 +94,16 @@ async function main() {
   await ok(SELLER, "PUT", `/api/trades/${bad}/dispute`, {
     statement: "I am sorry. My stock finished and I have not sent the shoes. The buyer is right.",
   });
-  const start = Date.now();
-  let view: Json;
-  do {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    view = await ok(BUYER, "GET", `/api/trades/${bad}`);
-  } while (!view.dispute.proposal && Date.now() - start < 65_000);
-  assert.ok(view.dispute.proposal, "the AI mediator never answered");
-  console.log("    ", JSON.stringify(view.dispute.proposal));
-  assert.equal(view.dispute.proposal.outcome, "mine");
-  step(`AI mediator sided with the buyer after ${Math.round((Date.now() - start) / 1000)} s`);
+  const first = await suggestion(bad);
+  assert.equal(first.outcome, "mine");
+  step(`AI mediator sided with the buyer after ${first.seconds} s`);
+
+  await ok(SELLER, "PUT", `/api/trades/${bad}/dispute/answer`, { accept: false });
+  await ok(SELLER, "POST", "/api/dev/payment", { kind: "pro_month" });
+  await ok(BUYER, "POST", `/api/trades/${bad}/dispute/second`);
+  const second = await suggestion(bad);
+  assert.equal(second.outcome, "mine");
+  step(`the seller refused, and three fresh readers agreed after ${second.seconds} s`);
 
   await ok(BUYER, "PUT", `/api/trades/${bad}/dispute/answer`, { accept: true });
   await ok(SELLER, "PUT", `/api/trades/${bad}/dispute/answer`, { accept: true });

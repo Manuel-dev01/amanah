@@ -4,6 +4,7 @@ import { and, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
+import { noteInvite } from "@/lib/invites/service";
 import { PI_NETWORK, type PiNetwork } from "@/lib/pi/network";
 import type { PiIdentity } from "@/lib/pi/identity";
 import { locales, type Locale } from "@/i18n/routing";
@@ -51,6 +52,8 @@ export async function startSession(
   identity: PiIdentity,
   appLocale: Locale,
   now = new Date(),
+  /** Pi name of whoever brought them. Only counts for a new person. */
+  invitedBy?: string,
 ): Promise<{ token: string; user: User }> {
   return db.transaction(async (tx) => {
     // Pi's uid is the identity. The same username under another uid can be a
@@ -100,6 +103,8 @@ export async function startSession(
       .values({ piUid: identity.uid, ...values })
       .onConflictDoUpdate({ target: users.piUid, set: values })
       .returning();
+
+    if (!existing && invitedBy) await noteInvite(tx, user, invitedBy);
 
     await tx.delete(sessions).where(lt(sessions.expiresAt, now));
     const token = `ams_${randomBytes(32).toString("base64url")}`;

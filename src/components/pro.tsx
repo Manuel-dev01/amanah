@@ -1,23 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { getPathname, useRouter } from "@/i18n/navigation";
 import type { ProStatus } from "@/app/api/pro/route";
 import { api } from "@/lib/client/api";
 import { payAmanah } from "@/lib/client/pay-amanah";
 import { usePersona } from "@/lib/client/persona";
+import { publicOrigin } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { PRICES, PRO_DAYS } from "@/lib/payments/terms";
 import { insidePiApp } from "@/lib/pi/sdk";
 import type { SalesNumbers } from "@/lib/sales/service";
+import type { ShopAddress } from "@/lib/shops/service";
+import { CopyButton } from "./copy-button";
 import { Screen } from "./frame";
 import { Icon } from "./icons";
 import { ErrorLine, Notice } from "./notice";
 import { Failed, Loading } from "./states";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
-const GAINS = ["gainThings", "gainNumbers"] as const;
+const GAINS = ["gainThings", "gainNumbers", "gainAddress", "gainSecond"] as const;
 
 /** What Pro adds and costs, and for people who have it, how the shop is doing. */
 export function ProView() {
@@ -54,7 +59,7 @@ export function ProView() {
   }
 
   if (!status) return failed ? <Failed error={failed} retry={load} /> : <Loading />;
-  const { until, sales, open } = status;
+  const { until, sales, open, shop } = status;
   const values = { amount: String(PRICES.pro_month), days: PRO_DAYS };
   const possible = Boolean(persona) || insidePiApp();
   return (
@@ -78,6 +83,14 @@ export function ProView() {
           : t("heading")}
       </h1>
       {sales && <Numbers sales={sales} />}
+      {(until || shop) && (
+        <Address
+          key={shop?.address}
+          shop={shop}
+          canChoose={until !== null}
+          onSaved={(next) => setStatus({ ...status, shop: next })}
+        />
+      )}
       {!until && (
         <>
           <ul className="border-b">
@@ -97,6 +110,84 @@ export function ProView() {
       {!open && <Notice className="font-semibold">{t("closed")}</Notice>}
       {open && !possible && <Notice className="font-semibold">{t("openInPi")}</Notice>}
     </Screen>
+  );
+}
+
+function Address({
+  shop,
+  canChoose,
+  onSaved,
+}: {
+  shop: ShopAddress | null;
+  canChoose: boolean;
+  onSaved: (shop: ShopAddress) => void;
+}) {
+  const t = useTranslations("Pro");
+  const format = useFormatter();
+  const errorText = useErrorText();
+  const locale = useLocale();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const base = `${publicOrigin()}/s/`;
+  const url = shop && publicOrigin() + getPathname({ locale, href: `/s/${shop.address}` });
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onSaved(await api<ShopAddress>("/api/pro", { method: "PATCH", json: { address: value } }));
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl">{t("address")}</h2>
+      {url ? (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <b className="min-w-0 flex-1 basis-48 break-all">{url}</b>
+          <CopyButton text={url} label={t("address")} />
+        </div>
+      ) : (
+        <p>{t("addressBody")}</p>
+      )}
+      {shop?.changeAt && (
+        <p className="text-soft text-sm">
+          {t("addressWait", {
+            date: format.dateTime(new Date(shop.changeAt), { dateStyle: "long" }),
+          })}
+        </p>
+      )}
+      {canChoose && !shop?.changeAt && (
+        <form onSubmit={save} className="flex flex-col gap-2">
+          <Label htmlFor="address">{t(shop ? "addressNew" : "addressPick")}</Label>
+          <Input
+            id="address"
+            value={value}
+            maxLength={30}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={error !== null}
+            aria-describedby={error ? "address-hint address-error" : "address-hint"}
+            onChange={(event) => setValue(event.target.value.toLowerCase().replace(/\s+/g, "-"))}
+          />
+          <p id="address-hint" className="text-soft text-sm break-words">
+            {base}
+            <b>{value || t("addressExample")}</b>
+          </p>
+          <p className="text-sm">{t("addressRule")}</p>
+          {error && <ErrorLine id="address-error">{error}</ErrorLine>}
+          <Button type="submit" variant="outline" disabled={busy || value === ""}>
+            {t("addressSave")}
+          </Button>
+        </form>
+      )}
+    </section>
   );
 }
 

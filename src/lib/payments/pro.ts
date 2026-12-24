@@ -1,7 +1,7 @@
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
-import { schema } from "@/lib/db";
+import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { PI_NETWORK } from "@/lib/pi/network";
 import type { Handler } from "./service";
@@ -15,6 +15,15 @@ const { users, proPayments } = schema;
 
 export const isPro = (user: Pick<User, "proUntil">, now = new Date()) =>
   user.proUntil !== null && user.proUntil > now;
+
+/** Free days, added to the end of what someone already has. */
+export async function addProDays(tx: Pick<Db, "update">, userId: string, days: number, now: Date) {
+  const start = sql`greatest(${users.proUntil}, ${now.toISOString()}::timestamptz)`;
+  await tx
+    .update(users)
+    .set({ proUntil: sql`${start} + make_interval(days => ${days}::int)` })
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+}
 
 export const proPayment: Handler = {
   async remember(db, user, payment) {

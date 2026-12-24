@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { walletFirstSeen } from "@/lib/chain/horizon";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
+import { rewardInvite } from "@/lib/invites/service";
 import { PI_NETWORK } from "@/lib/pi/network";
 import type { PiPayment } from "@/lib/pi/payments";
 import type { Handler } from "./service";
@@ -65,6 +66,7 @@ async function settle(
         .update(walletLinks)
         .set({ txid, linkedAt: now })
         .where(eq(walletLinks.piPaymentId, id));
+      await rewardInvite(tx, user.id, now);
       return wallet;
     });
     return { kind: "connect_wallet" as const, address };

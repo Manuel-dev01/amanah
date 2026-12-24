@@ -47,6 +47,7 @@ function Account({
   const common = useTranslations("Common");
   const walletText = useTranslations("Wallet");
   const pro = useTranslations("Pro");
+  const invite = useTranslations("Invite");
   const errorText = useErrorText();
   const locale = useLocale();
   const [settings, setSettings] = useState<MySettings | null>(null);
@@ -123,7 +124,8 @@ function Account({
             href="/wallet"
           />
         )}
-        {viewer && <RowLink icon="things" label={pro("title")} href="/pro" />}
+        {viewer && <RowLink icon="star" label={pro("title")} href="/pro" />}
+        {viewer && <RowLink icon="invite" label={invite("title")} href="/invite" />}
       </div>
       {error && <ErrorLine>{error}</ErrorLine>}
       {settings?.notify && (

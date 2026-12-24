@@ -11,16 +11,17 @@ import { rememberWalletAge } from "@/lib/payments/wallet";
 const Body = z.object({
   accessToken: z.string().min(1).max(4000),
   locale: z.enum(locales),
+  invitedBy: z.string().min(1).max(100).optional().catch(undefined),
 });
 
 /** Swaps a Pi access token for an Amanah session. */
 export const POST = handle(async (request: Request) => {
   // High on purpose: mobile networks put many people behind one address.
   await enforceLimit(`auth-ip:${clientIp(request)}`, 120, 60);
-  const { accessToken, locale } = await readJson(request, Body);
+  const { accessToken, locale, invitedBy } = await readJson(request, Body);
   const identity = await identifyPioneer(accessToken);
   const db = await getDb();
-  const { token, user } = await startSession(db, identity, locale);
+  const { token, user } = await startSession(db, identity, locale, new Date(), invitedBy);
 
   const wallet = user.walletAddress;
   if (wallet && !user.walletFirstSeenAt) {

@@ -34,6 +34,7 @@ export function ScanFlow() {
     const result = parseScan(raw, origins);
     if (result.kind === "unknown") return setProblem(typing ? t("notFound") : t("notAmanah"));
     if (result.kind === "intent") return router.push(`/i/${result.id}`);
+    if (result.kind === "page") return router.push(result.path);
     setBusy(true);
     try {
       const { id } = await api<{ id: string }>(`/api/intents?code=AMN-${result.code}`);

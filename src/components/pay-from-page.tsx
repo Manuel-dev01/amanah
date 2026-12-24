@@ -4,12 +4,12 @@ import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { flushSync } from "react-dom";
 import { useRouter } from "@/i18n/navigation";
-import { devPersonasEnabled } from "@/lib/auth/dev-persona";
+import { reachPiBrowser } from "@/lib/client/pi-net";
 import { shareText } from "@/lib/client/share";
 import type { ListingView } from "@/lib/listings/service";
-import { insidePiHost, piReady, withTimeout } from "@/lib/pi/sdk";
-import { CopyButton, useToast } from "./copy-button";
+import { useToast } from "./copy-button";
 import { ListingPhoto } from "./listing-photo";
+import { PiBrowserSteps } from "./pi-browser-steps";
 import { Button } from "./ui/button";
 
 /**
@@ -35,19 +35,11 @@ export function PayFromPage({
   const [toast, say] = useToast();
 
   async function pay(listing?: string) {
-    const target = `/u/${username}/pay${listing ? `?listing=${listing}` : ""}`;
-    if (insidePiHost()) {
-      try {
-        const pi = await piReady(5000);
-        const { hostApp } = await withTimeout("Host info", pi.getPiHostAppInfo(), 5000);
-        if (hostApp === "pi-net") return await pi.showDownloadPiBrowserModal();
-        return router.push(target);
-      } catch (error) {
-        console.warn("[pay]", error);
-      }
-    } else if (devPersonasEnabled()) {
-      return router.push(target);
+    const where = await reachPiBrowser();
+    if (where === "inside") {
+      return router.push(`/u/${username}/pay${listing ? `?listing=${listing}` : ""}`);
     }
+    if (where === "offered") return;
     flushSync(() => setOutside(true));
     steps.current?.focus();
   }
@@ -70,27 +62,12 @@ export function PayFromPage({
         </div>
       </div>
       {outside && (
-        <section
+        <PiBrowserSteps
           ref={steps}
-          tabIndex={-1}
-          aria-labelledby="how-to-pay"
-          className="bg-wash py-5.5 outline-none"
-        >
-          <div className="page flex flex-col gap-3">
-            <h2 id="how-to-pay" className="text-2xl">
-              {t("onlyPi")}
-            </h2>
-            <ol className="list-decimal pl-5.5 text-lg">
-              <li>{t("onlyPi1")}</li>
-              <li>{t("onlyPi2")}</li>
-              <li>{t("onlyPi3", { name: username })}</li>
-            </ol>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="min-w-0 text-lg font-bold break-all">{url}</span>
-              <CopyButton text={url} label={t("copyLink")} />
-            </div>
-          </div>
-        </section>
+          title={t("onlyPi")}
+          last={t("onlyPi3", { name: username })}
+          url={url}
+        />
       )}
       {children}
       {listings.length > 0 && (

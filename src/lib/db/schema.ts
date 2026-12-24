@@ -65,6 +65,37 @@ export const users = pgTable(
   (t) => [uniqueIndex("users_username_lower").on(sql`lower(${t.username})`)],
 );
 
+/** Who brought whom. One inviter per person, set at their first sign-in. */
+export const invites = pgTable(
+  "invites",
+  {
+    inviteeId: uuid("invitee_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    inviterId: uuid("inviter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    /** When the invited person connected their first wallet. */
+    connectedAt: ts("connected_at"),
+    /** Whether the inviter got days of Pro for it. */
+    rewarded: boolean("rewarded").notNull().default(false),
+  },
+  (t) => [index("invites_inviter").on(t.inviterId)],
+);
+
+/** Addresses under /s/. The newest is the current one, older ones keep working. */
+export const shopAddresses = pgTable(
+  "shop_addresses",
+  {
+    address: text("address").primaryKey(),
+    /** Null once the owner has left. The address stays taken. */
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    chosenAt: ts("chosen_at").notNull(),
+  },
+  (t) => [index("shop_addresses_user").on(t.userId, t.chosenAt)],
+);
+
 /** Signed-in devices. Bearer tokens, since iOS drops cookies in Pi Browser's frame. */
 export const sessions = pgTable(
   "sessions",
@@ -179,6 +210,8 @@ export const disputes = pgTable("disputes", {
   proposal: disputeResolution("proposal"),
   openerAccepts: boolean("opener_accepts"),
   responderAccepts: boolean("responder_accepts"),
+  /** When someone asked for a fresh reading. Once per report. */
+  secondLookAt: ts("second_look_at"),
   resolution: disputeResolution("resolution"),
   createdAt: createdAt(),
   resolvedAt: ts("resolved_at"),

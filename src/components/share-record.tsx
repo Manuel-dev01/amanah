@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getPathname } from "@/i18n/navigation";
 import { useViewer } from "@/lib/client/session";
-import { copyText, wasDismissed } from "@/lib/client/share";
+import { copyText, publicOrigin, wasDismissed } from "@/lib/client/share";
 import { insidePiHost, piReady } from "@/lib/pi/sdk";
 import { Screen } from "./frame";
 import { Icon } from "./icons";
@@ -25,8 +25,7 @@ function ShareCard({ username }: { username: string }) {
   const [card, setCard] = useState<{ file: File; preview: string } | null>(null);
   const [note, setNote] = useState<"copied" | "failed" | "noImage" | null>(null);
   const [busy, setBusy] = useState(false);
-  const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || window.location.origin;
-  const url = origin + getPathname({ locale, href: `/u/${username}` });
+  const url = publicOrigin() + getPathname({ locale, href: `/u/${username}` });
 
   useEffect(() => {
     const controller = new AbortController();

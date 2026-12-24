@@ -29,7 +29,13 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
         Pro is optional. You pay for 30 days at a time, and the price is shown before you pay. It
         doesn&apos;t renew by itself, and we don&apos;t refund days you don&apos;t use. When it
         ends, the things you already listed stay up, but you can&apos;t add more than the free
-        number. Pro never changes your trust record or how a reported problem is settled.
+        number. Pro never changes your trust record. When one of two people has it, either of them
+        can ask once for a second reading of a reported problem. The readers don&apos;t know who
+        asked or who has Pro.
+      </p>
+      <p>
+        A shop address can&apos;t suggest that you are Pi Network, Amanah or anyone else. We can
+        take back one that does. Days of Pro that you get for inviting people have no cash value.
       </p>
 
       <h2>What Amanah doesn&apos;t do</h2>

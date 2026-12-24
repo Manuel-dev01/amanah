@@ -2,6 +2,10 @@
 
 import { insidePiHost, piReady, withTimeout } from "@/lib/pi/sdk";
 
+/** Where links people share should point. */
+export const publicOrigin = () =>
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || window.location.origin;
+
 export async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);

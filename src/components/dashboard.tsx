@@ -27,6 +27,7 @@ export function Dashboard({ username }: { username: string }) {
   const t = useTranslations("Home");
   const trust = useTranslations("Trust");
   const common = useTranslations("Common");
+  const invite = useTranslations("Invite");
   const who = useWho();
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -107,6 +108,11 @@ export function Dashboard({ username }: { username: string }) {
         </Link>
       </div>
       {me.trades.length > 0 && <Trades trades={me.trades} />}
+      <Link href="/invite" className={rowClass("border-b font-semibold")}>
+        <Icon name="invite" />
+        <span className="flex-1">{invite("row")}</span>
+        <Icon name="next" className="size-5" />
+      </Link>
     </TabScreen>
   );
 }

@@ -27,7 +27,11 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
           Your trades made through Amanah: the amount, the item text, the time and the other person.
         </li>
         <li>Listings you publish, and ratings and problem reports you write.</li>
-        <li>Which notifications you want.</li>
+        <li>
+          Who brought you to Amanah, if you joined through someone&apos;s invite, shop page or
+          payment request. They see how many people joined, not who.
+        </li>
+        <li>Which notifications you want, and the shop address you choose with Pro.</li>
       </ul>
       <p>
         We don&apos;t ask for your real name, phone number, email or identity documents. We never

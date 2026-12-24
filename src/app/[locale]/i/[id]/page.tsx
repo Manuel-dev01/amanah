@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { PayFlow } from "@/components/pay-flow";
+import { RememberInvite } from "@/components/remember-invite";
 import { pageLocale } from "@/i18n/page";
 import { getDb } from "@/lib/db";
 import { isIntentId } from "@/lib/intents/codes";
@@ -24,5 +25,11 @@ export default async function IntentPage({ params }: PageProps<"/[locale]/i/[id]
   const db = await getDb();
   const intent = isIntentId(id) ? await getIntent(db, id) : null;
   if (!intent) notFound();
-  return <PayFlow initial={await viewIntent(db, intent)} />;
+  const view = await viewIntent(db, intent);
+  return (
+    <>
+      <RememberInvite username={view.seller.username} />
+      <PayFlow initial={view} />
+    </>
+  );
 }
