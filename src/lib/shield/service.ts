@@ -57,8 +57,25 @@ export async function checkForScam(
     aiSkipped,
   });
 
+  const hash = (...parts: unknown[]) =>
+    createHash("sha256").update(JSON.stringify(parts)).digest("hex");
   // A known scam pattern needs no second opinion, and the answer is instant.
-  if (rulesVerdict === "likely_scam") return rulesOnly("clear_pattern");
+  if (rulesVerdict === "likely_scam") {
+    // Kept for the public weekly totals. Signed-in people only, so that nobody
+    // can invent a wave of scams from a script.
+    if (viewer) {
+      await db.insert(scamChecks).values({
+        userId: viewer.id,
+        contentHash: hash(text),
+        verdict: rulesVerdict,
+        reasons: [],
+        tricks: base.ruleCodes,
+        nextStep: "",
+        model: "rules",
+      });
+    }
+    return rulesOnly("clear_pattern");
+  }
   if (!viewer) return rulesOnly("signed_out");
   if (!aiConfigured()) return rulesOnly("unavailable");
 
@@ -68,9 +85,12 @@ export async function checkForScam(
     ? `${trust.verified ? "Verified" : "Not verified"} Pioneer. ${trust.explanation}`
     : null;
 
-  const contentHash = createHash("sha256")
-    .update(JSON.stringify([text, request.images.map((i) => i.data), request.locale, record]))
-    .digest("hex");
+  const contentHash = hash(
+    text,
+    request.images.map((i) => i.data),
+    request.locale,
+    record,
+  );
 
   const [cached] = await db
     .select()
@@ -118,6 +138,7 @@ export async function checkForScam(
     contentHash,
     verdict,
     reasons: opinion.reasons,
+    tricks: [...new Set([...base.ruleCodes, ...opinion.tricks])],
     nextStep: opinion.nextStep,
     model: opinion.model,
     inputTokens: opinion.inputTokens,

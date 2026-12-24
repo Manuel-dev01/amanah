@@ -294,6 +294,7 @@ function Shield() {
 function Footer() {
   const t = useTranslations("Landing");
   const common = useTranslations("Common");
+  const safety = useTranslations("Safety");
   const current = useLocale();
   const link = "flex min-h-12 items-center underline underline-offset-4";
   return (
@@ -315,6 +316,9 @@ function Footer() {
           ))}
         </nav>
         <div className="flex flex-wrap gap-x-6">
+          <Link href="/safety" className={link}>
+            {safety("link")}
+          </Link>
           <Link href="/privacy" className={link}>
             {common("privacy")}
           </Link>

@@ -142,6 +142,21 @@ async function main() {
     price: "18.5",
   });
 
+  const tricks = [["passphrase", "urgency"], ["guaranteed_return"], ["fake_proof"], ["passphrase"]];
+  for (let i = 0; i < 34; i++) {
+    const verdict = i % 3 === 0 ? "safe" : i % 5 === 0 ? "caution" : "likely_scam";
+    await db.insert(schema.scamChecks).values({
+      userId: buyers[i % buyers.length].id,
+      contentHash: sha(`check ${i}`).toString("hex"),
+      verdict,
+      reasons: [],
+      tricks: verdict === "safe" ? [] : tricks[i % tricks.length],
+      nextStep: "",
+      model: "demo",
+      createdAt: new Date(now - (i % 6) * DAY),
+    });
+  }
+
   for (const user of [amina, linh, ...buyers]) await recomputeTrust(db, user.id);
   console.log("Seeded. Test users: amina_stores, tunde_buys, linh_shop, new_pioneer, no_wallet");
 }

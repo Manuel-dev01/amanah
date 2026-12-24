@@ -87,6 +87,29 @@
     "homeButton": "Connect wallet",
     "countNote": "Connect your wallet before you pay, so your payment counts on {name}'s record."
   },
+  "Pro": {
+    "title": "Amanah Pro",
+    "seeMore": "List more with Pro",
+    "memo": "Amanah Pro, {days} days",
+    "heading": "For people who sell often",
+    "gainThings": "List up to 50 things you sell, instead of 3.",
+    "gainNumbers": "See what you earned, what sells best and how many buyers come back.",
+    "price": "{amount} Pi for {days} days. It doesn't renew by itself, so you pay only when you choose to.",
+    "fairTitle": "Pro doesn't change your record.",
+    "fairBody": "Nobody can buy a better record on Amanah. Buyers don't see that you have Pro.",
+    "buy": "Pay {amount} Pi for {days} days",
+    "extend": "Add {days} days for {amount} Pi",
+    "busy": "Waiting for Pi…",
+    "until": "You have Pro until {date}",
+    "closed": "Pro isn't open yet. Please come back soon.",
+    "openInPi": "Open Amanah in Pi Browser to get Pro.",
+    "numbers": "Your last 30 days",
+    "before": "{amount} Pi in the 30 days before",
+    "sales": "{sales, plural, =0 {No sales yet} one {# sale} other {# sales}}{buyers, plural, =0 {} one { from # buyer} other { from # different buyers}}",
+    "cameBack": "{count, plural, =0 {None of them had bought from you before.} one {# of them has bought from you more than once.} other {# of them have bought from you more than once.}}",
+    "best": "What sells best",
+    "sold": "{count, plural, one {Sold once} other {Sold # times}}"
+  },
   "Trust": {
     "people": "{count, plural, =0 {No verified buyers yet} one {# verified buyer} other {# different verified buyers}}",
     "sentence": "{trades, plural, one {# settled trade} other {# settled trades}} with {people, plural, one {# verified Pioneer} other {# different verified Pioneers}} over {days, plural, one {# day} other {# days}}.",
@@ -307,6 +330,31 @@
     "copyWarning": "Copy a warning for the group",
     "warning": "Careful, someone is sending scam messages about Pi. Don't send them Pi, and never give anyone your wallet passphrase."
   },
+  "Safety": {
+    "title": "Scams this week",
+    "link": "Scams this week",
+    "intro": "What people checked with Scam Shield in the last seven days, and the tricks we found.",
+    "scams": "{scams, plural, =0 {None of the {checks} messages checked looked like a scam} other {{scams} of {checks} messages checked looked like a scam}}",
+    "careful": "{count, plural, =0 {No others had warning signs.} one {# more had some warning signs.} other {# more had some warning signs.}}",
+    "tooFew": "Not enough messages yet",
+    "tooFewBody": "{count, plural, =0 {Nobody has checked a message this week.} one {# message was checked this week.} other {# messages were checked this week.}} We show the results from 20 messages, so nobody can guess whose they were.",
+    "tricksTitle": "Tricks we saw most",
+    "tricks": {
+      "passphrase": "Asking for your passphrase",
+      "fake_wallet_link": "Fake wallet links",
+      "guaranteed_return": "Promises to multiply Pi",
+      "impersonation": "Pretending to be the Pi team",
+      "gcv_price": "The \"GCV\" price",
+      "pay_first": "Pay first, get it later",
+      "off_app": "Moving the chat elsewhere",
+      "fake_proof": "Fake payment screenshots",
+      "urgency": "Rushing you"
+    },
+    "tradesTitle": "Trades on Amanah",
+    "trades": "{trades, plural, =0 {No trades} one {# trade} other {# trades}} paid this week, and {problems, plural, =0 {no problems} one {# problem} other {# problems}} reported.",
+    "checkOne": "Check a message",
+    "how": "These are totals for the last {days} days. We count each message once, and only messages from people who were signed in. We don't save the messages themselves. Scam Shield can be wrong, so treat this as a guide."
+  },
   "Trade": {
     "title": "This trade",
     "settled": "Settled {date}",
@@ -444,11 +492,11 @@
     "pi_unavailable": "Pi isn't answering right now. Try again in a minute.",
     "username_required": "Amanah needs your Pi username. Sign in again and allow it.",
     "account_conflict": "This username already belongs to another Amanah account, so we didn't sign you in.",
-    "pi_api_key_missing": "Connecting a wallet isn't open yet. Please come back soon.",
+    "pi_api_key_missing": "Paying Amanah isn't open yet. Please come back soon.",
     "wallet_taken": "This wallet already belongs to another Amanah account. One wallet counts as one person, so use a different one.",
     "payment_cancelled": "You cancelled. Nothing was paid.",
     "payment_not_finished": "Pi hasn't finished this payment yet. Wait a minute, then try again.",
-    "payment_not_accepted": "This payment didn't match what we asked for, so no wallet was connected. Try again.",
+    "payment_not_accepted": "This payment didn't match what we asked for, so nothing changed. Try again.",
     "payment_cleared": "An older payment was in the way. It's cleared now. Try again."
   },
   "Shop": {

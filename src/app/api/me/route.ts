@@ -8,7 +8,7 @@ import { checkIntents, recentTrades, watchableIntents } from "@/lib/intents/serv
 import { notificationsEnabled } from "@/lib/notifications";
 import { publicTrust } from "@/lib/trust/service";
 import { deleteUser, updateSettings } from "@/lib/users/service";
-import { walletStatus } from "@/lib/wallet/connect";
+import { walletStatus } from "@/lib/payments/service";
 
 export interface MySettings {
   city: string | null;

@@ -17,9 +17,12 @@ vi.mock("@/lib/pi/sdk", () => ({
   piReady: async () => ({ createPayment: mocks.createPayment }),
 }));
 
-const { connectWallet } = await import("@/lib/client/connect-wallet");
+const { payAmanah } = await import("@/lib/client/pay-amanah");
 const { ApiFailure } = await import("@/lib/client/api");
 const { forgetUnfinished } = await import("@/lib/client/unfinished-payment");
+
+const paid = { kind: "connect_wallet", address: "GWALLET" };
+const connectWallet = (memo: string) => payAmanah("connect_wallet", memo);
 
 /** Plays Pi's payment screen once it opens. */
 const onScreen = (play: (pi: PiPaymentCallbacks) => void) =>
@@ -27,18 +30,18 @@ const onScreen = (play: (pi: PiPaymentCallbacks) => void) =>
 const sent = () => mocks.api.mock.calls.map(([, init]) => init.json);
 
 beforeEach(() => {
-  mocks.api.mockReset().mockResolvedValue({ address: "GWALLET" });
+  mocks.api.mockReset().mockResolvedValue({ result: paid });
   mocks.createPayment.mockReset();
   forgetUnfinished("p1");
 });
 
-describe("connectWallet", () => {
+describe("payAmanah", () => {
   it("asks for 0.01 Pi and passes both steps to our server", async () => {
     onScreen((pi) => {
       pi.onReadyForServerApproval("p1");
       pi.onReadyForServerCompletion("p1", "tx1");
     });
-    expect(await connectWallet("memo")).toBe("GWALLET");
+    expect(await connectWallet("memo")).toEqual(paid);
     expect(mocks.createPayment.mock.calls[0][0]).toEqual({
       amount: 0.01,
       memo: "memo",
@@ -57,16 +60,31 @@ describe("connectWallet", () => {
     // Still failing: no second payment screen, and never a cancel.
     mocks.api.mockRejectedValueOnce(new ApiFailure(502, "pi_unavailable"));
     await expect(connectWallet("memo")).rejects.toThrow("pi_unavailable");
-    expect(await connectWallet("memo")).toBe("GWALLET");
+    expect(await connectWallet("memo")).toEqual(paid);
     expect(mocks.createPayment).toHaveBeenCalledTimes(1);
     expect(sent().map((json) => json.step)).toEqual(["complete", "complete", "complete"]);
   });
 
   it("clears an older payment that Pi says is in the way", async () => {
     onScreen((pi) => pi.onError(new Error("pending"), { identifier: "p1" }));
-    mocks.api.mockResolvedValueOnce({ address: null });
+    mocks.api.mockResolvedValueOnce({ result: null });
     await expect(connectWallet("memo")).rejects.toThrow("payment_cleared");
     expect(sent()).toEqual([{ step: "resume", paymentId: "p1" }]);
+  });
+
+  it("finishes a payment for something else, then goes on with this one", async () => {
+    onScreen((pi) => pi.onReadyForServerCompletion("p1", "tx1"));
+    mocks.api.mockRejectedValueOnce(new ApiFailure(0, "network"));
+    await expect(connectWallet("memo")).rejects.toThrow("network");
+    const pro = { kind: "pro_month", proUntil: "2027-01-23T00:00:00.000Z" };
+    mocks.api.mockResolvedValueOnce({ result: paid }).mockResolvedValueOnce({ result: pro });
+    onScreen((pi) => pi.onReadyForServerCompletion("p2", "tx2"));
+    expect(await payAmanah("pro_month", "memo")).toEqual(pro);
+    expect(mocks.createPayment.mock.calls[1][0]).toMatchObject({
+      amount: 1,
+      metadata: { kind: "pro_month" },
+    });
+    expect(sent().map((json) => json.paymentId)).toEqual(["p1", "p1", "p2"]);
   });
 
   it("says so when the person cancels, or our server refuses", async () => {

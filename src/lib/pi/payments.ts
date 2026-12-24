@@ -12,6 +12,7 @@ const paymentSchema = z.object({
   from_address: z.string().nullish(),
   direction: z.string(),
   network: z.string(),
+  created_at: z.coerce.date().optional().catch(undefined),
   status: z.object({
     developer_approved: z.boolean(),
     transaction_verified: z.boolean(),

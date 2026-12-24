@@ -3,12 +3,13 @@
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { connectWallet, useWallet } from "@/lib/client/connect-wallet";
+import { payAmanah } from "@/lib/client/pay-amanah";
 import { usePersona } from "@/lib/client/persona";
 import { useErrorText } from "@/lib/client/use-error-text";
+import { useWallet } from "@/lib/client/use-wallet";
+import { PRICES, type WalletStatus } from "@/lib/payments/terms";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { insidePiApp } from "@/lib/pi/sdk";
-import { CONNECT_AMOUNT, type WalletStatus } from "@/lib/wallet/terms";
 import { Screen } from "./frame";
 import { Icon, type IconName } from "./icons";
 import { ErrorLine, Notice } from "./notice";
@@ -41,14 +42,14 @@ export function ConnectWallet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState<string | null>(null);
-  const amount = String(CONNECT_AMOUNT);
+  const amount = String(PRICES.connect_wallet);
   const possible = Boolean(persona) || insidePiApp();
 
   async function start() {
     setBusy(true);
     setError(null);
     try {
-      setConnected(await connectWallet(t("memo")));
+      setConnected((await payAmanah("connect_wallet", t("memo"))).address);
     } catch (failure) {
       console.warn("[wallet]", failure);
       setError(errorText(failure));

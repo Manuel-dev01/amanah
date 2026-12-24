@@ -87,6 +87,29 @@
     "homeButton": "Hubungkan dompet",
     "countNote": "Hubungkan dompetmu sebelum membayar, supaya pembayaranmu dihitung di catatan {name}."
   },
+  "Pro": {
+    "title": "Amanah Pro",
+    "seeMore": "Jual lebih banyak dengan Pro",
+    "memo": "Amanah Pro, {days} hari",
+    "heading": "Untuk kamu yang sering berjualan",
+    "gainThings": "Pasang sampai 50 barang, bukan hanya 3.",
+    "gainNumbers": "Lihat penghasilanmu, barang terlaris, dan berapa pembeli yang kembali.",
+    "price": "{amount} Pi untuk {days} hari. Tidak diperpanjang otomatis, jadi kamu hanya membayar kalau mau.",
+    "fairTitle": "Pro tidak mengubah catatanmu.",
+    "fairBody": "Tidak ada yang bisa membeli catatan yang lebih baik di Amanah. Pembeli tidak melihat bahwa kamu memakai Pro.",
+    "buy": "Bayar {amount} Pi untuk {days} hari",
+    "extend": "Tambah {days} hari dengan {amount} Pi",
+    "busy": "Menunggu Pi…",
+    "until": "Kamu punya Pro sampai {date}",
+    "closed": "Pro belum dibuka. Silakan kembali lagi nanti.",
+    "openInPi": "Buka Amanah di Pi Browser untuk memakai Pro.",
+    "numbers": "30 hari terakhirmu",
+    "before": "{amount} Pi pada 30 hari sebelumnya",
+    "sales": "{sales, plural, =0 {Belum ada penjualan} other {# penjualan}}{buyers, plural, =0 {} other { dari # pembeli}}",
+    "cameBack": "{count, plural, =0 {Belum ada dari mereka yang pernah membeli darimu sebelumnya.} other {# dari mereka sudah membeli darimu lebih dari sekali.}}",
+    "best": "Paling laris",
+    "sold": "{count, plural, other {Terjual # kali}}"
+  },
   "Trust": {
     "people": "{count, plural, =0 {Belum ada pembeli terverifikasi} other {# pembeli terverifikasi berbeda}}",
     "sentence": "{trades, plural, other {# transaksi selesai}} dengan {people, plural, other {# Pioneer terverifikasi berbeda}} selama {days, plural, other {# hari}}.",
@@ -307,6 +330,31 @@
     "copyWarning": "Salin peringatan untuk grup",
     "warning": "Hati-hati, ada yang mengirim pesan penipuan soal Pi. Jangan kirim Pi ke mereka, dan jangan pernah memberikan frasa sandi dompetmu ke siapa pun."
   },
+  "Safety": {
+    "title": "Penipuan minggu ini",
+    "link": "Penipuan minggu ini",
+    "intro": "Pesan yang diperiksa orang dengan Perisai Penipuan dalam tujuh hari terakhir, dan trik yang kami temukan.",
+    "scams": "{scams, plural, =0 {Tidak ada dari {checks} pesan yang diperiksa tampak seperti penipuan} other {{scams} dari {checks} pesan yang diperiksa tampak seperti penipuan}}",
+    "careful": "{count, plural, =0 {Pesan lain tidak punya tanda bahaya.} other {# pesan lain punya beberapa tanda bahaya.}}",
+    "tooFew": "Pesannya belum cukup",
+    "tooFewBody": "{count, plural, =0 {Belum ada yang memeriksa pesan minggu ini.} other {# pesan diperiksa minggu ini.}} Kami menampilkan hasilnya mulai dari 20 pesan, supaya tidak ada yang bisa menebak milik siapa.",
+    "tricksTitle": "Trik yang paling sering",
+    "tricks": {
+      "passphrase": "Meminta frasa sandimu",
+      "fake_wallet_link": "Tautan dompet palsu",
+      "guaranteed_return": "Janji melipatgandakan Pi",
+      "impersonation": "Mengaku tim Pi",
+      "gcv_price": "Harga \"GCV\"",
+      "pay_first": "Bayar dulu, barang nanti",
+      "off_app": "Pindah ke aplikasi lain",
+      "fake_proof": "Bukti bayar palsu",
+      "urgency": "Mendesak kamu"
+    },
+    "tradesTitle": "Transaksi di Amanah",
+    "trades": "{trades, plural, =0 {Tidak ada transaksi} other {# transaksi}} dibayar minggu ini, dan {problems, plural, =0 {tidak ada masalah} other {# masalah}} dilaporkan.",
+    "checkOne": "Periksa pesan",
+    "how": "Ini jumlah untuk {days} hari terakhir. Setiap pesan dihitung sekali, dan hanya pesan dari orang yang sudah masuk. Kami tidak menyimpan isi pesannya. Perisai Penipuan bisa salah, jadi anggap ini sebagai petunjuk saja."
+  },
   "Trade": {
     "title": "Transaksi ini",
     "settled": "Selesai {date}",
@@ -444,11 +492,11 @@
     "pi_unavailable": "Pi sedang tidak merespons. Coba lagi sebentar lagi.",
     "username_required": "Amanah memerlukan nama pengguna Pi Anda. Masuk lagi dan izinkan.",
     "account_conflict": "Nama pengguna ini sudah dipakai akun Amanah lain, jadi kami tidak memasukkan Anda.",
-    "pi_api_key_missing": "Menghubungkan dompet belum dibuka. Silakan kembali lagi nanti.",
+    "pi_api_key_missing": "Pembayaran ke Amanah belum dibuka. Silakan kembali lagi nanti.",
     "wallet_taken": "Dompet ini sudah dimiliki akun Amanah lain. Satu dompet dihitung sebagai satu orang, jadi pakai dompet lain.",
     "payment_cancelled": "Kamu membatalkan. Tidak ada yang dibayar.",
     "payment_not_finished": "Pi belum menyelesaikan pembayaran ini. Tunggu satu menit, lalu coba lagi.",
-    "payment_not_accepted": "Pembayaran ini tidak sesuai dengan yang kami minta, jadi tidak ada dompet yang terhubung. Coba lagi.",
+    "payment_not_accepted": "Pembayaran ini tidak sesuai dengan yang kami minta, jadi tidak ada yang berubah. Coba lagi.",
     "payment_cleared": "Ada pembayaran lama yang menghalangi. Sekarang sudah beres. Coba lagi."
   },
   "Shop": {

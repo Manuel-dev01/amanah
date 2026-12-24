@@ -16,6 +16,7 @@ export interface PiIdentity {
 
 const meSchema = z.object({
   uid: z.string().min(1),
+  app_id: z.string().optional().catch(undefined),
   username: z.string().min(1).optional(),
   preferred_language: z.string().optional().catch(undefined),
   wallet_address: z.string().optional().catch(undefined),
@@ -60,7 +61,10 @@ export async function identifyPioneer(accessToken: string): Promise<PiIdentity> 
   if (me.status !== 200 || !parsed.success) {
     throw new ApiError("upstream_unavailable", "pi_unavailable");
   }
-  const { uid, username, preferred_language, wallet_address, credentials } = parsed.data;
+  const { uid, app_id, username, preferred_language, wallet_address, credentials } = parsed.data;
+  // A token from another app would name the same person under another uid.
+  const ours = process.env.PI_APP_ID;
+  if (ours && app_id !== ours) console.warn(`[pi] token issued to app ${app_id ?? "unknown"}`);
   if (!username) throw new ApiError("invalid_request", "username_required");
 
   const [wallets, migratedWallets] = await Promise.all([

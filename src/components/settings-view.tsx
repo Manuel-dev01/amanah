@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
 import { LANGUAGES, routing } from "@/i18n/routing";
 import type { MySettings } from "@/app/api/me/route";
-import { shortAddress, type WalletStatus } from "@/lib/wallet/terms";
+import { shortAddress, type WalletStatus } from "@/lib/payments/terms";
 import { api } from "@/lib/client/api";
 import { setPersona } from "@/lib/client/persona";
 import { signOut } from "@/lib/client/pi-sign-in";
@@ -46,6 +46,7 @@ function Account({
   const signIn = useTranslations("SignIn");
   const common = useTranslations("Common");
   const walletText = useTranslations("Wallet");
+  const pro = useTranslations("Pro");
   const errorText = useErrorText();
   const locale = useLocale();
   const [settings, setSettings] = useState<MySettings | null>(null);
@@ -122,6 +123,7 @@ function Account({
             href="/wallet"
           />
         )}
+        {viewer && <RowLink icon="things" label={pro("title")} href="/pro" />}
       </div>
       {error && <ErrorLine>{error}</ErrorLine>}
       {settings?.notify && (

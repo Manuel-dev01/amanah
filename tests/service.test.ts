@@ -312,6 +312,7 @@ describe("Scam Shield service", () => {
     verdict: "safe" as const,
     reasons: ["Looks normal"],
     nextStep: "Meet in public",
+    tricks: [],
     model: "test-model",
     inputTokens: 10,
     outputTokens: 5,

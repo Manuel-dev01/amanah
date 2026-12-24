@@ -1,5 +1,8 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { lt, sql } from "drizzle-orm";
+import { getDb, schema, type Db } from "@/lib/db";
 import { ApiError } from "./errors";
 
 interface Window {
@@ -15,9 +18,6 @@ function getRedis(): Redis | null {
     const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
     const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
     redis = url && token ? new Redis({ url, token }) : null;
-    if (!redis && process.env.NODE_ENV === "production") {
-      console.warn("[rate-limit] Upstash is not configured; limits are per instance only");
-    }
   }
   return redis;
 }
@@ -35,6 +35,38 @@ function hitMemory(key: string, windowSeconds: number): number {
   return ++current.count;
 }
 
+const { rateLimits } = schema;
+
+/** The same counter in the database, where every server sees it. */
+export async function hitDatabase(
+  db: Db,
+  key: string,
+  windowSeconds: number,
+  now = new Date(),
+): Promise<number> {
+  const resetAt = new Date(now.getTime() + windowSeconds * 1000);
+  const over = sql`${rateLimits.resetAt} <= ${now.toISOString()}::timestamptz`;
+  const [row] = await db
+    .insert(rateLimits)
+    .values({ keyHash: createHash("sha256").update(key).digest("hex"), count: 1, resetAt })
+    .onConflictDoUpdate({
+      target: rateLimits.keyHash,
+      set: {
+        count: sql`case when ${over} then 1 else ${rateLimits.count} + 1 end`,
+        resetAt: sql`case when ${over} then excluded.reset_at else ${rateLimits.resetAt} end`,
+      },
+    })
+    .returning({ count: rateLimits.count });
+  return row.count;
+}
+
+export async function forgetOldLimits(db: Db, now = new Date()) {
+  await db.delete(rateLimits).where(lt(rateLimits.resetAt, now));
+}
+
+/** From here on a limit protects money or people, not just one busy server. */
+const SHARED_FROM_SECONDS = 600;
+
 /** Fixed-window counter. Returns whether this call is within the limit. */
 export async function withinLimit(
   key: string,
@@ -42,7 +74,12 @@ export async function withinLimit(
   windowSeconds: number,
 ): Promise<boolean> {
   const client = getRedis();
-  if (!client) return hitMemory(key, windowSeconds) <= limit;
+  if (!client) {
+    if (windowSeconds >= SHARED_FROM_SECONDS && process.env.DATABASE_URL) {
+      return (await hitDatabase(await getDb(), key, windowSeconds)) <= limit;
+    }
+    return hitMemory(key, windowSeconds) <= limit;
+  }
   const bucket = Math.floor(Date.now() / 1000 / windowSeconds);
   const redisKey = `rl:${key}:${bucket}`;
   try {

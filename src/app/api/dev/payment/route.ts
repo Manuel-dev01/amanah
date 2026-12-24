@@ -1,30 +1,36 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { randomUUID } from "node:crypto";
-import { ApiError, handle } from "@/lib/api/errors";
+import { z } from "zod";
+import { ApiError, handle, readJson } from "@/lib/api/errors";
 import { devPersonasEnabled } from "@/lib/auth/dev-persona";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
+import { approvePayment, completePayment } from "@/lib/payments/service";
+import { PRICES } from "@/lib/payments/terms";
 import { network } from "@/lib/pi/network";
 import type { PiPayment } from "@/lib/pi/payments";
-import { approveConnection, completeConnection } from "@/lib/wallet/connect";
-import { CONNECT_AMOUNT, CONNECT_KIND } from "@/lib/wallet/terms";
 
 /**
- * Local development only: pretends the test user paid the 0.01 Pi, with a
- * made-up Pi behind the real steps. Doesn't exist in a production build.
+ * Local development only: pretends the test user paid, with a made-up Pi behind
+ * the real steps. Doesn't exist in a production build.
  */
 export const POST = handle(async (request: Request) => {
   if (!devPersonasEnabled()) throw new ApiError("not_found");
   const viewer = await requireViewer(request);
+  const { kind } = await readJson(
+    request,
+    z.object({ kind: z.enum(["connect_wallet", "pro_month"]) }),
+  );
   const id = `dev-${randomUUID()}`;
   let payment: PiPayment = {
     identifier: id,
     user_uid: viewer.piUid,
-    amount: CONNECT_AMOUNT,
-    metadata: { kind: CONNECT_KIND },
+    amount: PRICES[kind],
+    metadata: { kind },
     from_address: Keypair.random().publicKey(),
     direction: "user_to_app",
     network: network.passphrase,
+    created_at: new Date(),
     status: {
       developer_approved: false,
       transaction_verified: false,
@@ -46,6 +52,6 @@ export const POST = handle(async (request: Request) => {
     cancel: async () => update({ cancelled: true }),
   };
   const db = await getDb();
-  await approveConnection(db, viewer, id, pretend);
-  return Response.json({ address: await completeConnection(db, viewer, id, `tx-${id}`, pretend) });
+  await approvePayment(db, viewer, id, pretend);
+  return Response.json({ result: await completePayment(db, viewer, id, `tx-${id}`, pretend) });
 });

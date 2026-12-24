@@ -1,0 +1,113 @@
+import "server-only";
+import { and, eq, isNull, ne } from "drizzle-orm";
+import { ApiError } from "@/lib/api/errors";
+import { walletFirstSeen } from "@/lib/chain/horizon";
+import { schema, type Db } from "@/lib/db";
+import type { User } from "@/lib/db/schema";
+import { PI_NETWORK } from "@/lib/pi/network";
+import type { PiPayment } from "@/lib/pi/payments";
+import type { Handler } from "./service";
+
+/**
+ * Connects a wallet by having its owner pay the app 0.01 Pi. Pi's own payment
+ * record then names both the person and the wallet, so nothing the phone says
+ * is trusted. On Mainnet a wallet needs Pi's identity check before it can pay,
+ * which is why paying also gives the badge. On Testnet it proves only the
+ * wallet, and the app labels people there as test accounts.
+ */
+const { users, walletLinks } = schema;
+const PUBLIC_KEY = /^G[A-Z2-7]{55}$/;
+
+/** One wallet counts as one person, or a second account could vouch for the first. */
+async function assertFree(db: Pick<Db, "select">, wallet: string, user: User) {
+  const [holder] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.walletAddress, wallet), ne(users.id, user.id)))
+    .limit(1);
+  if (holder) throw new ApiError("conflict", "wallet_taken");
+}
+
+/** Takes the wallet that Pi says paid. */
+async function settle(
+  db: Db,
+  user: User,
+  { identifier: id, from_address: wallet }: PiPayment,
+  txid: string,
+  now: Date,
+) {
+  if (!wallet || !PUBLIC_KEY.test(wallet)) {
+    console.warn(`[pay] payment ${id} has no usable wallet address`);
+    throw new ApiError("invalid_request", "payment_not_accepted");
+  }
+  try {
+    const address = await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(users)
+        .where(and(eq(users.id, user.id), isNull(users.deletedAt)))
+        .for("update");
+      if (!current) throw new ApiError("unauthorized", "sign_in_required");
+      const [link] = await tx.select().from(walletLinks).where(eq(walletLinks.piPaymentId, id));
+      // An old payment sent again must not undo a later change of wallet.
+      if (link?.linkedAt && current.walletAddress) return current.walletAddress;
+
+      await assertFree(tx, wallet, user);
+      await tx
+        .update(users)
+        .set({
+          walletAddress: wallet,
+          verifiedAt: current.verifiedAt ?? now,
+          walletFirstSeenAt: current.walletAddress === wallet ? current.walletFirstSeenAt : null,
+        })
+        .where(eq(users.id, user.id));
+      await tx
+        .update(walletLinks)
+        .set({ txid, linkedAt: now })
+        .where(eq(walletLinks.piPaymentId, id));
+      return wallet;
+    });
+    return { kind: "connect_wallet" as const, address };
+  } catch (error) {
+    // Two accounts at the same moment: the database lets only one have it.
+    const cause = error instanceof Error ? (error.cause ?? error) : error;
+    if ((cause as { code?: unknown } | null)?.code === "23505") {
+      throw new ApiError("conflict", "wallet_taken");
+    }
+    throw error;
+  }
+}
+
+export const walletPayment: Handler = {
+  // Pi may already name the wallet. Better to stop before the payment than after.
+  async beforeApproval(db, user, payment) {
+    if (payment.from_address) await assertFree(db, payment.from_address, user);
+  },
+  async remember(db, user, payment) {
+    await db
+      .insert(walletLinks)
+      .values({
+        userId: user.id,
+        piPaymentId: payment.identifier,
+        amount: String(payment.amount),
+        network: PI_NETWORK,
+      })
+      .onConflictDoNothing();
+  },
+  settle,
+};
+
+/** Best effort: a wallet's age helps spot brand-new accounts. */
+export async function rememberWalletAge(db: Db, wallet: string) {
+  try {
+    const seen = await walletFirstSeen(wallet);
+    if (seen) {
+      await db
+        .update(users)
+        .set({ walletFirstSeenAt: seen })
+        .where(eq(users.walletAddress, wallet));
+    }
+  } catch (error) {
+    console.warn("[wallet] age lookup failed", error);
+  }
+}

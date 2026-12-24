@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { askAi, fence, type AiImage, type Depth } from "@/lib/ai";
-import type { RuleHit, Verdict } from "./rules";
+import { RULE_CODES, type RuleCode, type RuleHit, type Verdict } from "./rules";
 
 export type ShieldImage = AiImage;
 
@@ -18,6 +18,7 @@ export interface ShieldOpinion {
   verdict: Verdict;
   reasons: string[];
   nextStep: string;
+  tricks: RuleCode[];
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -29,6 +30,10 @@ const opinionSchema = z.object({
     .array(z.string())
     .describe("One to three short reasons, most important first. No quotes of names or numbers."),
   next_step: z.string().describe("One concrete, safe thing the person should do now."),
+  tricks: z
+    .array(z.enum(RULE_CODES))
+    .catch([])
+    .describe("Which of these known tricks are really there. Empty if none."),
 });
 
 const SYSTEM = `You are Scam Shield, a safety check inside Amanah, an app where people pay each other directly in Pi (the Pi Network cryptocurrency). Someone is about to trade with a stranger and has given you a chat, a listing or a screenshot. Judge how likely it is that they are being scammed.
@@ -80,6 +85,7 @@ export async function assessWithAi(
       verdict: output.verdict,
       reasons: output.reasons.slice(0, 3),
       nextStep: output.next_step,
+      tricks: output.tricks,
       ...usage,
     };
   };

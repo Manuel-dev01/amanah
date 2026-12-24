@@ -6,7 +6,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
 import type { TradeListItem } from "@/lib/intents/service";
 import type { PublicTrust } from "@/lib/trust/service";
-import type { WalletStatus } from "@/lib/wallet/terms";
+import type { WalletStatus } from "@/lib/payments/terms";
 import { ConnectFirst } from "./connect-wallet";
 import { rowClass, TabScreen } from "./frame";
 import { Icon, ProblemSign } from "./icons";

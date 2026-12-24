@@ -11,7 +11,7 @@ import { useErrorText } from "@/lib/client/use-error-text";
 import { redactSecrets } from "@/lib/shield/redact";
 import { runRules, verdictFromRules } from "@/lib/shield/rules";
 import type { ShieldResult } from "@/lib/shield/service";
-import { Screen, TabScreen, TabTitle } from "./frame";
+import { rowClass, Screen, TabScreen, TabTitle } from "./frame";
 import { Icon } from "./icons";
 import { LineDrawing, type LineShape } from "./lines";
 import { ErrorLine, Notice } from "./notice";
@@ -27,6 +27,7 @@ const counterparty = () => new URLSearchParams(window.location.search).get("with
 
 export function ShieldForm() {
   const t = useTranslations("Shield");
+  const safety = useTranslations("Safety");
   const locale = useLocale();
   const errorText = useErrorText();
   const [text, setText] = useState("");
@@ -167,6 +168,10 @@ export function ShieldForm() {
           {t("privacy")}
         </p>
       </form>
+      <Link href="/safety" className={rowClass("font-semibold")}>
+        <span className="flex-1">{safety("link")}</span>
+        <Icon name="next" className="size-5" />
+      </Link>
     </TabScreen>
   );
 }

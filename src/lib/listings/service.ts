@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { isPositiveAmount, normalizeAmount } from "@/lib/money";
+import { isPro } from "@/lib/payments/pro";
 import { runRules, verdictFromRules } from "@/lib/shield/rules";
 
 const { listings, users } = schema;
@@ -13,7 +14,7 @@ export const FREE_LISTINGS = 3;
 export const PRO_LISTINGS = 50;
 
 export const listingLimit = (seller: User, now = new Date()) =>
-  seller.proUntil && seller.proUntil > now ? PRO_LISTINGS : FREE_LISTINGS;
+  isPro(seller, now) ? PRO_LISTINGS : FREE_LISTINGS;
 
 export interface MyListings {
   items: ListingView[];

@@ -71,6 +71,7 @@ function MyThings({
   const t = useTranslations("Shop");
   const common = useTranslations("Common");
   const errorText = useErrorText();
+  const pro = useTranslations("Pro");
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { items, limit } = mine;
@@ -138,6 +139,11 @@ function MyThings({
       <p className="text-soft text-sm">
         {t("used", { count: items.length, limit })} {full && t("full")}
       </p>
+      {full && (
+        <Link href="/pro" className={buttonVariants({ variant: "outline" })}>
+          {pro("seeMore")}
+        </Link>
+      )}
     </TabScreen>
   );
 }

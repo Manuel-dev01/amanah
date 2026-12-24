@@ -1,5 +1,6 @@
 "use client";
 
+import type { PaymentResult } from "@/lib/payments/terms";
 import { api, ApiFailure } from "./api";
 import { getSession } from "./session";
 
@@ -12,7 +13,7 @@ interface Unfinished {
   txid?: string;
 }
 let waiting: Unfinished | null = null;
-let running: Promise<string | null> | null = null;
+let running: Promise<PaymentResult | null> | null = null;
 
 export function noteUnfinished(payment: unknown, txid?: string) {
   const id = (payment as { identifier?: unknown } | null)?.identifier;
@@ -29,20 +30,20 @@ const isFinal = (error: unknown) =>
   (error.reason === "wallet_taken" ||
     (error.reason === "payment_not_accepted" && error.status !== 403));
 
-/** Finishes or clears it. Resolves with the wallet if it had been paid. */
-export function finishPayment(): Promise<string | null> {
+/** Finishes or clears it. Resolves with what it bought if it had been paid. */
+export function finishPayment(): Promise<PaymentResult | null> {
   if (running) return running;
   if (!waiting || !getSession()) return Promise.resolve(null);
   const { id, txid } = waiting;
-  running = api<{ address: string | null }>("/api/wallet", {
+  running = api<{ result: PaymentResult | null }>("/api/payments", {
     method: "POST",
     // Knowing the transaction means the Pi has left, so never cancel then.
     json: txid ? { step: "complete", paymentId: id, txid } : { step: "resume", paymentId: id },
   })
     .then(
-      ({ address }) => {
+      ({ result }) => {
         forgetUnfinished(id);
-        return address;
+        return result;
       },
       (error) => {
         if (isFinal(error)) forgetUnfinished(id);
@@ -57,5 +58,5 @@ export function finishPayment(): Promise<string | null> {
 
 /** The same, for when nobody is waiting for the answer. */
 export function finishPaymentQuietly() {
-  finishPayment().catch((error) => console.warn("[wallet] unfinished payment", error));
+  finishPayment().catch((error) => console.warn("[pay] unfinished payment", error));
 }

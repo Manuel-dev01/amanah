@@ -87,6 +87,29 @@
     "homeButton": "Kết nối ví",
     "countNote": "Kết nối ví trước khi trả để khoản này được tính vào hồ sơ của {name}."
   },
+  "Pro": {
+    "title": "Amanah Pro",
+    "seeMore": "Đăng nhiều hơn với Pro",
+    "memo": "Amanah Pro, {days} ngày",
+    "heading": "Dành cho người bán thường xuyên",
+    "gainThings": "Đăng tối đa 50 món thay vì 3.",
+    "gainNumbers": "Xem bạn thu được bao nhiêu, món nào bán chạy và bao nhiêu người mua quay lại.",
+    "price": "{amount} Pi cho {days} ngày. Gói không tự gia hạn, nên bạn chỉ trả khi muốn.",
+    "fairTitle": "Pro không thay đổi hồ sơ của bạn.",
+    "fairBody": "Không ai có thể mua hồ sơ đẹp hơn trên Amanah. Người mua không thấy bạn dùng Pro.",
+    "buy": "Trả {amount} Pi cho {days} ngày",
+    "extend": "Thêm {days} ngày với {amount} Pi",
+    "busy": "Đang chờ Pi…",
+    "until": "Bạn có Pro đến {date}",
+    "closed": "Pro chưa mở. Vui lòng quay lại sau.",
+    "openInPi": "Mở Amanah trong Pi Browser để dùng Pro.",
+    "numbers": "30 ngày qua của bạn",
+    "before": "{amount} Pi trong 30 ngày trước đó",
+    "sales": "{sales, plural, =0 {Chưa bán được món nào} other {# lần bán}}{buyers, plural, =0 {} other { cho # người mua}}",
+    "cameBack": "{count, plural, =0 {Chưa ai trong số họ từng mua của bạn trước đó.} other {# người trong số họ đã mua của bạn hơn một lần.}}",
+    "best": "Bán chạy nhất",
+    "sold": "{count, plural, other {Đã bán # lần}}"
+  },
   "Trust": {
     "people": "{count, plural, =0 {Chưa có người mua đã xác minh} other {# người mua khác nhau đã xác minh}}",
     "sentence": "{trades, plural, other {# giao dịch đã hoàn tất}} với {people, plural, other {# Pioneer khác nhau đã xác minh}} trong {days, plural, other {# ngày}}.",
@@ -307,6 +330,31 @@
     "copyWarning": "Sao chép lời cảnh báo cho nhóm",
     "warning": "Cẩn thận, có người đang gửi tin nhắn lừa đảo về Pi. Đừng gửi Pi cho họ và đừng bao giờ đưa cụm mật khẩu ví cho ai."
   },
+  "Safety": {
+    "title": "Lừa đảo tuần này",
+    "link": "Lừa đảo tuần này",
+    "intro": "Những gì mọi người đã kiểm tra bằng Lá chắn lừa đảo trong bảy ngày qua, và các chiêu chúng tôi tìm thấy.",
+    "scams": "{scams, plural, =0 {Không tin nhắn nào trong {checks} tin đã kiểm tra có vẻ là lừa đảo} other {{scams} trong {checks} tin nhắn đã kiểm tra có vẻ là lừa đảo}}",
+    "careful": "{count, plural, =0 {Không tin nào khác có dấu hiệu cảnh báo.} other {# tin khác có vài dấu hiệu cảnh báo.}}",
+    "tooFew": "Chưa đủ tin nhắn",
+    "tooFewBody": "{count, plural, =0 {Tuần này chưa ai kiểm tra tin nhắn nào.} other {Tuần này có # tin nhắn được kiểm tra.}} Chúng tôi chỉ hiện kết quả khi có từ 20 tin nhắn, để không ai đoán được đó là của ai.",
+    "tricksTitle": "Các chiêu gặp nhiều nhất",
+    "tricks": {
+      "passphrase": "Hỏi cụm mật khẩu ví",
+      "fake_wallet_link": "Liên kết ví giả",
+      "guaranteed_return": "Hứa nhân Pi lên",
+      "impersonation": "Giả làm đội ngũ Pi",
+      "gcv_price": "Giá \"GCV\"",
+      "pay_first": "Trả trước, nhận sau",
+      "off_app": "Chuyển sang nơi khác nói chuyện",
+      "fake_proof": "Ảnh chụp thanh toán giả",
+      "urgency": "Hối thúc bạn"
+    },
+    "tradesTitle": "Giao dịch trên Amanah",
+    "trades": "Tuần này có {trades, plural, =0 {0 giao dịch} other {# giao dịch}} đã trả tiền và {problems, plural, =0 {không có vấn đề nào} other {# vấn đề}} được báo cáo.",
+    "checkOne": "Kiểm tra tin nhắn",
+    "how": "Đây là tổng số trong {days} ngày qua. Mỗi tin nhắn chỉ tính một lần, và chỉ tính tin của người đã đăng nhập. Chúng tôi không lưu nội dung tin nhắn. Lá chắn lừa đảo có thể sai, nên hãy chỉ xem đây là gợi ý."
+  },
   "Trade": {
     "title": "Giao dịch này",
     "settled": "Hoàn tất {date}",
@@ -444,11 +492,11 @@
     "pi_unavailable": "Pi hiện không phản hồi. Hãy thử lại sau một phút.",
     "username_required": "Amanah cần tên người dùng Pi của bạn. Hãy đăng nhập lại và cho phép.",
     "account_conflict": "Tên người dùng này đã thuộc về một tài khoản Amanah khác, nên chúng tôi không đăng nhập cho bạn.",
-    "pi_api_key_missing": "Chưa mở tính năng kết nối ví. Vui lòng quay lại sau.",
+    "pi_api_key_missing": "Chưa mở thanh toán cho Amanah. Vui lòng quay lại sau.",
     "wallet_taken": "Ví này đã thuộc về một tài khoản Amanah khác. Mỗi ví tính là một người, nên hãy dùng ví khác.",
     "payment_cancelled": "Bạn đã hủy. Chưa có khoản nào được trả.",
     "payment_not_finished": "Pi chưa xử lý xong khoản này. Chờ một phút rồi thử lại.",
-    "payment_not_accepted": "Khoản này không khớp với yêu cầu nên chưa kết nối ví nào. Hãy thử lại.",
+    "payment_not_accepted": "Khoản này không khớp với yêu cầu nên chưa có gì thay đổi. Hãy thử lại.",
     "payment_cleared": "Một khoản cũ đang chặn. Giờ đã được xử lý. Hãy thử lại."
   },
   "Shop": {

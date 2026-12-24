@@ -22,7 +22,6 @@ export interface PublicTrust {
   memberSince: string;
   /** Only if they added one. */
   city: string | null;
-  pro: boolean;
   score: number;
   independentCounterparties: number;
   settledTrades: number;
@@ -159,7 +158,7 @@ async function latestProblem(db: Db, sellerId: string): Promise<PublicTrust["lat
   return null;
 }
 
-export async function publicTrust(db: Db, user: User, now = new Date()): Promise<PublicTrust> {
+export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
   const [stored] = await db
     .select()
     .from(trustScores)
@@ -170,7 +169,6 @@ export async function publicTrust(db: Db, user: User, now = new Date()): Promise
     verified: user.verifiedAt !== null,
     memberSince: user.createdAt.toISOString(),
     city: user.city,
-    pro: user.proUntil !== null && user.proUntil > now,
     score: stored?.score ?? 0,
     independentCounterparties: stored?.independentCounterparties ?? 0,
     settledTrades: stored?.settledTrades ?? 0,

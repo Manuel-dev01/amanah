@@ -211,6 +211,8 @@ export const scamChecks = pgTable(
     contentHash: text("content_hash").notNull(),
     verdict: verdictEnum("verdict").notNull(),
     reasons: jsonb("reasons").$type<string[]>().notNull(),
+    /** Codes of known tricks, for the public weekly totals. */
+    tricks: jsonb("tricks").$type<string[]>().notNull().default([]),
     nextStep: text("next_step").notNull(),
     model: text("model").notNull(),
     inputTokens: integer("input_tokens").notNull().default(0),
@@ -254,6 +256,14 @@ export const walletLinks = pgTable(
   },
   (t) => [index("wallet_links_user").on(t.userId)],
 );
+
+/** Counters behind limits that must hold on every server at once. */
+export const rateLimits = pgTable("rate_limits", {
+  /** SHA-256, because the plain key can contain an IP address. */
+  keyHash: text("key_hash").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: ts("reset_at").notNull(),
+});
 
 export const notifications = pgTable(
   "notifications",

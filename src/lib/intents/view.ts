@@ -62,7 +62,7 @@ export async function viewIntent(
     sellerWallet: intent.sellerWallet,
     underpaidAmount: intent.underpaidAmount ? normalizeAmount(intent.underpaidAmount) : null,
     expiresAt: intent.expiresAt.toISOString(),
-    seller: await publicTrust(db, seller, now),
+    seller: await publicTrust(db, seller),
     buyer: watching
       ? {
           stage: intent.buyerStage!,

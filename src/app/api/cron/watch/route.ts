@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { ApiError, handle } from "@/lib/api/errors";
+import { forgetOldLimits } from "@/lib/api/rate-limit";
 import { getDb } from "@/lib/db";
 import { checkIntents, watchableIntents } from "@/lib/intents/service";
 import { deliverNotifications, notificationsEnabled } from "@/lib/notifications";
@@ -27,6 +28,7 @@ export const GET = handle(async (request: Request) => {
   const { settled, failedWallets } = await checkIntents(db, open);
   const mediated = await mediateWaiting(db);
   const ranked = await recomputeRanks(db);
+  await forgetOldLimits(db);
   const notified = notificationsEnabled() ? await deliverNotifications(db) : 0;
   return Response.json({
     checked: open.length,

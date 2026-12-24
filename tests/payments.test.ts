@@ -3,10 +3,11 @@ import { eq, sql } from "drizzle-orm";
 import { startSession } from "@/lib/auth/session";
 import { createPgliteDb, schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
+import { isPro } from "@/lib/payments/pro";
+import { approvePayment, completePayment, resumePayment } from "@/lib/payments/service";
 import { piPayments, type PiPayment } from "@/lib/pi/payments";
 import { statusKey } from "@/lib/trust/status";
 import { deleteUser } from "@/lib/users/service";
-import { approveConnection, completeConnection, resumeConnection } from "@/lib/wallet/connect";
 
 const NOW = new Date("2026-12-24T10:00:00Z");
 const A = `G${"A".repeat(55)}`;
@@ -55,6 +56,8 @@ const payment = (over: Partial<PiPayment> = {}): PiPayment => ({
   ...over,
 });
 
+const connected = (address: string) => ({ kind: "connect_wallet", address });
+
 let db: Db;
 let ada: User;
 const addUser = async (username: string, over: Partial<User> = {}) =>
@@ -85,10 +88,10 @@ afterEach(() => {
 describe("connecting a wallet", () => {
   it("takes the wallet Pi says paid, and only once it's finished", async () => {
     const pi = fakePi(payment());
-    await approveConnection(db, ada, "pay-1", pi);
+    await approvePayment(db, ada, "pay-1", pi);
     expect(await load(ada)).toMatchObject({ walletAddress: null, verifiedAt: null });
 
-    expect(await completeConnection(db, ada, "pay-1", "tx-1", pi, NOW)).toBe(A);
+    expect(await completePayment(db, ada, "pay-1", "tx-1", pi, NOW)).toEqual(connected(A));
     expect(pi.complete).toHaveBeenCalledWith("pay-1", "tx-1");
     expect(await load(ada)).toMatchObject({ walletAddress: A, verifiedAt: NOW });
     expect(await links()).toMatchObject([
@@ -98,10 +101,10 @@ describe("connecting a wallet", () => {
 
   it("can repeat every step without doing anything twice", async () => {
     const pi = fakePi(payment());
-    await approveConnection(db, ada, "pay-1", pi);
-    await approveConnection(db, ada, "pay-1", pi);
-    await completeConnection(db, ada, "pay-1", "tx-1", pi, NOW);
-    expect(await completeConnection(db, ada, "pay-1", "tx-1", pi)).toBe(A);
+    await approvePayment(db, ada, "pay-1", pi);
+    await approvePayment(db, ada, "pay-1", pi);
+    await completePayment(db, ada, "pay-1", "tx-1", pi, NOW);
+    expect(await completePayment(db, ada, "pay-1", "tx-1", pi)).toEqual(connected(A));
     expect(pi.approve).toHaveBeenCalledTimes(1);
     expect(pi.complete).toHaveBeenCalledTimes(1);
     expect(await links()).toHaveLength(1);
@@ -110,7 +113,8 @@ describe("connecting a wallet", () => {
 
   it.each<[string, Partial<PiPayment>]>([
     ["a smaller amount", { amount: 0.001 }],
-    ["another purpose", { metadata: { kind: "pro" } }],
+    ["an unknown purpose", { metadata: { kind: "toString" } }],
+    ["the price of something else", { metadata: { kind: "pro_month" } }],
     ["no purpose", { metadata: null }],
     ["a payout", { direction: "app_to_user" }],
     ["the other network", { network: "Pi Network" }],
@@ -119,8 +123,8 @@ describe("connecting a wallet", () => {
     ["a different payment", { identifier: "pay-2" }],
   ])("refuses %s", async (_, over) => {
     const pi = { ...fakePi(), get: async () => payment(over) };
-    await expect(approveConnection(db, ada, "pay-1", pi)).rejects.toThrow("payment_not_accepted");
-    await expect(completeConnection(db, ada, "pay-1", "tx", pi)).rejects.toThrow(
+    await expect(approvePayment(db, ada, "pay-1", pi)).rejects.toThrow("payment_not_accepted");
+    await expect(completePayment(db, ada, "pay-1", "tx", pi)).rejects.toThrow(
       "payment_not_accepted",
     );
     expect(pi.approve).not.toHaveBeenCalled();
@@ -130,7 +134,7 @@ describe("connecting a wallet", () => {
 
   it("doesn't connect while Pi hasn't confirmed the transaction", async () => {
     const pi = fakePi(payment());
-    await expect(completeConnection(db, ada, "pay-1", undefined, pi)).rejects.toThrow(
+    await expect(completePayment(db, ada, "pay-1", undefined, pi)).rejects.toThrow(
       "payment_not_finished",
     );
     pi.complete.mockResolvedValueOnce(
@@ -139,7 +143,7 @@ describe("connecting a wallet", () => {
         transaction: { txid: "tx-1", verified: false },
       }),
     );
-    await expect(completeConnection(db, ada, "pay-1", "tx-1", pi)).rejects.toThrow(
+    await expect(completePayment(db, ada, "pay-1", "tx-1", pi)).rejects.toThrow(
       "payment_not_finished",
     );
     expect(await load(ada)).toMatchObject({ walletAddress: null, verifiedAt: null });
@@ -148,11 +152,11 @@ describe("connecting a wallet", () => {
   it("gives a wallet to one person only, and stops before they pay if it can", async () => {
     await addUser("eve", { walletAddress: A });
     const pi = fakePi(payment());
-    await expect(approveConnection(db, ada, "pay-1", pi)).rejects.toThrow("wallet_taken");
+    await expect(approvePayment(db, ada, "pay-1", pi)).rejects.toThrow("wallet_taken");
     expect(pi.approve).not.toHaveBeenCalled();
 
     // Pi named the wallet only afterwards. The payment is still finished.
-    await expect(completeConnection(db, ada, "pay-1", "tx-1", pi)).rejects.toThrow("wallet_taken");
+    await expect(completePayment(db, ada, "pay-1", "tx-1", pi)).rejects.toThrow("wallet_taken");
     expect(pi.complete).toHaveBeenCalled();
     expect(await load(ada)).toMatchObject({ walletAddress: null, verifiedAt: null });
   });
@@ -161,8 +165,8 @@ describe("connecting a wallet", () => {
     const eve = await addUser("eve");
     const pi = fakePi(payment(), payment({ identifier: "pay-2", user_uid: "uid-eve" }));
     const results = await Promise.allSettled([
-      completeConnection(db, ada, "pay-1", "tx-1", pi),
-      completeConnection(db, eve, "pay-2", "tx-2", pi),
+      completePayment(db, ada, "pay-1", "tx-1", pi),
+      completePayment(db, eve, "pay-2", "tx-2", pi),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(String((results.find((r) => r.status === "rejected") as never)["reason"])).toContain(
@@ -172,20 +176,20 @@ describe("connecting a wallet", () => {
 
   it("moves to another wallet, and an old payment can't move it back", async () => {
     const pi = fakePi(payment(), payment({ identifier: "pay-2", from_address: B }));
-    await completeConnection(db, ada, "pay-1", "tx-1", pi, NOW);
+    await completePayment(db, ada, "pay-1", "tx-1", pi, NOW);
     await db.update(schema.users).set({ walletFirstSeenAt: NOW });
-    await completeConnection(db, ada, "pay-2", "tx-2", pi);
+    await completePayment(db, ada, "pay-2", "tx-2", pi);
     expect(await load(ada)).toMatchObject({
       walletAddress: B,
       verifiedAt: NOW,
       walletFirstSeenAt: null,
     });
-    expect(await completeConnection(db, ada, "pay-1", "tx-1", pi)).toBe(B);
+    expect(await completePayment(db, ada, "pay-1", "tx-1", pi)).toEqual(connected(B));
     expect((await load(ada)).walletAddress).toBe(B);
   });
 
   it("survives signing in again while Pi keeps wallets to itself", async () => {
-    await completeConnection(db, ada, "pay-1", "tx-1", fakePi(payment()), NOW);
+    await completePayment(db, ada, "pay-1", "tx-1", fakePi(payment()), NOW);
     const identity = {
       uid: "uid-ada",
       username: "ada",
@@ -198,7 +202,7 @@ describe("connecting a wallet", () => {
   });
 
   it("is forgotten when the account is deleted", async () => {
-    await completeConnection(db, ada, "pay-1", "tx-1", fakePi(payment()), NOW);
+    await completePayment(db, ada, "pay-1", "tx-1", fakePi(payment()), NOW);
     await deleteUser(db, await load(ada));
     expect(await links()).toHaveLength(0);
     expect((await load(ada)).walletAddress).toBeNull();
@@ -208,7 +212,7 @@ describe("connecting a wallet", () => {
 describe("a payment left halfway", () => {
   it("is finished if the Pi had left", async () => {
     const pi = fakePi(payment({ transaction: { txid: "tx-1", verified: true } }));
-    expect(await resumeConnection(db, ada, "pay-1", pi)).toBe(A);
+    expect(await resumePayment(db, ada, "pay-1", pi)).toEqual(connected(A));
     expect(pi.complete).toHaveBeenCalledWith("pay-1", "tx-1");
     expect(pi.cancel).not.toHaveBeenCalled();
   });
@@ -216,9 +220,9 @@ describe("a payment left halfway", () => {
   it("is cancelled if it hadn't, and only by its owner", async () => {
     const pi = fakePi(payment());
     const eve = await addUser("eve");
-    await expect(resumeConnection(db, eve, "pay-1", pi)).rejects.toThrow("payment_not_accepted");
-    expect(await resumeConnection(db, ada, "pay-1", pi)).toBeNull();
-    expect(await resumeConnection(db, ada, "pay-1", pi)).toBeNull();
+    await expect(resumePayment(db, eve, "pay-1", pi)).rejects.toThrow("payment_not_accepted");
+    expect(await resumePayment(db, ada, "pay-1", pi)).toBeNull();
+    expect(await resumePayment(db, ada, "pay-1", pi)).toBeNull();
     expect(pi.cancel).toHaveBeenCalledTimes(1);
   });
 });
@@ -263,4 +267,61 @@ it("never calls someone verified on Test Pi", () => {
   expect(statusKey(true, "testnet")).toBe("testAccount");
   expect(statusKey(true, "mainnet")).toBe("verified");
   expect(statusKey(false, "mainnet")).toBe("unverified");
+});
+
+describe("Amanah Pro", () => {
+  const DAY = 86_400_000;
+  const month = (over: Partial<PiPayment> = {}) =>
+    payment({ amount: 1, metadata: { kind: "pro_month" }, created_at: NOW, ...over });
+  const buy = (pi: ReturnType<typeof fakePi>, id = "pay-1", now = NOW) =>
+    completePayment(db, ada, id, `tx-${id}`, pi, now);
+  const until = async () => (await load(ada)).proUntil?.getTime();
+
+  it("gives 30 days once, however often Pi repeats the payment", async () => {
+    const pi = fakePi(month());
+    await approvePayment(db, ada, "pay-1", pi);
+    expect(isPro(await load(ada), NOW)).toBe(false);
+    const end = new Date(NOW.getTime() + 30 * DAY);
+    const bought = { kind: "pro_month", proUntil: end.toISOString() };
+    expect(await buy(pi)).toEqual(bought);
+    expect(await buy(pi, "pay-1", new Date(NOW.getTime() + 5 * DAY))).toEqual(bought);
+    expect(await until()).toBe(end.getTime());
+    expect(isPro(await load(ada), new Date(end.getTime() - 1))).toBe(true);
+    expect(isPro(await load(ada), end)).toBe(false);
+    // Paying doesn't connect a wallet or give the badge.
+    expect(await load(ada)).toMatchObject({ walletAddress: null, verifiedAt: null });
+    expect(await db.select().from(schema.proPayments)).toMatchObject([
+      { userId: ada.id, status: "granted", txid: "tx-pay-1" },
+    ]);
+  });
+
+  it("adds to the end when someone pays early, and starts again after a gap", async () => {
+    const early = new Date(NOW.getTime() + 10 * DAY);
+    const late = new Date(NOW.getTime() + 100 * DAY);
+    const pi = fakePi(
+      month(),
+      month({ identifier: "pay-2", created_at: early }),
+      month({ identifier: "pay-3", created_at: late }),
+    );
+    await buy(pi);
+    await buy(pi, "pay-2", early);
+    expect(await until()).toBe(NOW.getTime() + 60 * DAY);
+    await buy(pi, "pay-3", late);
+    expect(await until()).toBe(late.getTime() + 30 * DAY);
+  });
+
+  it("can't be bought at the price of connecting a wallet", async () => {
+    await expect(buy(fakePi(month({ amount: 0.01 })))).rejects.toThrow("payment_not_accepted");
+    expect(await until()).toBeUndefined();
+  });
+
+  it("gives no new month for an old payment after the account was deleted", async () => {
+    const pi = fakePi(month());
+    await buy(pi);
+    await deleteUser(db, await load(ada));
+    expect(await db.select().from(schema.proPayments)).toHaveLength(0);
+    await db.update(schema.users).set({ deletedAt: null, piUid: "uid-ada" });
+    await buy(pi, "pay-1", new Date(NOW.getTime() + 90 * DAY));
+    expect(await until()).toBe(NOW.getTime() + 30 * DAY);
+  });
 });

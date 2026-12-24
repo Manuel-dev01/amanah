@@ -9,7 +9,7 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
   return (
     <Prose>
       <h1>Terms of use</h1>
-      <p>Draft, last updated 23 December 2026. It applies once Amanah launches.</p>
+      <p>Draft, last updated 24 December 2026. It applies once Amanah launches.</p>
 
       <h2>What Amanah does</h2>
       <p>
@@ -22,6 +22,14 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
         To connect a wallet you pay Amanah 0.01 Pi from it, through Pi&apos;s own payment screen.
         This shows that the wallet is yours. It is a fee, so you don&apos;t get it back. You pay it
         again only if you change to another wallet. Trades themselves are free of charge.
+      </p>
+
+      <h2>Amanah Pro</h2>
+      <p>
+        Pro is optional. You pay for 30 days at a time, and the price is shown before you pay. It
+        doesn&apos;t renew by itself, and we don&apos;t refund days you don&apos;t use. When it
+        ends, the things you already listed stay up, but you can&apos;t add more than the free
+        number. Pro never changes your trust record or how a reported problem is settled.
       </p>
 
       <h2>What Amanah doesn&apos;t do</h2>

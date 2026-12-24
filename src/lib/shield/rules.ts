@@ -5,16 +5,18 @@
  * connection or sign-in, and still works if the AI is down. It covers English,
  * Vietnamese and Indonesian; the AI layer handles everything else.
  */
-export type RuleCode =
-  | "passphrase"
-  | "fake_wallet_link"
-  | "guaranteed_return"
-  | "impersonation"
-  | "gcv_price"
-  | "pay_first"
-  | "off_app"
-  | "fake_proof"
-  | "urgency";
+export const RULE_CODES = [
+  "passphrase",
+  "fake_wallet_link",
+  "guaranteed_return",
+  "impersonation",
+  "gcv_price",
+  "pay_first",
+  "off_app",
+  "fake_proof",
+  "urgency",
+] as const;
+export type RuleCode = (typeof RULE_CODES)[number];
 
 export type Severity = "critical" | "warning" | "hint";
 export type Verdict = "safe" | "caution" | "likely_scam";

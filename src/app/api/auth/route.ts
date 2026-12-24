@@ -6,7 +6,7 @@ import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
 import { bearerSession, endSession, startSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { identifyPioneer } from "@/lib/pi/identity";
-import { rememberWalletAge } from "@/lib/wallet/connect";
+import { rememberWalletAge } from "@/lib/payments/wallet";
 
 const Body = z.object({
   accessToken: z.string().min(1).max(4000),

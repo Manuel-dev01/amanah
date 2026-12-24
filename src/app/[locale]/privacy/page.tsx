@@ -9,14 +9,14 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
   return (
     <Prose>
       <h1>Privacy policy</h1>
-      <p>Draft, last updated 23 December 2026. It applies once Amanah launches.</p>
+      <p>Draft, last updated 24 December 2026. It applies once Amanah launches.</p>
 
       <h2>What we collect</h2>
       <ul>
         <li>Your Pi username, and an ID for you that Pi creates only for this app.</li>
         <li>
           Your Pi wallet address, so payments can be matched to you. It comes from the 0.01 Pi you
-          pay when you connect your wallet. We also keep the ID of that payment.
+          pay when you connect your wallet. We also keep the IDs of payments you make to Amanah.
         </li>
         <li>
           Whether you&apos;re verified. Pi checks people&apos;s identity before they can use a
@@ -58,8 +58,9 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       </p>
       <p>
         Amanah doesn&apos;t save what you check with Scam Shield. We keep a fingerprint that
-        can&apos;t be turned back into the content, plus the result. Listings and problem reports
-        are saved, because other people need to see them or act on them.
+        can&apos;t be turned back into the content, plus the result and the kinds of tricks we
+        found. We publish weekly totals of those, never anything about one person. Listings and
+        problem reports are saved, because other people need to see them or act on them.
       </p>
 
       <h2>Who processes your data</h2>
