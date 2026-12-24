@@ -6,7 +6,14 @@ import { createIntent } from "@/lib/intents/service";
 import { refreshIntent, viewIntent } from "@/lib/intents/view";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { siteUrl } from "@/lib/site";
-import { findUserByUsername, publicTrust } from "@/lib/trust/service";
+import { proofOf } from "@/lib/trust/anchor";
+import {
+  findUserByUsername,
+  publicTrust,
+  trustMonths,
+  type PublicTrust,
+  type TrustMonth,
+} from "@/lib/trust/service";
 import { ApiError } from "./errors";
 
 /** Shared by the REST API and the MCP server, so the two can't drift apart. */
@@ -33,6 +40,73 @@ export async function getTrust(db: Db, username: string) {
     network: PI_NETWORK,
     url: `${siteUrl()}/u/${user.username}`,
   };
+}
+
+/** Plain facts an agent can act on. Codes, so they never change with the wording. */
+export type ReportSignal =
+  | "no_record"
+  | "wallet_not_confirmed"
+  | "new_here"
+  | "few_buyers"
+  | "recent_problem"
+  | "unanswered_problem"
+  | "quiet_lately"
+  | "well_known";
+
+const DAY_MS = 86_400_000;
+
+export function signalsOf(
+  trust: Pick<
+    PublicTrust,
+    | "verified"
+    | "memberSince"
+    | "settledTrades"
+    | "independentCounterparties"
+    | "problems"
+    | "latestProblem"
+  >,
+  months: Pick<TrustMonth, "month">[],
+  now = new Date(),
+): ReportSignal[] {
+  const age = (iso: string) => (now.getTime() - new Date(iso).getTime()) / DAY_MS;
+  const signals: ReportSignal[] = [];
+  const { latestProblem: problem, independentCounterparties: people } = trust;
+  if (trust.settledTrades === 0) signals.push("no_record");
+  if (!trust.verified) signals.push("wallet_not_confirmed");
+  if (age(trust.memberSince) < 30) signals.push("new_here");
+  if (trust.settledTrades > 0 && people < 3) signals.push("few_buyers");
+  if (problem && age(problem.at) < 90) signals.push("recent_problem");
+  if (problem?.state === "reported") signals.push("unanswered_problem");
+  if (trust.settledTrades > 0 && !months.some(({ month }) => age(`${month}-28`) < 90)) {
+    signals.push("quiet_lately");
+  }
+  if (people >= 10 && !(problem && age(problem.at) < 180)) signals.push("well_known");
+  return signals;
+}
+
+/** The long version, for an agent about to spend someone's Pi. */
+export async function getReport(db: Db, username: string, now = new Date()) {
+  const user = await findUserByUsername(db, username);
+  if (!user) throw new ApiError("not_found", "user_not_found");
+  const [trust, months, proof] = await Promise.all([
+    publicTrust(db, user),
+    trustMonths(db, user.id, now),
+    proofOf(db, user.id),
+  ]);
+  return {
+    signals: signalsOf(trust, months, now),
+    trust: { ...trust, network: PI_NETWORK, url: `${siteUrl()}/u/${user.username}` },
+    months,
+    proof,
+    asOf: now.toISOString(),
+  };
+}
+
+export async function getProof(db: Db, username: string) {
+  const user = await findUserByUsername(db, username);
+  const proof = user && (await proofOf(db, user.id));
+  if (!proof) throw new ApiError("not_found", "proof_not_found");
+  return proof;
 }
 
 export async function createPublicIntent(db: Db, input: z.infer<typeof createIntentSchema>) {

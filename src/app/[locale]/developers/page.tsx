@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { Prose } from "@/components/prose";
 import { pageLocale } from "@/i18n/page";
 import { hostUrl, siteUrl } from "@/lib/site";
+import { MAX_SECONDS, requirements } from "@/lib/x402/terms";
 
 export const metadata: Metadata = { title: "Trust API for developers" };
 
 export default async function DevelopersPage({ params }: PageProps<"/[locale]/developers">) {
   await pageLocale(params);
   const base = hostUrl();
+  const terms = requirements();
   return (
     <Prose>
       <h1>Trust API for developers</h1>
@@ -39,6 +41,66 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
         with no trades is unknown, not untrustworthy.
       </p>
 
+      {terms && (
+        <>
+          <h2>Get the full report, for AI agents</h2>
+          <pre tabIndex={0}>
+            <code>{`GET ${base}/api/v1/report/{username}
+
+402 Payment Required
+PAYMENT-REQUIRED: eyJ4NDAyVmVyc2lvbiI6Miwi...
+
+{
+  "x402Version": 2,
+  "accepts": [{
+    "scheme": "exact",
+    "network": "${terms.network}",
+    "asset": "${terms.asset}",
+    "amount": "${terms.amount}",
+    "payTo": "${terms.payTo}",
+    ...
+  }]
+}`}</code>
+          </pre>
+          <p>
+            Your agent pays 0.01 {String(terms.extra.name)} for one report, with no account and no
+            key. This is <b>x402</b>, version 2: sign a <code>transfer</code> of exactly that amount
+            on Pi&apos;s own token contract, valid for at most {MAX_SECONDS} seconds, and send the
+            request again with the payment in a <code>PAYMENT-SIGNATURE</code> header. We put it on
+            the blockchain and answer with the report. The agent pays the network fee too, about
+            0.012 Pi. If the answer gets lost, the same payment works again for an hour.
+          </p>
+          <p>
+            The report has the trust record, the last 12 months, a proof to check it with, and{" "}
+            <code>signals</code>: <code>well_known</code>, <code>no_record</code>,{" "}
+            <code>wallet_not_confirmed</code>, <code>new_here</code>, <code>few_buyers</code>,{" "}
+            <code>recent_problem</code>, <code>unanswered_problem</code> and{" "}
+            <code>quiet_lately</code>. You pay nothing for a name that doesn&apos;t exist.
+          </p>
+
+          <h2>Check a record against the blockchain</h2>
+          <pre tabIndex={0}>
+            <code>{`GET ${base}/api/v1/proof/{username}
+
+{
+  "record": "{\\"v\\":1,\\"network\\":\\"testnet\\",...}",
+  "salt": "9f2c...",
+  "path": ["41d0...", "c77a..."],
+  "root": "5be1...",
+  "contract": "C...",
+  "number": 12
+}`}</code>
+          </pre>
+          <p>
+            Free. We regularly save one fingerprint of all records in a smart contract that nobody
+            can change afterwards. Start with SHA-256 of a zero byte, the salt and the record text.
+            For each step of <code>path</code>, take SHA-256 of a one byte and both hashes, the
+            smaller one first. The result must equal the <code>root</code> that the contract returns
+            for <code>get(number)</code>. The contract&apos;s <code>verify</code> does it for you.
+          </p>
+        </>
+      )}
+
       <h2>Create a payment request</h2>
       <pre tabIndex={0}>
         <code>{`POST ${base}/api/v1/intents
@@ -59,6 +121,12 @@ Authorization: Bearer amn_...
         <li>
           <code>get_trust</code>: a seller&apos;s record
         </li>
+        {terms && (
+          <li>
+            <code>get_trust_report</code>: the full report, paid with x402 in{" "}
+            <code>_meta[&quot;x402/payment&quot;]</code>
+          </li>
+        )}
         <li>
           <code>create_payment_intent</code>: needs an API key
         </li>

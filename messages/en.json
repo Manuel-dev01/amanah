@@ -94,7 +94,7 @@
     "heading": "For people who sell often",
     "gainThings": "List up to 50 things you sell, instead of 3.",
     "gainNumbers": "See what you earned, what sells best and how many buyers come back.",
-    "price": "{amount} Pi for {days} days. It doesn't renew by itself, so you pay only when you choose to.",
+    "price": "{amount} Pi for {days} days, paid once.",
     "fairTitle": "Pro doesn't change your record.",
     "fairBody": "Nobody can buy a better record on Amanah, and a second look can't take sides. Your page doesn't say that you have Pro.",
     "buy": "Pay {amount} Pi for {days} days",
@@ -118,7 +118,14 @@
     "addressExample": "ada-fabrics",
     "addressRule": "3 to 30 letters, numbers or dashes. You can change it every 30 days, and old addresses keep working.",
     "addressSave": "Use this address",
-    "addressWait": "You can change it from {date}."
+    "addressWait": "You can change it from {date}.",
+    "renewStart": "Pay {amount} Pi every month",
+    "renewBody": "If you pay every month, Pro renews by itself until you stop it. You approve {count, plural, one {# month} other {# months}} ahead in your own wallet, never more, and you can stop here at any time.",
+    "renewsOn": "Pro renews on {date}",
+    "renewLeft": "{amount} Pi comes from your wallet each month. You approved {count, plural, one {# more month} other {# more months}}.",
+    "renewNeeds": "Pro ends on {date}, because you haven't approved more months.",
+    "renewExtend": "Approve {count, plural, one {# more month} other {# more months}}",
+    "renewStop": "Stop paying every month"
   },
   "Invite": {
     "title": "Invite people",
@@ -204,7 +211,16 @@
     "cardHonestBody": "Buyers trust a card more when it hides nothing.",
     "liveRecord": "Check the live record before you pay",
     "asOf": "As of {date}",
-    "newShort": "That means new, not bad."
+    "newShort": "That means new, not bad.",
+    "checkTitle": "Check it yourself",
+    "checkBody": "Amanah regularly saves a fingerprint of every record on Pi's blockchain, where nobody can change it. Your phone can compare {name}'s record with it.",
+    "checkButton": "Check this record",
+    "checkBusy": "Asking Pi's blockchain…",
+    "checkMatches": "This record matches Pi's blockchain.",
+    "checkSaved": "Saved on {date}: {people, plural, =0 {nobody yet} one {# person} other {# different people}}, {trades, plural, =0 {no trades} one {# trade} other {# trades}}, {problems, plural, =0 {no problems} one {# problem} other {# problems}}.",
+    "checkSince": "What happened since then isn't in it yet.",
+    "checkDiffers": "This doesn't match what was saved on Pi's blockchain. Don't rely on this record.",
+    "checkFailed": "Pi's blockchain didn't answer. Try again in a minute."
   },
   "Receive": {
     "title": "Get paid",
@@ -502,7 +518,8 @@
     "staysBody": "Payments themselves. They are public on Pi and nobody can remove them. Here they stay without your name, so other people's records remain correct.",
     "recordGoes": "Your record goes too. If you come back, you start again with no buyers.",
     "deletedBody": "You are signed out. You can close this page.",
-    "startAgain": "Start again"
+    "startAgain": "Start again",
+    "deleteAnyway": "Delete anyway"
   },
   "Errors": {
     "generic": "That didn't work. Check your connection and try again.",
@@ -541,7 +558,10 @@
     "address_reserved": "That address could pass for Pi, Amanah or an official. Pick another one.",
     "address_taken": "That address is taken. Pick another one.",
     "address_too_soon": "You changed your address less than 30 days ago.",
-    "second_look_closed": "A second look isn't possible any more."
+    "second_look_closed": "A second look isn't possible any more.",
+    "renewal_failed": "Pi couldn't do this, so nothing changed. Check that your wallet has enough Pi, then try again.",
+    "renewal_pending": "Pi is still working on it. Open this page again in a minute, and don't approve it twice.",
+    "renewal_running": "Your Pro still renews by itself, and would keep taking Pi from your wallet. Stop it first, on the Amanah Pro page."
   },
   "Shop": {
     "title": "Things I sell",

@@ -7,6 +7,7 @@ import type { ProStatus } from "@/app/api/pro/route";
 import { api } from "@/lib/client/api";
 import { payAmanah } from "@/lib/client/pay-amanah";
 import { usePersona } from "@/lib/client/persona";
+import { changeRenewal, type RenewalAction } from "@/lib/client/renewal";
 import { publicOrigin } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { PRICES, PRO_DAYS } from "@/lib/payments/terms";
@@ -44,11 +45,11 @@ export function ProView() {
   }, []);
   useEffect(load, [load]);
 
-  async function buy() {
+  async function run(work: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
     try {
-      await payAmanah("pro_month", t("memo", { days: PRO_DAYS }));
+      await work();
       load();
     } catch (failure) {
       console.warn("[pro]", failure);
@@ -59,7 +60,15 @@ export function ProView() {
   }
 
   if (!status) return failed ? <Failed error={failed} retry={load} /> : <Loading />;
-  const { until, sales, open, shop } = status;
+  const { until, sales, open, shop, plan, wallet, renewal } = status;
+  const buy = () => run(() => payAmanah("pro_month", t("memo", { days: PRO_DAYS })));
+  const renew = (action: RenewalAction) => {
+    if (!plan) return;
+    // The contract charges a wallet, so it has to know whose it is.
+    if (!wallet) return router.push("/wallet");
+    void run(() => changeRenewal(action, { plan, wallet, subId: renewal?.subId }));
+  };
+  const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "long" });
   const values = { amount: String(PRICES.pro_month), days: PRO_DAYS };
   const possible = Boolean(persona) || insidePiApp();
   return (
@@ -69,19 +78,55 @@ export function ProView() {
       actions={
         <>
           {error && <ErrorLine>{error}</ErrorLine>}
-          {open && possible && (
-            <Button variant={until ? "outline" : "default"} onClick={buy} disabled={busy}>
-              {busy ? t("busy") : error ? common("retry") : t(until ? "extend" : "buy", values)}
+          {possible && plan && !renewal?.on && (
+            <Button
+              variant={until ? "outline" : "default"}
+              onClick={() => renew("start")}
+              disabled={busy}
+            >
+              {busy ? t("busy") : t("renewStart", values)}
+            </Button>
+          )}
+          {open && possible && !renewal?.on && (
+            <Button variant={until || plan ? "outline" : "default"} onClick={buy} disabled={busy}>
+              {busy && !plan
+                ? t("busy")
+                : error && !plan
+                  ? common("retry")
+                  : t(until ? "extend" : "buy", values)}
+            </Button>
+          )}
+          {possible && plan && renewal?.needsApproval && (
+            <Button onClick={() => renew("extend")} disabled={busy}>
+              {busy ? t("busy") : t("renewExtend", { count: plan.months })}
+            </Button>
+          )}
+          {possible && plan && renewal?.on && (
+            <Button variant="outline" onClick={() => renew("stop")} disabled={busy}>
+              {busy ? t("busy") : t("renewStop")}
             </Button>
           )}
         </>
       }
     >
       <h1 className="text-3xl">
-        {until
-          ? t("until", { date: format.dateTime(new Date(until), { dateStyle: "long" }) })
-          : t("heading")}
+        {renewal?.on
+          ? t(renewal.needsApproval ? "until" : "renewsOn", { date: day(renewal.endsAt) })
+          : until
+            ? t("until", { date: day(until) })
+            : t("heading")}
       </h1>
+      {renewal?.on && (
+        <p>
+          {renewal.needsApproval
+            ? t("renewNeeds", { date: day(renewal.endsAt) })
+            : t("renewLeft", { count: renewal.monthsLeft, amount: values.amount })}
+        </p>
+      )}
+      {!until && <p>{t("price", values)}</p>}
+      {plan && possible && !renewal?.on && (
+        <p>{t("renewBody", { amount: values.amount, count: plan.months })}</p>
+      )}
       {sales && <Numbers sales={sales} />}
       {(until || shop) && (
         <Address
@@ -92,17 +137,14 @@ export function ProView() {
         />
       )}
       {!until && (
-        <>
-          <ul className="border-b">
-            {GAINS.map((gain) => (
-              <li key={gain} className="flex gap-3 border-t py-3">
-                <Icon name="check" />
-                <span className="min-w-0">{t(gain)}</span>
-              </li>
-            ))}
-          </ul>
-          <p>{t("price", values)}</p>
-        </>
+        <ul className="border-b">
+          {GAINS.map((gain) => (
+            <li key={gain} className="flex gap-3 border-t py-3">
+              <Icon name="check" />
+              <span className="min-w-0">{t(gain)}</span>
+            </li>
+          ))}
+        </ul>
       )}
       <Notice>
         <b>{t("fairTitle")}</b> {t("fairBody")}

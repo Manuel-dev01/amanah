@@ -186,6 +186,39 @@ const RANK_WINDOW_MS = 365 * 86_400_000;
 /** Below this many ranked people a percentile says nothing. */
 const MIN_RANKED = 50;
 
+export interface TrustMonth {
+  /** "2026-12" */
+  month: string;
+  trades: number;
+  /** Different verified buyers in that month. */
+  buyers: number;
+  problems: number;
+}
+
+/** What a seller did month by month, over the last year. Newest first. */
+export async function trustMonths(db: Db, userId: string, now = new Date()): Promise<TrustMonth[]> {
+  const rows = await selectTrades(
+    db,
+    and(
+      eq(trades.sellerId, userId),
+      eq(trades.bothVerified, true),
+      gt(trades.settledAt, new Date(now.getTime() - RANK_WINDOW_MS)),
+    ),
+  );
+  const months = new Map<string, { trades: number; buyers: Set<string>; problems: number }>();
+  for (const row of rows) {
+    const month = row.settledAt.toISOString().slice(0, 7);
+    const entry = months.get(month) ?? { trades: 0, buyers: new Set(), problems: 0 };
+    months.set(month, entry);
+    entry.trades++;
+    if (row.buyerId) entry.buyers.add(row.buyerId);
+    if (problemState(row) !== null) entry.problems++;
+  }
+  return [...months]
+    .map(([month, { buyers, ...rest }]) => ({ month, ...rest, buyers: buyers.size }))
+    .sort((a, b) => b.month.localeCompare(a.month));
+}
+
 /** Trust engine v2 over the whole graph. Run by the cron job, not per request. */
 export async function recomputeRanks(db: Db, now = new Date()): Promise<number> {
   const rows = await selectTrades(

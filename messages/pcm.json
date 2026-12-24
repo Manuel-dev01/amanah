@@ -94,7 +94,7 @@
     "heading": "For people wey dey sell often",
     "gainThings": "You fit list up to 50 things you dey sell, instead of 3.",
     "gainNumbers": "See wetin you don earn, wetin dey sell best, and how many buyers dey come back.",
-    "price": "{amount} Pi for {days} days. E no dey renew by itself, so you only pay when you choose to.",
+    "price": "{amount} Pi for {days} days, you pay once.",
     "fairTitle": "Pro no dey change your record.",
     "fairBody": "Nobody fit buy better record on Amanah, and second look no fit take side. Your page no dey talk say you get Pro.",
     "buy": "Pay {amount} Pi for {days} days",
@@ -118,7 +118,14 @@
     "addressExample": "ada-fabrics",
     "addressRule": "3 to 30 letters, numbers or dashes. You fit change am every 30 days, and old addresses go still dey work.",
     "addressSave": "Use this address",
-    "addressWait": "You fit change am from {date}."
+    "addressWait": "You fit change am from {date}.",
+    "renewStart": "Pay {amount} Pi every month",
+    "renewBody": "If you pay every month, Pro go renew by itself until you stop am. You dey approve {count, plural, =1 {# month} other {# months}} before time for your own wallet, never more, and you can stop am here at any time.",
+    "renewsOn": "Pro go renew on {date}",
+    "renewLeft": "{amount} Pi dey come from your wallet every month. You don approve {count, plural, =1 {# more month} other {# more months}}.",
+    "renewNeeds": "Pro go end on {date}, because you never approve more months.",
+    "renewExtend": "Approve {count, plural, =1 {# more month} other {# more months}}",
+    "renewStop": "Stop paying every month"
   },
   "Invite": {
     "title": "Invite people",
@@ -204,7 +211,16 @@
     "cardHonestBody": "Buyers trust a card more when e no hide anything.",
     "liveRecord": "Check the live record before you pay",
     "asOf": "As of {date}",
-    "newShort": "That mean say e new, no be bad."
+    "newShort": "That mean say e new, no be bad.",
+    "checkTitle": "Check am yourself",
+    "checkBody": "Amanah dey save one fingerprint of every record on Pi's blockchain regularly, where nobody fit change am. Your phone fit compare {name}'s record with am.",
+    "checkButton": "Check this record",
+    "checkBusy": "We dey ask Pi's blockchain…",
+    "checkMatches": "This record dey match Pi's blockchain.",
+    "checkSaved": "Saved on {date}: {people, plural, =0 {nobody yet} =1 {# person} other {# different people}}, {trades, plural, =0 {no trades} =1 {# trade} other {# trades}}, {problems, plural, =0 {no problems} =1 {# problem} other {# problems}}.",
+    "checkSince": "Wetin happen since then no dey inside am yet.",
+    "checkDiffers": "This no match wetin dem save on Pi's blockchain. Make you no rely on this record.",
+    "checkFailed": "Pi's blockchain no answer. Try again after one minute."
   },
   "Receive": {
     "title": "Collect money",
@@ -502,7 +518,8 @@
     "staysBody": "Payments demself. Dem dey public on Pi and nobody fit remove dem. For here dem stay without your name, so other people record go remain correct.",
     "recordGoes": "Your record go comot too. If you come back, you go start again with no buyer.",
     "deletedBody": "You don sign out. You fit close this page.",
-    "startAgain": "Start again"
+    "startAgain": "Start again",
+    "deleteAnyway": "Delete am anyway"
   },
   "Errors": {
     "generic": "E no work. Check your connection and try again.",
@@ -541,7 +558,10 @@
     "address_reserved": "That address fit pass for Pi, Amanah or one official. Pick another one.",
     "address_taken": "Dem don take that address. Pick another one.",
     "address_too_soon": "Na less than 30 days since you change your address.",
-    "second_look_closed": "A second look no dey possible again."
+    "second_look_closed": "A second look no dey possible again.",
+    "renewal_failed": "Pi no fit do this, so nothing change. Check sey your wallet get enough Pi, then try again.",
+    "renewal_pending": "Pi still dey work on am. Open this page again after one minute, and make you no approve am twice.",
+    "renewal_running": "Your Pro still dey renew by itself, and go keep taking Pi from your wallet. Stop am first, for the Amanah Pro page."
   },
   "Shop": {
     "title": "Things I dey sell",

@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { memoFor, newIntentId, newShortCode } from "@/lib/intents/codes";
 import { createListing } from "@/lib/listings/service";
+import { anchorContract, anchorRecords } from "@/lib/trust/anchor";
 import { recomputeTrust } from "@/lib/trust/service";
 
 /**
@@ -158,6 +159,13 @@ async function main() {
   }
 
   for (const user of [amina, linh, ...buyers]) await recomputeTrust(db, user.id);
+  // A pretend fingerprint, so the check shows up. It says "doesn't match", because
+  // the real blockchain knows nothing about these people.
+  await anchorRecords(db, null, new Date(), undefined, async () => ({
+    contract: anchorContract()!,
+    number: 0,
+    txid: "demo",
+  }));
   console.log("Seeded. Test users: amina_stores, tunde_buys, linh_shop, new_pioneer, no_wallet");
 }
 

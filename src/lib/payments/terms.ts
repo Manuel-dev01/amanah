@@ -5,7 +5,7 @@
 export const PRICES = {
   /** Shows that a wallet belongs to someone. */
   connect_wallet: 0.01,
-  /** Amanah Pro for PRO_DAYS. Nothing renews by itself. */
+  /** Amanah Pro for PRO_DAYS, once. Also the price of a month that renews by itself. */
   pro_month: 1,
 } as const;
 export type PaymentKind = keyof typeof PRICES;
@@ -13,6 +13,24 @@ export const PRO_DAYS = 30;
 
 export type PaymentResult =
   { kind: "connect_wallet"; address: string } | { kind: "pro_month"; proUntil: string };
+
+/** Our plan in Pi's subscription contract. */
+export interface RenewalPlan {
+  serviceId: string;
+  /** The most months one approval can cover. */
+  months: number;
+}
+
+/** Someone's Pro that renews by itself. */
+export interface Renewal {
+  subId: string;
+  /** False once they stopped it: Pro then ends at `endsAt`. */
+  on: boolean;
+  endsAt: string;
+  monthsLeft: number;
+  /** The next month needs their approval first. */
+  needsApproval: boolean;
+}
 
 export interface WalletStatus {
   address: string | null;

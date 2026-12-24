@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
-import { ApiError, handle } from "@/lib/api/errors";
+import { requireCron } from "@/lib/api/cron";
+import { handle } from "@/lib/api/errors";
 import { forgetOldLimits } from "@/lib/api/rate-limit";
 import { getDb } from "@/lib/db";
 import { checkIntents, watchableIntents } from "@/lib/intents/service";
@@ -9,20 +9,12 @@ import { recomputeRanks } from "@/lib/trust/service";
 
 export const maxDuration = 300;
 
-function authorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return process.env.NODE_ENV !== "production";
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
 /**
  * Everything that shouldn't depend on someone having the app open. Vercel Cron
  * sends the bearer secret.
  */
 export const GET = handle(async (request: Request) => {
-  if (!authorized(request)) throw new ApiError("unauthorized");
+  requireCron(request);
   const db = await getDb();
   const open = await watchableIntents(db);
   const { settled, failedWallets } = await checkIntents(db, open);

@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { CheckRecord } from "./check-record";
 import { ProblemSign } from "./icons";
 import { PayFromPage } from "./pay-from-page";
 import { Face, People } from "./people";
@@ -13,14 +14,19 @@ import type { Locale } from "@/i18n/routing";
 import { getDb } from "@/lib/db";
 import { listingsOf } from "@/lib/listings/service";
 import { siteUrl } from "@/lib/site";
+import { proofOf } from "@/lib/trust/anchor";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 
 export const loadTrust = cache(async (username: string) => {
   const db = await getDb();
   const user = await findUserByUsername(db, username);
   if (!user) return null;
-  const [trust, listings] = await Promise.all([publicTrust(db, user), listingsOf(db, user.id)]);
-  return { ...trust, listings };
+  const [trust, listings, proof] = await Promise.all([
+    publicTrust(db, user),
+    listingsOf(db, user.id),
+    proofOf(db, user.id),
+  ]);
+  return { ...trust, listings, canCheck: proof !== null };
 });
 
 export async function trustMetadata(locale: Locale, username: string): Promise<Metadata> {
@@ -126,6 +132,12 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
           <p className="max-w-[40em] text-lg font-bold">{t("payOnly")}</p>
           <p className="text-soft text-sm">{t("since", { date: date(trust.memberSince) })}</p>
         </section>
+        {trust.canCheck && (
+          <CheckRecord
+            name={name}
+            now={{ people, trades: trust.settledTrades, problems: trust.problems }}
+          />
+        )}
       </PayFromPage>
 
       <footer className="page mt-auto flex flex-col gap-2 text-sm">

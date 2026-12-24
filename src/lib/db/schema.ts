@@ -235,6 +235,37 @@ export const trustScores = pgTable("trust_scores", {
   computedAt: ts("computed_at").notNull(),
 });
 
+/** Each fingerprint of all records that was saved on Pi's blockchain. */
+export const trustAnchors = pgTable(
+  "trust_anchors",
+  {
+    id: id(),
+    contractId: text("contract_id").notNull(),
+    /** Its number in the contract. */
+    number: integer("number").notNull(),
+    root: text("root").notNull(),
+    people: integer("people").notNull(),
+    txid: text("txid").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("trust_anchors_number").on(t.contractId, t.number)],
+);
+
+/** What anyone needs to check one person's record against the newest fingerprint. */
+export const trustProofs = pgTable("trust_proofs", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  anchorId: uuid("anchor_id")
+    .notNull()
+    .references(() => trustAnchors.id),
+  /** The record exactly as it was fingerprinted. */
+  record: text("record").notNull(),
+  /** Random, so a deleted record can't be guessed back from its fingerprint. */
+  salt: text("salt").notNull(),
+  path: jsonb("path").$type<string[]>().notNull(),
+});
+
 export const scamChecks = pgTable(
   "scam_checks",
   {
@@ -289,6 +320,36 @@ export const walletLinks = pgTable(
   },
   (t) => [index("wallet_links_user").on(t.userId)],
 );
+
+/** What the blockchain last said about someone's Pro that renews by itself. */
+export const proRenewals = pgTable("pro_renewals", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  wallet: text("wallet").notNull(),
+  /** Its number in Pi's subscription contract. */
+  subId: text("sub_id").notNull(),
+  autoRenew: boolean("auto_renew").notNull(),
+  endsAt: ts("ends_at").notNull(),
+  /** How many more months this person has approved. */
+  monthsLeft: integer("months_left").notNull(),
+  /** An approval runs out after 180 days, whatever is left of it. */
+  approvedUntil: ts("approved_until").notNull(),
+  checkedAt: ts("checked_at").notNull(),
+});
+
+/** Payments from AI agents for one answer each (x402). */
+export const agentPayments = pgTable("agent_payments", {
+  /** The transaction's hash, so one payment can never buy two things. */
+  txHash: text("tx_hash").primaryKey(),
+  payer: text("payer").notNull(),
+  resource: text("resource").notNull(),
+  amount: piAmount("amount").notNull(),
+  network: networkEnum("network").notNull(),
+  status: text("status").$type<"sending" | "settled" | "failed">().notNull(),
+  createdAt: createdAt(),
+  settledAt: ts("settled_at"),
+});
 
 /** Counters behind limits that must hold on every server at once. */
 export const rateLimits = pgTable("rate_limits", {

@@ -53,6 +53,13 @@ export interface PiSubscriptionApi {
     options?: ExecuteOptions,
   ): Promise<unknown>;
   getMerchantServices(merchant: string, options?: ExecuteOptions): Promise<unknown>;
+  extendSubscription(
+    subscriber: string,
+    subId: string,
+    periods: string,
+    options?: ExecuteOptions,
+  ): Promise<unknown>;
+  cancel(subscriber: string, subId: string, options?: ExecuteOptions): Promise<unknown>;
   isSubscriptionActive(subscriber: string, serviceId: string): Promise<unknown>;
 }
 

@@ -94,7 +94,7 @@
     "heading": "Untuk kamu yang sering berjualan",
     "gainThings": "Pasang sampai 50 barang, bukan hanya 3.",
     "gainNumbers": "Lihat penghasilanmu, barang terlaris, dan berapa pembeli yang kembali.",
-    "price": "{amount} Pi untuk {days} hari. Tidak diperpanjang otomatis, jadi kamu hanya membayar kalau mau.",
+    "price": "{amount} Pi untuk {days} hari, dibayar sekali.",
     "fairTitle": "Pro tidak mengubah catatanmu.",
     "fairBody": "Tidak ada yang bisa membeli catatan yang lebih baik di Amanah, dan pemeriksaan kedua tidak memihak. Halamanmu tidak menunjukkan bahwa kamu memakai Pro.",
     "buy": "Bayar {amount} Pi untuk {days} hari",
@@ -118,7 +118,14 @@
     "addressExample": "kain-bu-sari",
     "addressRule": "3 sampai 30 huruf, angka, atau tanda hubung. Bisa diganti setiap 30 hari, dan alamat lama tetap berfungsi.",
     "addressSave": "Pakai alamat ini",
-    "addressWait": "Kamu bisa menggantinya mulai {date}."
+    "addressWait": "Kamu bisa menggantinya mulai {date}.",
+    "renewStart": "Bayar {amount} Pi setiap bulan",
+    "renewBody": "Kalau kamu bayar setiap bulan, Pro diperpanjang otomatis sampai kamu menghentikannya. Kamu menyetujui {count, plural, other {# bulan}} di muka di dompet kamu sendiri, tidak pernah lebih dari itu, dan kamu bisa berhenti di sini kapan saja.",
+    "renewsOn": "Pro akan diperpanjang pada {date}",
+    "renewLeft": "{amount} Pi diambil dari dompet kamu setiap bulan. Kamu sudah menyetujui {count, plural, other {# bulan lagi}}.",
+    "renewNeeds": "Pro akan berakhir pada {date}, karena kamu belum menyetujui bulan tambahan.",
+    "renewExtend": "Setujui {count, plural, other {# bulan lagi}}",
+    "renewStop": "Berhenti bayar setiap bulan"
   },
   "Invite": {
     "title": "Undang orang",
@@ -204,7 +211,16 @@
     "cardHonestBody": "Pembeli lebih percaya kartu yang tidak menyembunyikan apa pun.",
     "liveRecord": "Cek catatan terbaru sebelum membayar",
     "asOf": "Per {date}",
-    "newShort": "Artinya baru, bukan buruk."
+    "newShort": "Artinya baru, bukan buruk.",
+    "checkTitle": "Periksa sendiri",
+    "checkBody": "Amanah secara rutin menyimpan sidik jari setiap catatan di blockchain Pi, di mana tidak ada yang bisa mengubahnya. Ponsel kamu bisa membandingkan catatan {name} dengan itu.",
+    "checkButton": "Periksa catatan ini",
+    "checkBusy": "Bertanya ke blockchain Pi…",
+    "checkMatches": "Catatan ini cocok dengan blockchain Pi.",
+    "checkSaved": "Tersimpan pada {date}: {people, plural, =0 {belum ada siapa pun} other {# orang berbeda}}, {trades, plural, =0 {tidak ada transaksi} other {# transaksi}}, {problems, plural, =0 {tidak ada masalah} other {# masalah}}.",
+    "checkSince": "Apa yang terjadi sejak itu belum ada di dalamnya.",
+    "checkDiffers": "Ini tidak cocok dengan yang disimpan di blockchain Pi. Jangan mengandalkan catatan ini.",
+    "checkFailed": "Blockchain Pi tidak menjawab. Coba lagi dalam satu menit."
   },
   "Receive": {
     "title": "Terima uang",
@@ -502,7 +518,8 @@
     "staysBody": "Pembayarannya sendiri. Itu terbuka di Pi dan tidak bisa dihapus siapa pun. Di sini pembayaran tetap ada tanpa namamu, agar catatan orang lain tetap benar.",
     "recordGoes": "Catatanmu juga hilang. Jika kembali, kamu mulai lagi tanpa pembeli.",
     "deletedBody": "Kamu sudah keluar. Kamu bisa menutup halaman ini.",
-    "startAgain": "Mulai lagi"
+    "startAgain": "Mulai lagi",
+    "deleteAnyway": "Tetap hapus"
   },
   "Errors": {
     "generic": "Belum berhasil. Periksa koneksimu lalu coba lagi.",
@@ -541,7 +558,10 @@
     "address_reserved": "Alamat itu bisa disangka milik Pi, Amanah, atau pihak resmi. Pilih yang lain.",
     "address_taken": "Alamat itu sudah dipakai. Pilih yang lain.",
     "address_too_soon": "Kamu mengganti alamat kurang dari 30 hari yang lalu.",
-    "second_look_closed": "Pemeriksaan kedua sudah tidak bisa diminta."
+    "second_look_closed": "Pemeriksaan kedua sudah tidak bisa diminta.",
+    "renewal_failed": "Pi tidak bisa melakukan ini, jadi tidak ada yang berubah. Periksa apakah dompet kamu punya cukup Pi, lalu coba lagi.",
+    "renewal_pending": "Pi masih memprosesnya. Buka halaman ini lagi dalam satu menit, dan jangan menyetujuinya dua kali.",
+    "renewal_running": "Pro kamu masih diperpanjang otomatis, dan akan terus mengambil Pi dari dompet kamu. Hentikan dulu di halaman Amanah Pro."
   },
   "Shop": {
     "title": "Barang jualan saya",

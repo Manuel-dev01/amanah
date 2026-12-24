@@ -9,6 +9,10 @@ export interface NetworkConfig {
   id: PiNetwork;
   horizonUrl: string;
   passphrase: string;
+  /** Where smart contracts are called. Null while Pi has them only on Testnet. */
+  rpcUrl: string | null;
+  /** Amanah's own wallet, which is public. Null until this network has one. */
+  appWallet: string | null;
 }
 
 export const NETWORKS: Record<PiNetwork, NetworkConfig> = {
@@ -16,6 +20,8 @@ export const NETWORKS: Record<PiNetwork, NetworkConfig> = {
     id: "testnet",
     horizonUrl: "https://api.testnet.minepi.com",
     passphrase: "Pi Testnet",
+    rpcUrl: "https://rpc.testnet.minepi.com",
+    appWallet: "GDMZ3TBQ556EJVD2SRLQKCX6K26T46QMP43CNNVBWHIH7X2F24AXYI2G",
   },
   // Confirmed 2026-12-23 from the Horizon root document at this URL
   // (network_passphrase "Pi Network"). See SPIKES.md, S6.
@@ -23,6 +29,8 @@ export const NETWORKS: Record<PiNetwork, NetworkConfig> = {
     id: "mainnet",
     horizonUrl: "https://api.mainnet.minepi.com",
     passphrase: "Pi Network",
+    rpcUrl: null,
+    appWallet: null,
   },
 };
 

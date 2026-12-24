@@ -8,7 +8,7 @@ import { LANGUAGES } from "@/i18n/languages";
 import { routing } from "@/i18n/routing";
 import type { MySettings } from "@/app/api/me/route";
 import { shortAddress, type WalletStatus } from "@/lib/payments/terms";
-import { api } from "@/lib/client/api";
+import { api, ApiFailure } from "@/lib/client/api";
 import { setPersona } from "@/lib/client/persona";
 import { signOut } from "@/lib/client/pi-sign-in";
 import { setSession, useViewer } from "@/lib/client/session";
@@ -319,15 +319,18 @@ function Delete({ onBack, onGone }: { onBack: () => void; onGone: () => void }) 
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** They were told that their Pro still renews, and may go on all the same. */
+  const [anyway, setAnyway] = useState(false);
   async function remove() {
     setBusy(true);
     setError(null);
     try {
-      await api("/api/me", { method: "DELETE" });
+      await api(`/api/me${anyway ? "?anyway=1" : ""}`, { method: "DELETE" });
       onGone();
       setPersona(null);
       setSession(null);
     } catch (failure) {
+      if (failure instanceof ApiFailure && failure.reason === "renewal_running") setAnyway(true);
       setError(errorText(failure));
       setBusy(false);
     }
@@ -341,7 +344,7 @@ function Delete({ onBack, onGone }: { onBack: () => void; onGone: () => void }) 
         <>
           {error && <ErrorLine>{error}</ErrorLine>}
           <Button variant="danger" onClick={remove} disabled={busy}>
-            {t("delete")}
+            {t(anyway ? "deleteAnyway" : "delete")}
           </Button>
           <Button variant="link" size="sm" onClick={onBack} disabled={busy}>
             {t("cancel")}

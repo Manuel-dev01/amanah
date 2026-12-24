@@ -53,6 +53,46 @@ async function trade(item: string): Promise<string> {
   return mine.id;
 }
 
+/** Pro that renews by itself, against a pretend subscription contract. */
+async function renewals() {
+  const change = async (action: string) =>
+    (await ok(BUYER, "POST", "/api/dev/renewal", { action })).renewal;
+  assert.ok((await change("start")).on);
+  const pro = await ok(BUYER, "GET", "/api/pro");
+  assert.ok(pro.until && pro.sales && pro.renewal.monthsLeft === 5);
+  const refused = await call(BUYER, "DELETE", "/api/me");
+  assert.deepEqual([refused.status, refused.json.reason], [409, "renewal_running"]);
+  assert.ok((await change("lastMonth")).needsApproval);
+  assert.ok(!(await change("extend")).needsApproval);
+  assert.ok(!(await change("stop")).on);
+  step("Pro renews by itself, can be approved for longer and stopped");
+}
+
+/** What an AI agent sees before it pays. Paying for real needs a wallet. */
+async function agents() {
+  const url = `${base}/api/v1/report/${SELLER}`;
+  const asked = await fetch(url);
+  const terms = JSON.parse(atob(asked.headers.get("payment-required")!));
+  assert.equal(asked.status, 402);
+  assert.equal(terms.accepts[0].amount, "100000");
+  const junk = await fetch(url, { headers: { "payment-signature": btoa("{}") } });
+  assert.deepEqual([junk.status, (await junk.json()).error], [402, "invalid_payload"]);
+  assert.equal((await fetch(`${base}/api/v1/report/nobody_here`)).status, 404);
+  const tool = await fetch(`${base}/api/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "get_trust_report", arguments: { username: SELLER } },
+    }),
+  });
+  const { result } = (await tool.json()) as Json;
+  assert.ok(result.isError && result.structuredContent.accepts[0].payTo.startsWith("G"));
+  step("AI agents are told the price, and pay nothing for a wrong name");
+}
+
 /** Waits for the mediator to suggest something. */
 async function suggestion(id: string): Promise<{ outcome: string; seconds: number }> {
   const start = Date.now();
@@ -100,6 +140,8 @@ async function main() {
 
   await ok(SELLER, "PUT", `/api/trades/${bad}/dispute/answer`, { accept: false });
   await ok(SELLER, "POST", "/api/dev/payment", { kind: "pro_month" });
+  await renewals();
+  await agents();
   await ok(BUYER, "POST", `/api/trades/${bad}/dispute/second`);
   const second = await suggestion(bad);
   assert.equal(second.outcome, "mine");

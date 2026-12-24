@@ -94,7 +94,7 @@
     "heading": "Para sa mga madalas magbenta",
     "gainThings": "Mag-list ng hanggang 50 na bagay na ibinebenta mo, imbes na 3.",
     "gainNumbers": "Makita ang kinita mo, kung ano ang pinakamabenta, at kung ilang buyer ang bumabalik.",
-    "price": "{amount} Pi para sa {days} araw. Hindi ito nagre-renew nang mag-isa, kaya magbabayad ka lang kapag pinili mo.",
+    "price": "{amount} Pi para sa {days} araw, isang beses lang babayaran.",
     "fairTitle": "Hindi binabago ng Pro ang record mo.",
     "fairBody": "Walang makakabili ng mas magandang record sa Amanah, at hindi puwedeng pumanig ang second look. Hindi nakalagay sa page mo na may Pro ka.",
     "buy": "Magbayad ng {amount} Pi para sa {days} araw",
@@ -118,7 +118,14 @@
     "addressExample": "ada-fabrics",
     "addressRule": "3 hanggang 30 na letra, numero o dash. Puwede mong palitan tuwing 30 araw, at gumagana pa rin ang mga lumang address.",
     "addressSave": "Gamitin ang address na ito",
-    "addressWait": "Puwede mo itong palitan simula {date}."
+    "addressWait": "Puwede mo itong palitan simula {date}.",
+    "renewStart": "Magbayad ng {amount} Pi bawat buwan",
+    "renewBody": "Kapag nagbayad ka bawat buwan, kusang magre-renew ang Pro hanggang ihinto mo. Mag-a-approve ka ng {count, plural, other {# buwan}} nang maaga sa sarili mong wallet, hindi lalampas doon, at puwede mo itong ihinto dito anumang oras.",
+    "renewsOn": "Magre-renew ang Pro sa {date}",
+    "renewLeft": "Kukunin ang {amount} Pi sa wallet mo bawat buwan. Nag-approve ka ng {count, plural, other {# pang buwan}}.",
+    "renewNeeds": "Magtatapos ang Pro sa {date}, dahil hindi ka pa nag-approve ng mas maraming buwan.",
+    "renewExtend": "Mag-approve ng {count, plural, other {# pang buwan}}",
+    "renewStop": "Ihinto ang pagbabayad bawat buwan"
   },
   "Invite": {
     "title": "Mag-invite ng mga tao",
@@ -204,7 +211,16 @@
     "cardHonestBody": "Mas tiwala ang mga buyer sa card kapag wala itong tinatago.",
     "liveRecord": "I-check ang live record bago ka magbayad",
     "asOf": "Hanggang {date}",
-    "newShort": "Ibig sabihin, bago iyon, hindi masama."
+    "newShort": "Ibig sabihin, bago iyon, hindi masama.",
+    "checkTitle": "I-check mo mismo",
+    "checkBody": "Regular na nagse-save ang Amanah ng fingerprint ng bawat record sa blockchain ng Pi, kung saan walang sinumang makakapagbago nito. Puwedeng i-compare ng phone mo ang record ni {name} sa fingerprint na ito.",
+    "checkButton": "I-check ang record na ito",
+    "checkBusy": "Nagtatanong sa blockchain ng Pi…",
+    "checkMatches": "Tugma ang record na ito sa blockchain ng Pi.",
+    "checkSaved": "Naka-save noong {date}: {people, plural, =0 {wala pang tao} =1 {# tao} other {# magkakaibang tao}}, {trades, plural, =0 {walang trade} other {# trade}}, {problems, plural, =0 {walang problema} other {# problema}}.",
+    "checkSince": "Wala pa rito ang mga nangyari mula noon.",
+    "checkDiffers": "Hindi ito tugma sa naka-save sa blockchain ng Pi. Huwag kang umasa sa record na ito.",
+    "checkFailed": "Hindi sumagot ang blockchain ng Pi. Subukan mo ulit pagkatapos ng isang minuto."
   },
   "Receive": {
     "title": "Tumanggap ng bayad",
@@ -502,7 +518,8 @@
     "staysBody": "Ang mga payment mismo. Public sila sa Pi at walang makakapag-alis ng mga ito. Dito, naiiwan sila nang walang pangalan mo, para tama pa rin ang record ng ibang tao.",
     "recordGoes": "Mawawala rin ang record mo. Kapag bumalik ka, magsisimula ka ulit na walang buyer.",
     "deletedBody": "Naka-sign out ka na. Puwede mo nang isara ang page na ito.",
-    "startAgain": "Magsimula ulit"
+    "startAgain": "Magsimula ulit",
+    "deleteAnyway": "Burahin pa rin"
   },
   "Errors": {
     "generic": "Hindi gumana. Check mo ang connection mo at subukan ulit.",
@@ -541,7 +558,10 @@
     "address_reserved": "Puwedeng magmukhang Pi, Amanah, o opisyal ang address na iyan. Pumili ka ng iba.",
     "address_taken": "May gumagamit na ng address na iyan. Pumili ka ng iba.",
     "address_too_soon": "Wala pang 30 araw mula nang nagpalit ka ng address.",
-    "second_look_closed": "Hindi na puwede ang second look."
+    "second_look_closed": "Hindi na puwede ang second look.",
+    "renewal_failed": "Hindi ito nagawa ng Pi, kaya walang nagbago. Tingnan mo kung may sapat na Pi ang wallet mo, tapos subukan mo ulit.",
+    "renewal_pending": "Ginagawa pa ito ng Pi. Buksan mo ulit ang page na ito pagkatapos ng isang minuto, at huwag mo itong i-approve nang dalawang beses.",
+    "renewal_running": "Nagre-renew pa rin nang kusa ang Pro mo, at patuloy pa itong kukuha ng Pi sa wallet mo. Ihinto mo muna ito sa Amanah Pro page."
   },
   "Shop": {
     "title": "Mga binebenta ko",

@@ -94,7 +94,7 @@
     "heading": "Dành cho người bán thường xuyên",
     "gainThings": "Đăng tối đa 50 món thay vì 3.",
     "gainNumbers": "Xem bạn thu được bao nhiêu, món nào bán chạy và bao nhiêu người mua quay lại.",
-    "price": "{amount} Pi cho {days} ngày. Gói không tự gia hạn, nên bạn chỉ trả khi muốn.",
+    "price": "{amount} Pi cho {days} ngày, thanh toán một lần.",
     "fairTitle": "Pro không thay đổi hồ sơ của bạn.",
     "fairBody": "Không ai có thể mua hồ sơ đẹp hơn trên Amanah, và lần xem lại không thiên vị bên nào. Trang của bạn không cho biết bạn dùng Pro.",
     "buy": "Trả {amount} Pi cho {days} ngày",
@@ -118,7 +118,14 @@
     "addressExample": "vai-dep-lan",
     "addressRule": "3 đến 30 chữ cái không dấu, số hoặc dấu gạch ngang. Bạn có thể đổi mỗi 30 ngày, địa chỉ cũ vẫn dùng được.",
     "addressSave": "Dùng địa chỉ này",
-    "addressWait": "Bạn có thể đổi từ {date}."
+    "addressWait": "Bạn có thể đổi từ {date}.",
+    "renewStart": "Trả {amount} Pi mỗi tháng",
+    "renewBody": "Nếu bạn trả mỗi tháng, Pro sẽ tự gia hạn cho đến khi bạn dừng gia hạn. Bạn duyệt trước {count, plural, other {# tháng}} trong ví của chính bạn, không bao giờ nhiều hơn thế, và bạn có thể dừng tại đây bất cứ lúc nào.",
+    "renewsOn": "Pro sẽ gia hạn vào {date}",
+    "renewLeft": "Mỗi tháng, {amount} Pi sẽ được lấy từ ví của bạn. Bạn đã duyệt {count, plural, other {# tháng nữa}}.",
+    "renewNeeds": "Pro sẽ kết thúc vào {date}, vì bạn chưa duyệt thêm tháng nào.",
+    "renewExtend": "Duyệt {count, plural, other {# tháng nữa}}",
+    "renewStop": "Ngừng trả mỗi tháng"
   },
   "Invite": {
     "title": "Mời mọi người",
@@ -204,7 +211,16 @@
     "cardHonestBody": "Người mua tin một tấm thẻ hơn khi nó không giấu gì.",
     "liveRecord": "Xem hồ sơ trực tiếp trước khi trả tiền",
     "asOf": "Tính đến {date}",
-    "newShort": "Nghĩa là mới, không phải là xấu."
+    "newShort": "Nghĩa là mới, không phải là xấu.",
+    "checkTitle": "Tự kiểm tra",
+    "checkBody": "Amanah thường xuyên lưu một dấu vân tay số của mỗi hồ sơ trên blockchain của Pi, nơi không ai có thể thay đổi nó. Điện thoại của bạn có thể so sánh hồ sơ của {name} với dấu vân tay số đó.",
+    "checkButton": "Kiểm tra hồ sơ này",
+    "checkBusy": "Đang hỏi blockchain của Pi…",
+    "checkMatches": "Hồ sơ này khớp với blockchain của Pi.",
+    "checkSaved": "Đã lưu vào {date}: {people, plural, =0 {chưa có ai} =1 {# người} other {# người khác nhau}}, {trades, plural, =0 {không có giao dịch nào} other {# giao dịch}}, {problems, plural, =0 {không có vấn đề nào} other {# vấn đề}}.",
+    "checkSince": "Những gì đã xảy ra kể từ lúc đó vẫn chưa có trong bản lưu này.",
+    "checkDiffers": "Hồ sơ này không khớp với những gì đã được lưu trên blockchain của Pi. Đừng dựa vào hồ sơ này.",
+    "checkFailed": "Chuỗi khối của Pi không phản hồi. Hãy thử lại sau một phút."
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -502,7 +518,8 @@
     "staysBody": "Chính các khoản thanh toán. Chúng công khai trên Pi và không ai xóa được. Ở đây chúng vẫn còn nhưng không có tên bạn, để hồ sơ của người khác vẫn đúng.",
     "recordGoes": "Hồ sơ của bạn cũng mất. Nếu quay lại, bạn bắt đầu từ đầu, không có người mua nào.",
     "deletedBody": "Bạn đã đăng xuất. Bạn có thể đóng trang này.",
-    "startAgain": "Bắt đầu lại"
+    "startAgain": "Bắt đầu lại",
+    "deleteAnyway": "Vẫn xóa"
   },
   "Errors": {
     "generic": "Không thực hiện được. Hãy kiểm tra kết nối rồi thử lại.",
@@ -541,7 +558,10 @@
     "address_reserved": "Địa chỉ này dễ bị nhầm là của Pi, Amanah hoặc bên chính thức. Hãy chọn địa chỉ khác.",
     "address_taken": "Địa chỉ này đã có người dùng. Hãy chọn địa chỉ khác.",
     "address_too_soon": "Bạn vừa đổi địa chỉ chưa đầy 30 ngày trước.",
-    "second_look_closed": "Không thể xem lại lần hai nữa."
+    "second_look_closed": "Không thể xem lại lần hai nữa.",
+    "renewal_failed": "Pi không thể thực hiện việc này, nên không có gì thay đổi. Hãy kiểm tra xem ví của bạn có đủ Pi không, rồi thử lại.",
+    "renewal_pending": "Pi vẫn đang xử lý. Hãy mở lại trang này sau một phút, và đừng duyệt hai lần.",
+    "renewal_running": "Pro của bạn vẫn tự gia hạn, và sẽ tiếp tục lấy Pi từ ví của bạn. Hãy dừng nó trước, trên trang Amanah Pro."
   },
   "Shop": {
     "title": "Món tôi bán",

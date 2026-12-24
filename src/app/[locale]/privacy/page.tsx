@@ -16,7 +16,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         <li>Your Pi username, and an ID for you that Pi creates only for this app.</li>
         <li>
           Your Pi wallet address, so payments can be matched to you. It comes from the 0.01 Pi you
-          pay when you connect your wallet. We also keep the IDs of payments you make to Amanah.
+          pay when you connect your wallet. We also keep the IDs of payments you make to Amanah, and
+          when Pro that renews by itself is paid next.
         </li>
         <li>
           Whether you&apos;re verified. Pi checks people&apos;s identity before they can use a
@@ -44,7 +45,13 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         if you added one, when you joined, what you sell, and totals such as how many different
         verified people have paid you. If a buyer reports a problem, it shows the date, the kind of
         problem and where it stands, but not who reported it or what they wrote. It doesn&apos;t
-        list your trades or who you traded with.
+        list your trades or who you traded with. Apps and AI agents can get the same facts, and how
+        many trades, buyers and problems you had in each month.
+      </p>
+      <p>
+        We regularly save one fingerprint of all records together on Pi&apos;s blockchain (Testnet
+        for now), so anyone can check that we didn&apos;t change one afterwards. It contains no
+        names, and nobody can turn it back into a record.
       </p>
       <p>
         When someone opens your payment code, you see their username and whether they are reading or
@@ -77,7 +84,9 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <p>
         Use &quot;Delete my data&quot; in Settings. Your username, wallet address, city, listings
         and problem reports are removed straight away. Trades stay without your name, so other
-        people&apos;s records remain correct. Nobody can remove a payment from the Pi blockchain.
+        people&apos;s records remain correct. Nobody can remove a payment from the Pi blockchain. If
+        your Pro renews by itself, stop it first, because deleting your account here can&apos;t stop
+        payments you approved in your wallet.
       </p>
     </Prose>
   );

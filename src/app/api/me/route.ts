@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { handle, readJson } from "@/lib/api/errors";
+import { ApiError, handle, readJson } from "@/lib/api/errors";
 import { withinLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { checkIntents, recentTrades, watchableIntents } from "@/lib/intents/service";
 import { notificationsEnabled } from "@/lib/notifications";
+import { renewalOf } from "@/lib/payments/renewal";
 import { publicTrust } from "@/lib/trust/service";
 import { deleteUser, updateSettings } from "@/lib/users/service";
 import { walletStatus } from "@/lib/payments/service";
@@ -63,6 +64,12 @@ export const PATCH = handle(async (request: Request) => {
 
 export const DELETE = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
-  await deleteUser(await getDb(), viewer);
+  const db = await getDb();
+  // Deleting the account can't stop a contract that charges their wallet.
+  const anyway = new URL(request.url).searchParams.get("anyway") === "1";
+  if (!anyway && (await renewalOf(db, viewer))?.on) {
+    throw new ApiError("conflict", "renewal_running");
+  }
+  await deleteUser(db, viewer);
   return Response.json({ deleted: true });
 });
