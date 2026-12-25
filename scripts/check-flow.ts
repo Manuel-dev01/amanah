@@ -94,7 +94,7 @@ async function agents() {
 }
 
 /** Waits for the mediator to suggest something. */
-async function suggestion(id: string): Promise<{ outcome: string; seconds: number }> {
+async function suggestion(id: string): Promise<{ key: string; outcome: string; seconds: number }> {
   const start = Date.now();
   let view: Json;
   do {
@@ -104,6 +104,7 @@ async function suggestion(id: string): Promise<{ outcome: string; seconds: numbe
   assert.ok(view.dispute.proposal, "the AI mediator never answered");
   console.log("    ", JSON.stringify(view.dispute.proposal));
   return {
+    key: view.dispute.proposal.key,
     outcome: view.dispute.proposal.outcome,
     seconds: Math.round((Date.now() - start) / 1000),
   };
@@ -138,7 +139,10 @@ async function main() {
   assert.equal(first.outcome, "mine");
   step(`AI mediator sided with the buyer after ${first.seconds} s`);
 
-  await ok(SELLER, "PUT", `/api/trades/${bad}/dispute/answer`, { accept: false });
+  await ok(SELLER, "PUT", `/api/trades/${bad}/dispute/answer`, {
+    accept: false,
+    suggestion: first.key,
+  });
   await ok(SELLER, "POST", "/api/dev/payment", { kind: "pro_month" });
   await renewals();
   await agents();
@@ -147,8 +151,14 @@ async function main() {
   assert.equal(second.outcome, "mine");
   step(`the seller refused, and three fresh readers agreed after ${second.seconds} s`);
 
-  await ok(BUYER, "PUT", `/api/trades/${bad}/dispute/answer`, { accept: true });
-  await ok(SELLER, "PUT", `/api/trades/${bad}/dispute/answer`, { accept: true });
+  await ok(BUYER, "PUT", `/api/trades/${bad}/dispute/answer`, {
+    accept: true,
+    suggestion: second.key,
+  });
+  await ok(SELLER, "PUT", `/api/trades/${bad}/dispute/answer`, {
+    accept: true,
+    suggestion: second.key,
+  });
   assert.equal((await ok(BUYER, "GET", `/api/trades/${bad}`)).dispute.status, "resolved");
   step("both accept, the report is settled");
 

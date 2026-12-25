@@ -20,7 +20,8 @@ export async function updateSettings(
 
 /**
  * "Delete my data". The row stays as an anonymous node so that other people's
- * records don't change; everything that could identify the person goes.
+ * records don't change; everything that could identify the person goes. Only
+ * `personKey` stays, so coming back can't add a second buyer to a record.
  */
 export async function deleteUser(db: Db, user: User, now = new Date()) {
   await db.transaction(async (tx) => {
@@ -33,7 +34,10 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
     await tx.delete(schema.trustProofs).where(eq(schema.trustProofs.userId, user.id));
     await retireAddresses(tx, user.id);
     await tx.delete(trustScores).where(eq(trustScores.userId, user.id));
-    await tx.update(scamChecks).set({ userId: null }).where(eq(scamChecks.userId, user.id));
+    await tx
+      .update(scamChecks)
+      .set({ userId: null, reasons: [], nextStep: "" })
+      .where(eq(scamChecks.userId, user.id));
     await tx
       .update(intents)
       .set({ status: "cancelled" })
@@ -43,6 +47,7 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
       .set({ sellerWallet: GONE, item: null })
       .where(eq(intents.sellerId, user.id));
     await tx.update(intents).set({ buyerId: null }).where(eq(intents.buyerId, user.id));
+    await tx.update(intents).set({ creatorId: null }).where(eq(intents.creatorId, user.id));
     await tx.update(trades).set({ buyerWallet: GONE }).where(eq(trades.buyerId, user.id));
     await tx.update(ratings).set({ note: null }).where(eq(ratings.raterId, user.id));
 
@@ -54,11 +59,13 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
     for (const { dispute } of own) {
       await tx
         .update(disputes)
-        .set(
-          dispute.openedBy === user.id
+        .set({
+          // Written from what both of them said.
+          aiSummary: null,
+          ...(dispute.openedBy === user.id
             ? { openerStatement: GONE }
-            : { responderStatement: dispute.responderStatement && GONE },
-        )
+            : { responderStatement: dispute.responderStatement && GONE }),
+        })
         .where(eq(disputes.id, dispute.id));
     }
 

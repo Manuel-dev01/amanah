@@ -9,7 +9,7 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
   return (
     <Prose>
       <h1>Terms of use</h1>
-      <p>Draft, last updated 24 December 2026. It applies once Amanah launches.</p>
+      <p>Last updated 25 December 2026.</p>
 
       <h2>What Amanah does</h2>
       <p>
@@ -26,14 +26,14 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
 
       <h2>Amanah Pro</h2>
       <p>
-        Pro is optional, and the price is shown before you pay. You can pay once for 30 days, or
-        every month. If you pay every month, you approve a few months in your own wallet, and
-        Pi&apos;s subscription contract takes one payment a month until you stop it in Amanah or in
-        your wallet. You then keep Pro until the end of the month you paid for. We don&apos;t refund
-        days you don&apos;t use. When Pro ends, the things you already listed stay up, but you
-        can&apos;t add more than the free number. Pro never changes your trust record. When one of
-        two people has it, either of them can ask once for a second reading of a reported problem.
-        The readers don&apos;t know who asked or who has Pro.
+        Pro is optional, and the price is shown before you pay. You can pay once for 30 days or,
+        where Amanah offers it, every month. If you pay every month, you approve a few months in
+        your own wallet, and Pi&apos;s subscription contract takes one payment a month until you
+        stop it in Amanah or in your wallet. You then keep Pro until the end of the month you paid
+        for. We don&apos;t refund days you don&apos;t use. When Pro ends, the things you already
+        listed stay up, but you can&apos;t add more than the free number. Pro never changes your
+        trust record. When one of two people has it, either of them can ask once for a second
+        reading of a reported problem. The readers don&apos;t know who asked or who has Pro.
       </p>
       <p>
         A shop address can&apos;t suggest that you are Pi Network, Amanah or anyone else. We can

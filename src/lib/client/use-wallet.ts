@@ -8,12 +8,19 @@ import { api } from "./api";
 export function useWallet() {
   const [wallet, setWallet] = useState<WalletStatus>();
   const [error, setError] = useState<unknown>(null);
-  const reload = useCallback(() => {
-    api<WalletStatus>("/api/wallet").then((status) => {
-      setError(null);
-      setWallet(status);
-    }, setError);
-  }, []);
-  useEffect(reload, [reload]);
-  return { wallet, error, reload };
+  const reload = useCallback(
+    () =>
+      api<WalletStatus>("/api/wallet").then((status) => {
+        setError(null);
+        setWallet(status);
+      }, setError),
+    [],
+  );
+  useEffect(() => void reload(), [reload]);
+  /** After connecting one, which already told us the address. */
+  const connected = useCallback(
+    (address: string) => setWallet((old) => ({ open: true, ...old, address })),
+    [],
+  );
+  return { wallet, error, reload, connected };
 }

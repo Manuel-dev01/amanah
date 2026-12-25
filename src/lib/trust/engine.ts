@@ -30,9 +30,11 @@ export interface TrustPerson {
   /** Earliest known activity: wallet history or joining Amanah, whichever is older. */
   since: Date;
   city: string | null;
+  /** The same for every account one person has had. */
+  person?: string | null;
 }
 
-export type FlagCode = "reciprocal" | "isolated_cluster" | "new_account_burst";
+export type FlagCode = "reciprocal" | "circle" | "isolated_cluster" | "new_account_burst";
 export interface TrustFlag {
   code: FlagCode;
   reason: string;
@@ -54,6 +56,7 @@ export interface TrustResult {
 
 const FLAG_WEIGHT: Record<FlagCode, number> = {
   reciprocal: 0.1,
+  circle: 0.1,
   isolated_cluster: 0.25,
   new_account_burst: 0.25,
 };
@@ -94,6 +97,42 @@ function groupByBuyer(trades: readonly VerifiedTrade[]): Map<string, VerifiedTra
   return groups;
 }
 
+/**
+ * Someone who deleted their data and came back is still one person. Joins all
+ * their accounts into the newest, except that an old account's sales don't
+ * become this person's own: their record went with their data.
+ */
+export function joinAccounts(
+  userId: string,
+  trades: readonly TrustTrade[],
+  people: ReadonlyMap<string, TrustPerson>,
+): { trades: TrustTrade[]; people: Map<string, TrustPerson> } {
+  const newest = new Map<string, TrustPerson>();
+  const oldestFirst = [...people.values()].sort((a, b) => a.since.getTime() - b.since.getTime());
+  for (const one of oldestFirst) {
+    const key = one.person ?? one.id;
+    const other = newest.get(key);
+    const keep = other?.id === userId ? other : one;
+    newest.set(key, { ...keep, since: other?.since ?? one.since });
+  }
+  const accountOf = (id: string) => newest.get(people.get(id)?.person ?? id)?.id ?? id;
+  return {
+    people: new Map([...newest.values()].map((one) => [one.id, one])),
+    trades: trades.map((trade) => {
+      const seller = accountOf(trade.sellerId);
+      return {
+        ...trade,
+        buyerId: trade.buyerId && accountOf(trade.buyerId),
+        sellerId:
+          seller === userId && trade.sellerId !== userId ? `before:${trade.sellerId}` : seller,
+      };
+    }),
+  };
+}
+
+const SIMILAR = 0.75;
+const similar = (a: number, b: number) => Math.min(a, b) / Math.max(a, b) >= SIMILAR;
+
 /** A pays B and B pays A in similar amounts: Pi going in a circle. */
 export function findReciprocal(userId: string, trades: readonly VerifiedTrade[]): TrustFlag | null {
   const inbound = new Map<string, number>();
@@ -104,13 +143,75 @@ export function findReciprocal(userId: string, trades: readonly VerifiedTrade[])
   }
   const pairs = [...inbound].filter(([other, received]) => {
     const sent = outbound.get(other) ?? 0;
-    return sent > 0 && Math.min(sent, received) / Math.max(sent, received) >= 0.75;
+    return sent > 0 && similar(sent, received);
   });
   if (pairs.length === 0) return null;
   return {
     code: "reciprocal",
     reason: `${pairs.length} counterparties sent and received similar amounts`,
     counterparties: pairs.map(([other]) => other),
+  };
+}
+
+const CIRCLE_WINDOW_MS = 30 * DAY_MS;
+/** People who trade with this many others are a market, not a circle of friends. */
+const MARKET_SIZE = 3;
+
+/**
+ * A pays B, B pays C and C pays A, in similar amounts within a month: the same
+ * Pi going round. Looks for circles of three and four people.
+ */
+export function findCircle(userId: string, trades: readonly VerifiedTrade[]): TrustFlag | null {
+  const paid = new Map<string, Map<string, { amount: number; last: number }>>();
+  const neighbours = new Map<string, Set<string>>();
+  const meet = (a: string, b: string) => {
+    const known = neighbours.get(a) ?? new Set<string>();
+    neighbours.set(a, known.add(b));
+  };
+  for (const { buyerId, sellerId, amount, settledAt } of trades) {
+    const from = paid.get(buyerId) ?? new Map<string, { amount: number; last: number }>();
+    paid.set(buyerId, from);
+    const edge = from.get(sellerId) ?? { amount: 0, last: 0 };
+    from.set(sellerId, {
+      amount: edge.amount + amount,
+      last: Math.max(edge.last, settledAt.getTime()),
+    });
+    meet(buyerId, sellerId);
+    meet(sellerId, buyerId);
+  }
+
+  const inCircle = new Set<string>();
+  const isMarket = (members: string[]) =>
+    members.every((member) => {
+      const others = [...(neighbours.get(member) ?? [])];
+      return others.filter((id) => id !== userId && !members.includes(id)).length >= MARKET_SIZE;
+    });
+  for (const [buyer, edges] of paid) {
+    const sale = edges.get(userId);
+    if (!sale || buyer === userId) continue;
+    // Follow the same Pi from the seller back to this buyer.
+    const follow = (at: string, between: string[]): string[] | null => {
+      for (const [next, edge] of paid.get(at) ?? []) {
+        if (next === userId || between.includes(next)) continue;
+        if (!similar(edge.amount, sale.amount)) continue;
+        if (Math.abs(edge.last - sale.last) > CIRCLE_WINDOW_MS) continue;
+        if (next === buyer) {
+          // Straight back is `findReciprocal`'s business.
+          if (between.length > 0 && !isMarket([...between, buyer])) return [...between, buyer];
+          continue;
+        }
+        const found = between.length < 2 ? follow(next, [...between, next]) : null;
+        if (found) return found;
+      }
+      return null;
+    };
+    follow(userId, [])?.forEach((member) => inCircle.add(member));
+  }
+  if (inCircle.size === 0) return null;
+  return {
+    code: "circle",
+    reason: `${inCircle.size} counterparties passed similar amounts round in a circle`,
+    counterparties: [...inCircle],
   };
 }
 
@@ -203,21 +304,23 @@ export function edgeMultipliers(flags: readonly TrustFlag[]): Map<string, number
 }
 
 /**
- * @param trades the user's trades plus their counterparties' trades, which the
+ * @param allTrades the user's trades plus their counterparties' trades, which the
  *   cluster check needs
  */
 export function computeTrust(
   userId: string,
-  trades: readonly TrustTrade[],
-  people: ReadonlyMap<string, TrustPerson>,
+  allTrades: readonly TrustTrade[],
+  accounts: ReadonlyMap<string, TrustPerson>,
   now: Date,
 ): TrustResult {
+  const { trades, people } = joinAccounts(userId, allTrades, accounts);
   const verified = trades.filter(countsForTrust);
   const sales = verified.filter((t) => t.sellerId === userId);
   const purchases = verified.filter((t) => t.buyerId === userId);
 
   const flags = [
     findReciprocal(userId, verified),
+    findCircle(userId, verified),
     findIsolatedCluster(userId, verified),
     findNewAccountBurst(userId, verified, people),
   ].filter((flag): flag is TrustFlag => flag !== null);

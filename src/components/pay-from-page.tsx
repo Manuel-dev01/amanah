@@ -18,11 +18,14 @@ import { Button } from "./ui/button";
  */
 export function PayFromPage({
   username,
+  canBePaid,
   url,
   listings,
   children,
 }: {
   username: string;
+  /** False until they connect a wallet: there is nowhere to send the Pi yet. */
+  canBePaid: boolean;
   url: string;
   listings: ListingView[];
   children: ReactNode;
@@ -33,9 +36,11 @@ export function PayFromPage({
   const [outside, setOutside] = useState(false);
   const steps = useRef<HTMLElement>(null);
   const [toast, say] = useToast();
+  const [busy, setBusy] = useState(false);
 
   async function pay(listing?: string) {
-    const where = await reachPiBrowser();
+    setBusy(true);
+    const where = await reachPiBrowser().finally(() => setBusy(false));
     if (where === "inside") {
       return router.push(`/u/${username}/pay${listing ? `?listing=${listing}` : ""}`);
     }
@@ -46,16 +51,26 @@ export function PayFromPage({
   const share = () =>
     shareText(t("metaTitle", { name: username }), url).then(
       (how) => how === "copied" && say(common("linkCopied")),
-      () => {},
+      () => say(common("copyFailed")),
     );
 
   return (
     <>
       <div className="border-line sticky bottom-0 z-10 border-t-2 bg-white pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:border-0 md:py-0">
         <div className="page flex flex-wrap gap-2.5">
-          <Button className="flex-1 basis-32 md:flex-none md:px-8" onClick={() => pay()}>
-            <span className="min-w-0 break-words">{t("payName", { name: username })}</span>
-          </Button>
+          {canBePaid ? (
+            <Button
+              className="flex-1 basis-32 md:flex-none md:px-8"
+              onClick={() => pay()}
+              disabled={busy}
+            >
+              <span className="min-w-0 break-words">{t("payName", { name: username })}</span>
+            </Button>
+          ) : (
+            <p className="flex-1 basis-48 self-center text-sm font-semibold">
+              {t("cantPayYet", { name: username })}
+            </p>
+          )}
           <Button variant="outline" className="grow md:grow-0" onClick={share}>
             {t("share")}
           </Button>
@@ -75,7 +90,10 @@ export function PayFromPage({
           <h2 className="pb-2 text-3xl">{t("sells", { name: username })}</h2>
           <ul className="flex flex-wrap gap-x-8">
             {listings.map((item, i) => (
-              <li key={item.id} className="border-line flex-[1_1_20rem] border-t-2 py-3.5">
+              <li
+                key={item.id}
+                className="border-line min-w-0 flex-[1_1_min(20rem,100%)] border-t-2 py-3.5"
+              >
                 <div className="flex flex-wrap items-center gap-x-4">
                   <ListingPhoto item={item} tint={i} className="size-19" />
                   <div className="min-w-0 flex-1 basis-24">
@@ -84,18 +102,21 @@ export function PayFromPage({
                     </h3>
                     {item.description && <p className="text-sm break-words">{item.description}</p>}
                   </div>
-                  <span className="display text-2xl whitespace-nowrap">
+                  <span className="display min-w-0 text-2xl break-words">
                     {common("pi", { amount: item.price })}
                   </span>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-3 w-full"
-                  onClick={() => pay(item.id)}
-                >
-                  {t("payFor", { item: item.title })}
-                </Button>
+                {canBePaid && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-3 w-full"
+                    onClick={() => pay(item.id)}
+                    disabled={busy}
+                  >
+                    <span className="min-w-0 break-words">{t("payFor", { item: item.title })}</span>
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

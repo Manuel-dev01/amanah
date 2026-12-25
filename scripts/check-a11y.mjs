@@ -15,7 +15,7 @@ const BROWSER =
   process.env.BROWSER_PATH ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const locale = process.argv[2] ?? "en";
 const only = process.argv[3] ?? "";
-const prefix = locale === "en" ? "" : `/${locale}`;
+const prefix = `/${locale}`;
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

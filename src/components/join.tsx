@@ -14,10 +14,12 @@ export function JoinButton({ url }: { url: string }) {
   const router = useRouter();
   const viewer = useViewer();
   const [outside, setOutside] = useState(false);
+  const [busy, setBusy] = useState(false);
   const steps = useRef<HTMLElement>(null);
 
   async function join() {
-    const where = await reachPiBrowser();
+    setBusy(true);
+    const where = await reachPiBrowser().finally(() => setBusy(false));
     if (where === "inside") return router.push("/");
     if (where === "offered") return;
     flushSync(() => setOutside(true));
@@ -25,7 +27,9 @@ export function JoinButton({ url }: { url: string }) {
   }
   return (
     <>
-      <Button onClick={join}>{t(viewer ? "alreadyIn" : "join")}</Button>
+      <Button onClick={join} disabled={busy}>
+        {t(viewer ? "alreadyIn" : "join")}
+      </Button>
       {outside && (
         <div className="-mx-4">
           <PiBrowserSteps ref={steps} title={t("onlyPi")} last={t("onlyPi3")} url={url} />

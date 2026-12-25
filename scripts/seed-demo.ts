@@ -25,7 +25,9 @@ async function main() {
     );
   }
   const db = await getDb();
-  await db.execute(sql`truncate table users, intents, scam_checks, api_keys cascade`);
+  await db.execute(
+    sql`truncate table users, intents, scam_checks, api_keys, trust_anchors cascade`,
+  );
   const now = Date.now();
 
   const addUser = async (

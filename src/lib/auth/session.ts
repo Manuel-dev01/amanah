@@ -16,6 +16,9 @@ export const SESSION_TTL_MS = 14 * 86_400_000;
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
+/** Pi's uid is random and only for this app, so nobody can work back from this. */
+export const personKeyOf = (uid: string) => hash(`amanah-person:${uid}`);
+
 /** Reads our own session token. API keys (`amn_`) are a different thing. */
 export function bearerSession(request: Request): string | null {
   return /^Bearer (ams_[\w-]+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? null;
@@ -93,7 +96,9 @@ export async function startSession(
     }
 
     const walletChanged = walletAddress !== (existing?.walletAddress ?? null);
+    const personKey = personKeyOf(identity.uid);
     const values = {
+      personKey,
       username: identity.username,
       walletAddress,
       verifiedAt,
@@ -106,7 +111,15 @@ export async function startSession(
       .onConflictDoUpdate({ target: users.piUid, set: values })
       .returning();
 
-    if (!existing && invitedBy) await noteInvite(tx, user, invitedBy);
+    if (!existing && invitedBy) {
+      const [before] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.personKey, personKey), ne(users.id, user.id)))
+        .limit(1);
+      // Someone who deleted their data and came back isn't a new person.
+      if (!before) await noteInvite(tx, user, invitedBy);
+    }
 
     await tx.delete(sessions).where(lt(sessions.expiresAt, now));
     const token = `ams_${randomBytes(32).toString("base64url")}`;

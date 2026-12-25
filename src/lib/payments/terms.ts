@@ -24,6 +24,8 @@ export interface RenewalPlan {
 /** Someone's Pro that renews by itself. */
 export interface Renewal {
   subId: string;
+  /** The wallet it is paid from, which may not be their current one. */
+  wallet: string;
   /** False once they stopped it: Pro then ends at `endsAt`. */
   on: boolean;
   endsAt: string;

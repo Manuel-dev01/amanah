@@ -55,10 +55,20 @@ export function authenticateWithPi(): Promise<PiAuthResult> {
 
 export async function signIn(locale: Locale): Promise<void> {
   const { accessToken } = await authenticateWithPi();
-  const { token, username } = await api<{ token: string; username: string }>("/api/auth", {
-    method: "POST",
-    json: { accessToken, locale, invitedBy: pendingInvite() },
-  });
+  let signedIn: { token: string; username: string };
+  try {
+    signedIn = await api("/api/auth", {
+      method: "POST",
+      json: { accessToken, locale, invitedBy: pendingInvite() },
+    });
+  } catch (error) {
+    // Refused, so trying again has to ask Pi for a new answer.
+    if (error instanceof ApiFailure && error.status >= 400 && error.status < 500) {
+      authenticated = null;
+    }
+    throw error;
+  }
+  const { token, username } = signedIn;
   forgetInvite();
   setSession({ token, username, confirmedAt: Date.now() });
   finishPaymentQuietly();

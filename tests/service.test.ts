@@ -6,6 +6,7 @@ import type { User } from "@/lib/db/schema";
 import { memoFor } from "@/lib/intents/codes";
 import {
   checkIntents,
+  closeIntent,
   createIntent,
   BUYER_STAGE_MS,
   effectiveStatus,
@@ -13,6 +14,7 @@ import {
   INTENT_TTL_MS,
   LATE_PAYMENT_GRACE_MS,
   noteBuyerStage,
+  openRequests,
   recentTrades,
   settleIntent,
   watchableIntents,
@@ -219,11 +221,63 @@ describe("settlement", () => {
     expect(result.settled).toHaveLength(1);
   });
 
+  it("closes a request on Cancel, and still counts a payment already on its way", async () => {
+    const intent = await createIntent(db, seller, { amount: "10" }, NOW);
+    expect(await openRequests(db, seller, NOW)).toMatchObject([{ id: intent.id, received: null }]);
+    await expect(closeIntent(db, intent, buyer, NOW)).rejects.toThrow("request_not_found");
+    await closeIntent(db, intent, seller, NOW);
+    const closed = (await getIntent(db, intent.id))!;
+    expect(effectiveStatus(closed, NOW)).toBe("expired");
+    expect(await openRequests(db, seller, NOW)).toEqual([]);
+    const paid = payment({ memo: memoFor(intent.shortCode) });
+    expect((await checkIntents(db, [closed], async () => [paid])).settled).toHaveLength(1);
+  });
+
+  it("stops a buyer from filling up a seller's requests", async () => {
+    const start = () => createIntent(db, seller, { amount: "1", creator: buyer }, NOW);
+    for (let i = 0; i < 5; i++) await start();
+    await expect(start()).rejects.toThrow("too_many_started");
+    await createIntent(db, seller, { amount: "1" }, NOW);
+    // The seller's list shows only what they asked for themselves.
+    expect(await openRequests(db, seller, NOW)).toHaveLength(1);
+  });
+
+  it("stops counting either of two friends who pay each other back", async () => {
+    const pay = async (to: User, from: User) => {
+      const intent = await createIntent(db, to, { amount: "10" }, NOW);
+      const sent = { from: from.walletAddress!, memo: memoFor(intent.shortCode) };
+      await settleIntent(db, intent.id, payment({ ...sent, to: to.walletAddress! }));
+    };
+    await pay(seller, buyer);
+    expect((await publicTrust(db, seller)).independentCounterparties).toBe(1);
+    await pay(buyer, seller);
+    for (const one of [seller, buyer]) {
+      expect((await publicTrust(db, one)).independentCounterparties).toBe(0);
+    }
+  });
+
+  it("goes on with other requests when one can't be settled or time runs out", async () => {
+    const one = await createIntent(db, seller, { amount: "10" }, NOW);
+    const other = await createIntent(db, buyer, { amount: "10" }, NOW);
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const result = await checkIntents(db, [one, other], async (wallet) => {
+      if (wallet === seller.walletAddress) throw new Error("no answer");
+      return [payment({ from: "GSELLER", to: "GBUYER", memo: memoFor(other.shortCode) })];
+    });
+    expect(result).toMatchObject({ failedWallets: 1, skippedWallets: 0 });
+    expect(result.settled).toHaveLength(1);
+    const late = await checkIntents(db, [one], async () => [], { until: 0 });
+    expect(late).toMatchObject({ settled: [], skippedWallets: 1 });
+  });
+
   it("refuses requests that could never be paid", async () => {
     const noWallet = await addUser("nowallet", { walletAddress: null });
     await expect(createIntent(db, noWallet, { amount: "1" })).rejects.toMatchObject({
-      reason: "seller_wallet_missing",
+      reason: "buyer_wallet_missing",
     });
+    await expect(createIntent(db, noWallet, { amount: "1", creator: buyer })).rejects.toMatchObject(
+      { reason: "seller_wallet_missing" },
+    );
     await expect(createIntent(db, seller, { amount: "0" })).rejects.toMatchObject({
       reason: "invalid_amount",
     });
@@ -398,6 +452,12 @@ const mediatorClient =
 let sentToAi = "";
 
 describe("dispute mediation", () => {
+  /** Answers the suggestion that is on their screen now. */
+  async function answer(tradeId: string, who: User, accept: boolean) {
+    const { dispute } = await tradeDetail(db, tradeId, who, NOW);
+    const suggestion = dispute?.proposal?.key ?? "";
+    return answerProposal(db, tradeId, who, { accept, suggestion }, NOW);
+  }
   async function disputed() {
     const trade = await settledTrade();
     await openDispute(db, trade.id, buyer, report("The shoes never arrived."), NOW);
@@ -414,11 +474,11 @@ describe("dispute mediation", () => {
       "theirs",
     );
 
-    await answerProposal(db, trade.id, buyer, true, NOW);
+    await answer(trade.id, buyer, true);
     expect((await publicTrust(db, seller)).latestProblem?.state).toBe("review");
-    await answerProposal(db, trade.id, seller, true, NOW);
+    await answer(trade.id, seller, true);
     expect((await publicTrust(db, seller)).latestProblem?.state).toBe("agreed");
-    await expect(answerProposal(db, trade.id, seller, false)).rejects.toThrow("dispute_closed");
+    await expect(answer(trade.id, seller, false)).rejects.toThrow("dispute_closed");
   });
 
   it("writes the summary in English and the languages of the two people", async () => {
@@ -433,11 +493,21 @@ describe("dispute mediation", () => {
     expect(dispute?.proposal?.summary).toEqual({ en: "Summary", ko: "요약", hi: "सारांश" });
   });
 
+  it("takes an answer only to the suggestion the person has read", async () => {
+    const trade = await disputed();
+    await mediate(db, trade.id, mediatorClient("for_opener"));
+    const stale = { accept: true, suggestion: "0" };
+    await expect(answerProposal(db, trade.id, buyer, stale, NOW)).rejects.toThrow(
+      "suggestion_changed",
+    );
+    expect((await tradeDetail(db, trade.id, buyer, NOW)).dispute?.myAnswer).toBeNull();
+  });
+
   it("stays open for a person when someone refuses", async () => {
     const trade = await disputed();
     await mediate(db, trade.id, mediatorClient("for_opener"));
-    await answerProposal(db, trade.id, buyer, true, NOW);
-    await answerProposal(db, trade.id, seller, false, NOW);
+    await answer(trade.id, buyer, true);
+    await answer(trade.id, seller, false);
     expect((await tradeDetail(db, trade.id, seller, NOW)).dispute?.status).toBe("reviewing");
     await resolveDispute(db, trade.id, "against_opener", NOW);
     expect((await publicTrust(db, seller)).problems).toBe(0);
@@ -453,7 +523,7 @@ describe("dispute mediation", () => {
     seller = { ...seller, proUntil };
     await expect(askSecondLook(db, trade.id, seller, NOW)).rejects.toThrow("second_look_closed");
 
-    await answerProposal(db, trade.id, seller, false, NOW);
+    await answer(trade.id, seller, false);
     expect([await look(seller), await look(buyer)]).toEqual(["open", "open"]);
     // The buyer has no Pro and can still ask.
     await askSecondLook(db, trade.id, buyer, NOW);
@@ -464,14 +534,14 @@ describe("dispute mediation", () => {
     expect(await mediate(db, trade.id, send)).toBe(true);
     expect(send).toHaveBeenCalledTimes(3);
     expect(sentToAi).not.toMatch(/pro\b|second look|for_opener"/i);
-    await answerProposal(db, trade.id, buyer, false, NOW);
+    await answer(trade.id, buyer, false);
     await expect(askSecondLook(db, trade.id, seller, NOW)).rejects.toThrow("second_look_closed");
   });
 
   it("offers no second look when neither person has Pro", async () => {
     const trade = await disputed();
     await mediate(db, trade.id, mediatorClient("for_opener"));
-    await answerProposal(db, trade.id, seller, false, NOW);
+    await answer(trade.id, seller, false);
     expect((await tradeDetail(db, trade.id, seller, NOW)).dispute?.secondLook).toBe("closed");
     await expect(askSecondLook(db, trade.id, seller, NOW)).rejects.toThrow("pro_required");
   });

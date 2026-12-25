@@ -85,7 +85,9 @@ export interface CheckedRecord {
 }
 
 export async function checkRecord(username: string): Promise<CheckedRecord | null> {
-  const response = await fetch(`/api/v1/proof/${encodeURIComponent(username)}`);
+  const response = await fetch(`/api/v1/proof/${encodeURIComponent(username)}`, {
+    signal: AbortSignal.timeout(20_000),
+  });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Proof ${response.status}`);
   const proof = (await response.json()) as TrustProof;

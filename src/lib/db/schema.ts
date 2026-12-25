@@ -47,6 +47,11 @@ export const users = pgTable(
     id: id(),
     /** App-scoped uid from Pi's /v2/me. Never shown publicly. */
     piUid: text("pi_uid").notNull().unique(),
+    /**
+     * Fingerprint of the uid. Stays after "Delete my data", so that someone who
+     * comes back isn't drawn as a second buyer. Never shown.
+     */
+    personKey: text("person_key"),
     username: text("username").notNull(),
     verifiedAt: ts("verified_at"),
     walletAddress: text("wallet_address").unique(),
@@ -62,7 +67,10 @@ export const users = pgTable(
     /** Set by "Delete my data": the row is anonymised, its trade edges stay. */
     deletedAt: ts("deleted_at"),
   },
-  (t) => [uniqueIndex("users_username_lower").on(sql`lower(${t.username})`)],
+  (t) => [
+    uniqueIndex("users_username_lower").on(sql`lower(${t.username})`),
+    index("users_person").on(t.personKey),
+  ],
 );
 
 /** Who brought whom. One inviter per person, set at their first sign-in. */
@@ -136,12 +144,15 @@ export const intents = pgTable(
     buyerStageAt: ts("buyer_stage_at"),
     buyerId: uuid("buyer_id").references(() => users.id),
     createdVia: text("created_via").notNull().default("app"),
+    /** Who made it in the app: the seller, or a buyer on the seller's page. */
+    creatorId: uuid("creator_id").references(() => users.id),
     expiresAt: ts("expires_at").notNull(),
     createdAt: createdAt(),
   },
   (t) => [
     index("intents_seller").on(t.sellerId, t.createdAt),
     index("intents_status").on(t.status, t.expiresAt),
+    index("intents_creator").on(t.creatorId, t.status),
   ],
 );
 
@@ -296,6 +307,7 @@ export const proPayments = pgTable("pro_payments", {
     .references(() => users.id),
   piPaymentId: text("pi_payment_id").notNull().unique(),
   amount: piAmount("amount").notNull(),
+  /** "started", "granted", or "abandoned" when nothing was ever paid. */
   status: text("status").notNull(),
   network: networkEnum("network").notNull(),
   txid: text("txid"),

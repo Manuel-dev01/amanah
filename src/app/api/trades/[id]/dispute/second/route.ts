@@ -1,10 +1,8 @@
-import { after } from "next/server";
 import { z } from "zod";
-import { aiConfigured } from "@/lib/ai";
 import { handle } from "@/lib/api/errors";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
-import { mediate } from "@/lib/trades/mediator";
+import { mediateSoon } from "@/lib/trades/mediate-soon";
 import { askSecondLook, tradeDetail } from "@/lib/trades/service";
 
 export const maxDuration = 90;
@@ -16,7 +14,7 @@ export const POST = handle(
     const id = z.uuid().parse((await ctx.params).id);
     const db = await getDb();
     await askSecondLook(db, id, viewer);
-    if (aiConfigured()) after(() => mediate(db, id).then(() => undefined));
+    mediateSoon(db, id);
     return Response.json(await tradeDetail(db, id, viewer));
   },
 );

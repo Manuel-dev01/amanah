@@ -22,6 +22,8 @@ export interface PublicTrust {
   memberSince: string;
   /** Only if they added one. */
   city: string | null;
+  /** False until they have connected a wallet: there is nowhere to send Pi. */
+  canBePaid: boolean;
   score: number;
   independentCounterparties: number;
   settledTrades: number;
@@ -105,6 +107,7 @@ export async function calculateTrust(
             ? u.walletFirstSeenAt
             : u.createdAt,
         city: u.city,
+        person: u.personKey,
       },
     ]),
   );
@@ -129,6 +132,62 @@ export async function recomputeTrust(db: Db, userId: string, now = new Date()) {
     .values({ userId, ...row })
     .onConflictDoUpdate({ target: trustScores.userId, set: row });
   return result;
+}
+
+/** Every account that belongs to the same person as this one, itself included. */
+export async function accountsOf(db: Db, userId: string): Promise<string[]> {
+  const [user] = await db.select({ key: users.personKey }).from(users).where(eq(users.id, userId));
+  if (!user?.key) return [userId];
+  const rows = await db.select({ id: users.id }).from(users).where(eq(users.personKey, user.key));
+  return rows.map(({ id }) => id);
+}
+
+/**
+ * After a trade settles. A payment can also close a circle, which changes what
+ * the buyer and the others in it are worth, so their records are done again too.
+ */
+export async function recomputeAround(
+  db: Db,
+  trade: { sellerId: string; buyerId: string | null },
+  now = new Date(),
+) {
+  const { flags } = await recomputeTrust(db, trade.sellerId, now);
+  const around = new Set(flags.flatMap((flag) => flag.counterparties));
+  if (trade.buyerId) around.add(trade.buyerId);
+  around.delete(trade.sellerId);
+  // Deleted accounts appear in the graph under a made-up ID.
+  for (const id of around) if (id.includes(":")) around.delete(id);
+  if (around.size === 0) return;
+  const known = await db
+    .select({ id: trustScores.userId })
+    .from(trustScores)
+    .where(inArray(trustScores.userId, [...around]))
+    .limit(20);
+  for (const { id } of known) await recomputeTrust(db, id, now);
+}
+
+/**
+ * Brings every record up to date once a day: older trades weigh less as time
+ * passes, and this repairs anything that failed right after a payment.
+ */
+export async function recomputeAll(db: Db, now = new Date(), until = Infinity): Promise<number> {
+  const rows = await db
+    .select({ id: trustScores.userId })
+    .from(trustScores)
+    .innerJoin(users, eq(users.id, trustScores.userId))
+    .where(isNull(users.deletedAt))
+    .orderBy(trustScores.computedAt);
+  let done = 0;
+  for (const { id } of rows) {
+    if (Date.now() >= until) break;
+    try {
+      await recomputeTrust(db, id, now);
+      done++;
+    } catch (error) {
+      console.error(`[trust] could not bring ${id} up to date`, error);
+    }
+  }
+  return done;
 }
 
 export async function findUserByUsername(db: Db, username: string): Promise<User | null> {
@@ -169,6 +228,7 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     verified: user.verifiedAt !== null,
     memberSince: user.createdAt.toISOString(),
     city: user.city,
+    canBePaid: user.walletAddress !== null,
     score: stored?.score ?? 0,
     independentCounterparties: stored?.independentCounterparties ?? 0,
     settledTrades: stored?.settledTrades ?? 0,
@@ -195,6 +255,18 @@ export interface TrustMonth {
   problems: number;
 }
 
+/** Turns an account into the person behind it, for counting different people. */
+async function peopleBehind(db: Db, ids: string[]): Promise<(id: string) => string> {
+  const rows = ids.length
+    ? await db
+        .select({ id: users.id, key: users.personKey })
+        .from(users)
+        .where(inArray(users.id, ids))
+    : [];
+  const keys = new Map(rows.map(({ id, key }) => [id, key ?? id]));
+  return (id) => keys.get(id) ?? id;
+}
+
 /** What a seller did month by month, over the last year. Newest first. */
 export async function trustMonths(db: Db, userId: string, now = new Date()): Promise<TrustMonth[]> {
   const rows = await selectTrades(
@@ -205,13 +277,15 @@ export async function trustMonths(db: Db, userId: string, now = new Date()): Pro
       gt(trades.settledAt, new Date(now.getTime() - RANK_WINDOW_MS)),
     ),
   );
+  const buyers = [...new Set(rows.flatMap((row) => row.buyerId ?? []))];
+  const personOf = await peopleBehind(db, buyers);
   const months = new Map<string, { trades: number; buyers: Set<string>; problems: number }>();
   for (const row of rows) {
     const month = row.settledAt.toISOString().slice(0, 7);
     const entry = months.get(month) ?? { trades: 0, buyers: new Set(), problems: 0 };
     months.set(month, entry);
     entry.trades++;
-    if (row.buyerId) entry.buyers.add(row.buyerId);
+    if (row.buyerId) entry.buyers.add(personOf(row.buyerId));
     if (problemState(row) !== null) entry.problems++;
   }
   return [...months]

@@ -4,10 +4,11 @@ import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
-import { payPerson } from "@/lib/client/pay-person";
+import { payPerson, type PayStep } from "@/lib/client/pay-person";
 import { getPersona } from "@/lib/client/persona";
 import { signIn } from "@/lib/client/pi-sign-in";
 import { getSession, useViewer } from "@/lib/client/session";
+import { publicOrigin } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useBuyerStage, useIntent } from "@/lib/client/use-intent";
 import { useWallet } from "@/lib/client/use-wallet";
@@ -24,6 +25,8 @@ import { BusyLine, LineDrawing, ProgressLine } from "./lines";
 import { ErrorLine, Notice } from "./notice";
 import { PaidBanner } from "./paid-banner";
 import { People } from "./people";
+import { PiAmount } from "./pi-amount";
+import { PiBrowserSteps } from "./pi-browser-steps";
 import { PersonHead, ProblemDetails, Record } from "./record";
 import { SignInToCount } from "./sign-in-gate";
 import { Button, buttonVariants } from "./ui/button";
@@ -45,6 +48,12 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   const common = useTranslations("Common");
   const { intent, check } = useIntent(initial);
   const [view, setView] = useState<View>("review");
+  /** Set once they leave the first screen, so coming back starts at its top. */
+  const [moved, setMoved] = useState(false);
+  const go = (next: View) => {
+    setMoved(true);
+    setView(next);
+  };
   const [checking, setChecking] = useState(false);
   /** What had arrived when the buyer last said they'd sent something. */
   const [hadArrived, setHadArrived] = useState<string | null>(null);
@@ -54,6 +63,8 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   /** Set while the buyer connects a wallet first, and what they do after it. */
   const [connecting, setConnecting] = useState<{ status: WalletStatus; next: View } | null>(null);
   const [sent, setSent] = useState(false);
+  /** How far the button got. From "sending" on, the Pi may have left. */
+  const [step, setStep] = useState<PayStep | null>(null);
   const [error, setError] = useState<string | null>(null);
   const errorText = useErrorText();
   const locale = useLocale();
@@ -66,7 +77,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   const unseen = view === "unseen" && intent.underpaidAmount === hadArrived;
   async function lookNow() {
     if (!unseen) setHadArrived(intent.underpaidAmount);
-    setView("unseen");
+    go("unseen");
     setChecking(true);
     // A failed look is the same news as an empty one: we can't see it yet.
     await check().catch((error) => console.warn("[pay]", error));
@@ -78,20 +89,22 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     viewer !== undefined &&
     intent.underpaidAmount === null &&
     (getPersona() !== null || insidePiApp());
+  const outside = viewer !== undefined && getPersona() === null && !insidePiApp();
   /** One button for all of it: signing in, connecting a wallet, then paying. */
   async function payWithWallet() {
     setError(null);
     setSent(false);
-    setView("wallet");
+    setStep(null);
+    go("wallet");
     try {
       if (!getPersona() && !getSession()) await signIn(locale);
       const status = await api<WalletStatus>("/api/wallet");
       if (!status.address) {
-        setView("review");
+        go("review");
         setConnecting({ status, next: "wallet" });
         return;
       }
-      if ((await payPerson(intent.id)) === "unknown") return void lookNow();
+      if ((await payPerson(intent.id, setStep)) === "unknown") return void lookNow();
       setSent(true);
       await check().catch(() => {}); // It keeps looking by itself anyway.
     } catch (failure) {
@@ -101,8 +114,9 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   }
 
   if (intent.status === "paid") return <Sent intent={intent} before={initial} />;
+  if (viewer === seller.username) return <Own intent={intent} />;
   if (unseen) {
-    return <Unseen checking={checking} onCheck={lookNow} onNotSent={() => setView("review")} />;
+    return <Unseen checking={checking} onCheck={lookNow} onNotSent={() => go("review")} />;
   }
   if (intent.underpaidAmount) {
     return (
@@ -110,6 +124,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         intent={intent}
         received={intent.underpaidAmount}
         checking={checking}
+        outside={outside}
         onCheck={lookNow}
       />
     );
@@ -117,6 +132,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   if (intent.status !== "open") {
     return (
       <Screen
+        key="expired"
         arrive
         title={t("title")}
         className="justify-center"
@@ -153,18 +169,20 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   if (view === "problem") {
     return (
       <Screen
+        key="problem"
         arrive
         title={trust("aboutProblem")}
-        onBack={() => setView("review")}
-        actions={<Button onClick={() => setView("review")}>{trust("backToSeller")}</Button>}
+        onBack={() => go("review")}
+        actions={<Button onClick={() => go("review")}>{trust("backToSeller")}</Button>}
       >
         <ProblemDetails trust={seller} />
       </Screen>
     );
   }
   if (view === "wallet") {
+    const gone = sent || step === "sending";
     const byHand = (
-      <Button variant="link" size="sm" onClick={() => setView("hand")}>
+      <Button variant="link" size="sm" onClick={() => go("hand")}>
         {t("byHand")}
       </Button>
     );
@@ -173,7 +191,8 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         key={error ? "failed" : "wallet"}
         arrive
         title={t(error ? "title" : "waitTitle")}
-        onBack={() => setView("review")}
+        // Once it may have left, going back must not offer to pay again.
+        onBack={gone && !error ? lookNow : () => go("review")}
         className="justify-center"
         actions={
           error ? (
@@ -181,7 +200,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
               <Button onClick={payWithWallet}>{common("retry")}</Button>
               {byHand}
             </>
-          ) : sent ? (
+          ) : gone ? (
             <Button variant="outline" onClick={lookNow} disabled={checking}>
               {t("checkNow")}
             </Button>
@@ -200,14 +219,18 @@ export function PayFlow({ initial }: { initial: IntentView }) {
           <>
             <BusyLine />
             <div role="status" className="flex flex-col gap-3">
-              <h1 className="text-3xl">{t(sent ? "sentHeading" : "approveHeading")}</h1>
+              <h1 className="text-3xl">
+                {t(sent ? "sentHeading" : gone ? "sendingHeading" : "approveHeading")}
+              </h1>
               <p className="text-lg">
                 {sent
                   ? t("sentBody")
-                  : t("approveBody", { amount: intent.amount, name: seller.username })}
+                  : gone
+                    ? t("sendingBody")
+                    : t("approveBody", { amount: intent.amount, name: seller.username })}
               </p>
             </div>
-            {!sent && <Notice>{t("approveSlow")}</Notice>}
+            {!gone && <Notice>{t("approveSlow")}</Notice>}
           </>
         )}
       </Screen>
@@ -218,7 +241,8 @@ export function PayFlow({ initial }: { initial: IntentView }) {
       <ByHand
         intent={intent}
         checking={checking}
-        onBack={() => setView("review")}
+        outside={outside}
+        onBack={() => go("review")}
         onSent={lookNow}
         onWallet={canUseWallet ? payWithWallet : null}
       >
@@ -235,19 +259,14 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   }
 
   return (
-    <Screen
-      arrive={reading && intent !== initial}
-      title={t("isThis")}
-      className="gap-2.5"
-      actions={null}
-    >
+    <Screen key="review" arrive={moved} title={t("isThis")} className="gap-2.5" actions={null}>
       <PersonHead trust={seller} />
-      <Record trust={seller} onProblem={() => setView("problem")} />
-      {/* On a short phone this must not cover the record it is about. */}
-      <Actions className="border-line -mx-4 mt-auto -mb-4 border-t-2 pt-2 [@media(max-height:44rem)]:static">
+      <Record trust={seller} onProblem={() => go("problem")} />
+      {/* Not fixed to the bottom: it's tall, and would cover the record it is about. */}
+      <Actions className="border-line static -mx-4 mt-auto -mb-4 border-t-2 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <span className="min-w-0 text-sm break-words">{intent.item}</span>
-          <span className="display text-4xl whitespace-nowrap">{intent.amount} Pi</span>
+          <PiAmount amount={intent.amount} />
         </div>
         <Link
           href={`/shield?with=${encodeURIComponent(seller.username)}`}
@@ -258,15 +277,36 @@ export function PayFlow({ initial }: { initial: IntentView }) {
           <Icon name="next" className="size-5" />
         </Link>
         <Final>{t("finalWho")}</Final>
-        <Button onClick={canUseWallet ? payWithWallet : () => setView("hand")}>
+        <Button onClick={canUseWallet ? payWithWallet : () => go("hand")}>
           {t("payAmount", { amount: intent.amount })}
         </Button>
         {canUseWallet && (
-          <Button variant="link" size="sm" onClick={() => setView("hand")}>
+          <Button variant="link" size="sm" onClick={() => go("hand")}>
             {t("byHand")}
           </Button>
         )}
       </Actions>
+    </Screen>
+  );
+}
+
+/** A seller who opens their own link. Paying themselves would only cost a fee. */
+function Own({ intent }: { intent: IntentView }) {
+  const t = useTranslations("Pay");
+  return (
+    <Screen
+      arrive
+      title={t("title")}
+      className="justify-center"
+      actions={
+        <Link href={`/receive?id=${intent.id}`} className={buttonVariants()}>
+          {t("ownShow")}
+        </Link>
+      }
+    >
+      <LineDrawing shape="flat" />
+      <h1 className="text-3xl">{t("ownTitle")}</h1>
+      <p className="text-lg">{t("ownBody")}</p>
     </Screen>
   );
 }
@@ -322,7 +362,16 @@ function CopyStep({ label, value, small }: { label: string; value: string; small
  * Everything to do in Pi Wallet, in order. Amanah can't open the payment there
  * with these filled in, so this has to say plainly where each one goes.
  */
-function HandSteps({ intent, amount }: { intent: IntentView; amount: string }) {
+function HandSteps({
+  intent,
+  amount,
+  outside,
+}: {
+  intent: IntentView;
+  amount: string;
+  /** Not in Pi Browser, where Pi Wallet's page doesn't open. */
+  outside: boolean;
+}) {
   const t = useTranslations("Pay");
   const name = intent.seller.username;
   return (
@@ -340,15 +389,17 @@ function HandSteps({ intent, amount }: { intent: IntentView; amount: string }) {
           <CopyStep label={t("stepAmount")} value={`${amount} Pi`} />
           <CopyStep label={t("stepMemo")} value={intent.memo} />
         </HandStep>
-        <HandStep number={3} text={t("handOpen")}>
-          <a
-            href={PI_WALLET_URL}
-            target="_blank"
-            rel="noopener"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            {t("openWallet")}
-          </a>
+        <HandStep number={3} text={t(outside ? "handOpenOutside" : "handOpen")}>
+          {!outside && (
+            <a
+              href={PI_WALLET_URL}
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {t("openWallet")}
+            </a>
+          )}
         </HandStep>
         <HandStep number={4} text={t("handBack")} />
       </ol>
@@ -382,6 +433,7 @@ function HandStep({
 function ByHand({
   intent,
   checking,
+  outside,
   onBack,
   onSent,
   onWallet,
@@ -389,6 +441,7 @@ function ByHand({
 }: {
   intent: IntentView;
   checking: boolean;
+  outside: boolean;
   onBack: () => void;
   onSent: () => void;
   onWallet: (() => void) | null;
@@ -396,6 +449,7 @@ function ByHand({
   children: ReactNode;
 }) {
   const t = useTranslations("Pay");
+  const name = intent.seller.username;
   return (
     <Screen
       arrive
@@ -415,9 +469,19 @@ function ByHand({
         </>
       }
     >
+      {outside && (
+        <div className="-mx-4">
+          <PiBrowserSteps
+            title={t("easierInPi")}
+            last={t("easierInPi3", { amount: intent.amount })}
+            url={`${publicOrigin()}/i/${intent.id}`}
+          />
+        </div>
+      )}
       <p>{t("byHandIntro")}</p>
       {children}
-      <HandSteps intent={intent} amount={intent.amount} />
+      {outside && <Notice>{t("countOutside", { name })}</Notice>}
+      <HandSteps intent={intent} amount={intent.amount} outside={outside} />
       <Final>{t("finalCheck")}</Final>
     </Screen>
   );
@@ -427,11 +491,13 @@ function Owe({
   intent,
   received,
   checking,
+  outside,
   onCheck,
 }: {
   intent: IntentView;
   received: string;
   checking: boolean;
+  outside: boolean;
   onCheck: () => void;
 }) {
   const t = useTranslations("Pay");
@@ -450,7 +516,7 @@ function Owe({
       <h1 className="text-3xl">{t("owe", { name, received, asked: intent.amount })}</h1>
       <ProgressLine at={Number(received) / Number(intent.amount)} />
       <p className="text-lg">{t("oweBody", { rest })}</p>
-      <HandSteps intent={intent} amount={rest} />
+      <HandSteps intent={intent} amount={rest} outside={outside} />
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-import { ApiError, handle } from "@/lib/api/errors";
+import { ApiError, handlePublic } from "@/lib/api/errors";
 import { getReport, usernameSchema } from "@/lib/api/public";
 import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
 import { getDb } from "@/lib/db";
@@ -15,7 +15,7 @@ const CORS = {
 };
 
 /** The long version of a record, for 0.01 Pi. No account and no key: see x402. */
-export const GET = handle(
+export const GET = handlePublic(
   async (request: Request, ctx: RouteContext<"/api/v1/report/[username]">) => {
     await enforceLimit(`v1-report:${clientIp(request)}`, 60, 60);
     const username = usernameSchema.parse((await ctx.params).username).toLowerCase();

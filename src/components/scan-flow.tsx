@@ -6,7 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { parseScan } from "@/lib/intents/scan";
-import { insidePiHost, piReady } from "@/lib/pi/sdk";
+import { insidePiApp, piReady, PiTimeoutError } from "@/lib/pi/sdk";
 import { Screen } from "./frame";
 import { Icon } from "./icons";
 import { ErrorLine, Notice } from "./notice";
@@ -18,11 +18,14 @@ const noSubscription = () => () => {};
 
 export function ScanFlow() {
   const t = useTranslations("Scan");
+  const common = useTranslations("Common");
   const errorText = useErrorText();
   const router = useRouter();
-  const canScan = useSyncExternalStore(noSubscription, insidePiHost, () => true);
+  const canScan = useSyncExternalStore(noSubscription, insidePiApp, () => true);
   const [typing, setTyping] = useState(false);
-  const [blocked, setBlocked] = useState(false);
+  /** Why the camera didn't open. */
+  const [blocked, setBlocked] = useState<"blocked" | "slow" | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +35,8 @@ export function ScanFlow() {
     const configured = process.env.NEXT_PUBLIC_SITE_URL;
     const origins = [window.location.origin, ...(configured ? [new URL(configured).origin] : [])];
     const result = parseScan(raw, origins);
-    if (result.kind === "unknown") return setProblem(typing ? t("notFound") : t("notAmanah"));
+    if (result.kind === "unknown")
+      return setProblem(typing || !canScan ? t("notFound") : t("notAmanah"));
     if (result.kind === "intent") return router.push(`/i/${result.id}`);
     if (result.kind === "page") return router.push(result.path);
     setBusy(true);
@@ -48,14 +52,17 @@ export function ScanFlow() {
 
   async function scan() {
     setProblem(null);
-    setBlocked(false);
+    setBlocked(null);
+    setScanning(true);
     try {
       // No timeout: the person may take a while to line up the camera.
       const text = await (await piReady()).scanQrCode();
       if (text) await open(text); // null means they closed the scanner
     } catch (error) {
       console.warn("[scan]", error);
-      setBlocked(true);
+      setBlocked(error instanceof PiTimeoutError ? "slow" : "blocked");
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -113,7 +120,7 @@ export function ScanFlow() {
             {blocked ? t("typeTitle") : t("typeInstead")}
           </Button>
           {blocked && (
-            <Button variant="link" size="sm" onClick={scan}>
+            <Button variant="link" size="sm" onClick={scan} disabled={scanning}>
               {t("tryCamera")}
             </Button>
           )}
@@ -126,13 +133,14 @@ export function ScanFlow() {
           className="bg-wash flex min-h-80 flex-col items-center justify-center gap-3 rounded-3xl p-6 text-center"
         >
           <Icon name="camera" className="size-11" />
-          <h2 className="text-2xl">{t("blocked")}</h2>
-          <p className="text-sm">{t("blockedBody")}</p>
+          <h2 className="text-2xl">{t(blocked)}</h2>
+          <p className="text-sm">{t(blocked === "slow" ? "slowBody" : "blockedBody")}</p>
         </div>
       ) : (
         <button
           type="button"
           onClick={scan}
+          disabled={scanning || busy}
           className="bg-ink flex min-h-80 flex-col items-center justify-center gap-5 rounded-3xl p-6 text-lg font-bold text-white"
         >
           <span className="relative grid size-44 place-items-center">
@@ -147,7 +155,7 @@ export function ScanFlow() {
             </svg>
             <Icon name="camera" className="size-16" />
           </span>
-          {t("tap")}
+          {scanning || busy ? common("working") : t("tap")}
         </button>
       )}
       {problem && <ErrorLine>{problem}</ErrorLine>}

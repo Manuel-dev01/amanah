@@ -98,7 +98,9 @@ export async function withinLimit(
 
 export async function enforceLimit(key: string, limit: number, windowSeconds: number) {
   if (!(await withinLimit(key, limit, windowSeconds))) {
-    throw new ApiError("rate_limited", "rate_limited", windowSeconds);
+    // "Wait a minute" is no help when it takes hours.
+    const reason = windowSeconds >= 3600 ? "try_later" : "rate_limited";
+    throw new ApiError("rate_limited", reason, windowSeconds);
   }
 }
 

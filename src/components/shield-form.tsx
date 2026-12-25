@@ -5,9 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
+import { useViewer } from "@/lib/client/session";
 import { copyText } from "@/lib/client/share";
 import { shrinkImage } from "@/lib/client/shrink-image";
 import { useErrorText } from "@/lib/client/use-error-text";
+import { insidePiApp } from "@/lib/pi/sdk";
 import { redactSecrets } from "@/lib/shield/redact";
 import { runRules, verdictFromRules } from "@/lib/shield/rules";
 import type { ShieldResult } from "@/lib/shield/service";
@@ -15,6 +17,7 @@ import { rowClass, Screen, TabScreen, TabTitle } from "./frame";
 import { Icon } from "./icons";
 import { LineDrawing, type LineShape } from "./lines";
 import { ErrorLine, Notice } from "./notice";
+import { useSignIn } from "./sign-in-gate";
 import { Loading } from "./states";
 import { Button, buttonVariants } from "./ui/button";
 import { Label } from "./ui/label";
@@ -30,6 +33,7 @@ export function ShieldForm() {
   const safety = useTranslations("Safety");
   const locale = useLocale();
   const errorText = useErrorText();
+  const viewer = useViewer();
   const [text, setText] = useState("");
   const [images, setImages] = useState<Image[]>([]);
   const [result, setResult] = useState<ShieldResult | null>(null);
@@ -40,17 +44,25 @@ export function ShieldForm() {
   async function addImages(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])];
     event.target.value = "";
-    setError(null);
-    try {
-      const added = await Promise.all(files.map((file) => shrinkImage(file)));
-      setImages((current) => [...current, ...added].slice(0, MAX_IMAGES));
-    } catch {
-      setError(t("badImage"));
+    const free = MAX_IMAGES - images.length;
+    setError(files.length > free ? t("tooManyImages", { max: MAX_IMAGES }) : null);
+    // One at a time: three big photos at once can crash a small phone.
+    for (const file of files.slice(0, free)) {
+      try {
+        const image = await shrinkImage(file);
+        setImages((current) => [...current, image].slice(0, MAX_IMAGES));
+      } catch {
+        setError(t("badImage"));
+      }
     }
   }
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
+    void check();
+  }
+
+  async function check() {
     if (text.trim() === "" && images.length === 0) return setError(t("empty"));
     setError(null);
     // Strip a pasted passphrase here, so it never leaves the phone.
@@ -66,18 +78,30 @@ export function ShieldForm() {
       aiSkipped,
       redacted: clean.redacted,
     });
-    if (verdict === "likely_scam") return setResult(local("clear_pattern"));
+    if (verdict === "likely_scam") {
+      // The answer is clear, so nobody waits. It still counts in the weekly
+      // totals, which take signed-in people only. The words aren't saved.
+      if (viewer && text.trim() !== t("example")) {
+        api("/api/shield", {
+          method: "POST",
+          json: { text: clean.text, images: [], locale },
+        }).catch((failure) => console.warn("[shield]", failure));
+      }
+      return setResult(local("clear_pattern"));
+    }
 
     setBusy(true);
     try {
       const answer = await api<ShieldResult>("/api/shield", {
         method: "POST",
         json: { text: clean.text, images, locale, counterparty: counterparty() },
+        timeout: 100_000,
       });
       setResult({ ...answer, redacted: answer.redacted || clean.redacted });
     } catch (failure) {
-      // Offline still gets the basic check, clearly labelled as one.
-      if (failure instanceof ApiFailure && failure.status === 0) setResult(local("unavailable"));
+      // Offline or too often still gets the basic check, clearly labelled as one.
+      const basic = failure instanceof ApiFailure && [0, 429].includes(failure.status);
+      if (basic) setResult(local("unavailable"));
       else setError(errorText(failure));
     } finally {
       setBusy(false);
@@ -90,6 +114,7 @@ export function ShieldForm() {
       <Result
         result={result}
         onBack={() => setResult(null)}
+        onAgain={() => void check()}
         onAnother={() => {
           setResult(null);
           setText("");
@@ -186,18 +211,24 @@ const LOOK: Record<ShieldResult["verdict"], { shape: LineShape; band: string }> 
 function Result({
   result,
   onBack,
+  onAgain,
   onAnother,
 }: {
   result: ShieldResult;
   onBack: () => void;
+  /** Checks the same message once more. */
+  onAgain: () => void;
   onAnother: () => void;
 }) {
   const t = useTranslations("Shield");
   const trust = useTranslations("Trust");
   const common = useTranslations("Common");
   const router = useRouter();
-  const [copied, setCopied] = useState(false);
-  const { verdict } = result;
+  const signInText = useTranslations("SignIn");
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  const signIn = useSignIn();
+  const { verdict, aiSkipped } = result;
+  const signedOut = result.source === "rules" && aiSkipped === "signed_out";
   const { shape, band } = LOOK[verdict];
   const scam = verdict === "likely_scam";
   const reasons =
@@ -206,8 +237,19 @@ function Result({
       : result.ruleCodes.slice(0, 3).map((code) => t(`rules.${code}`));
 
   const primary = scam ? (
-    <Button onClick={() => copyText(t("warning")).then(() => setCopied(true), console.warn)}>
-      <span aria-live="polite">{copied ? common("copied") : t("copyWarning")}</span>
+    <Button
+      onClick={() =>
+        copyText(t("warning")).then(
+          () => setCopied("yes"),
+          () => setCopied("failed"),
+        )
+      }
+    >
+      <span aria-live="polite">{copied === "yes" ? common("copied") : t("copyWarning")}</span>
+    </Button>
+  ) : signedOut && insidePiApp() ? (
+    <Button onClick={() => signIn.start().then((done) => done && onAgain())} disabled={signIn.busy}>
+      {signIn.busy ? signInText("busy") : signInText("button")}
     </Button>
   ) : verdict === "unchecked" ? (
     <Button onClick={onBack}>{common("retry")}</Button>
@@ -227,6 +269,13 @@ function Result({
       className="pt-0"
       actions={
         <>
+          {copied === "failed" && (
+            <div>
+              <ErrorLine>{common("copyFailed")}</ErrorLine>
+              <p className="pt-1.5 text-sm select-all">{t("warning")}</p>
+            </div>
+          )}
+          {signIn.error && <ErrorLine>{signIn.error}</ErrorLine>}
           {primary}
           <Button variant="link" size="sm" onClick={onAnother}>
             {t("another")}
@@ -236,8 +285,18 @@ function Result({
     >
       <div className={cn("-mx-4 flex flex-col gap-2 px-4 pt-3.5 pb-4", band)}>
         <LineDrawing shape={shape} className="w-31" />
-        <h1 className={cn("text-3xl", scam && "text-problem")}>{t(verdict)}</h1>
-        <p>{t(`${verdict}Body`)}</p>
+        <h1 className={cn("text-3xl", scam && "text-problem")}>
+          {t(verdict === "unchecked" && signedOut ? "pictureSignedOut" : verdict)}
+        </h1>
+        <p>
+          {verdict !== "unchecked"
+            ? t(`${verdict}Body`)
+            : signedOut
+              ? t("pictureSignedOutBody")
+              : aiSkipped === "daily_limit"
+                ? t("pictureLimitBody")
+                : t("uncheckedBody")}
+        </p>
       </div>
       {result.redacted && (
         <Notice tone="care" className="font-semibold">
@@ -264,10 +323,14 @@ function Result({
         <h2 className="text-soft font-sans text-sm font-bold tracking-normal">{t("next")}</h2>
         <p className="text-lg font-semibold">{result.nextStep ?? t(`nextStep.${verdict}`)}</p>
       </Notice>
-      {result.source === "rules" && result.aiSkipped !== "clear_pattern" && (
+      {result.source === "rules" && aiSkipped !== "clear_pattern" && verdict !== "unchecked" && (
         <p className="text-soft text-sm">
-          {result.aiSkipped === "daily_limit" ? t("dailyLimit") : t("basicOnly")}
+          {aiSkipped === "daily_limit" ? t("dailyLimit") : t("basicOnly")}
+          {signedOut && ` ${t("fullSignIn")}`}
         </p>
+      )}
+      {signedOut && !insidePiApp() && (
+        <p className="text-sm font-semibold">{signInText("openInPi")}</p>
       )}
     </Screen>
   );

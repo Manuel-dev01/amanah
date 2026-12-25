@@ -31,7 +31,8 @@
     "linkCopied": "Đã sao chép liên kết",
     "cityLine": "{status}, {city}",
     "testAccount": "Tài khoản thử nghiệm",
-    "testVersion": "Bản thử nghiệm: chỉ Test Pi, không kiểm tra danh tính"
+    "testVersion": "Bản thử nghiệm: chỉ Test Pi, không kiểm tra danh tính",
+    "copyFailed": "Không thể sao chép. Hãy nhấn và giữ văn bản để sao chép."
   },
   "Home": {
     "getPaid": "Nhận tiền",
@@ -48,7 +49,10 @@
     "showAll": "Xem cả {count}",
     "rate": "Giao dịch thế nào?",
     "good": "Ổn",
-    "problem": "Bị báo có vấn đề"
+    "problem": "Bị báo có vấn đề",
+    "waiting": "Đang chờ được thanh toán",
+    "waitingRow": "Yêu cầu thanh toán",
+    "waitingPart": "Đến nay đã nhận được {received} Pi."
   },
   "SignIn": {
     "title": "Đăng nhập để nhận hoặc trả tiền.",
@@ -60,7 +64,8 @@
     "openInPi": "Mở Amanah trong Pi Browser để đăng nhập.",
     "signOut": "Đăng xuất",
     "independent": "Amanah là ứng dụng độc lập, không do Pi Network làm ra hay bảo trợ.",
-    "countNote": "Đăng nhập trước khi trả để khoản này được tính vào hồ sơ của {name}."
+    "countNote": "Hãy đăng nhập trước khi bạn thanh toán. Khi đó, khoản thanh toán của bạn sẽ được tính vào hồ sơ của {name}, và bạn có thể báo cáo vấn đề.",
+    "openInPi3": "Dán địa chỉ và đăng nhập bằng Pi."
   },
   "Wallet": {
     "row": "Ví Pi",
@@ -85,7 +90,9 @@
     "homeTitle": "Hãy kết nối ví trước",
     "homeBody": "Bạn cần ví để nhận tiền và để các khoản bạn trả được tính.",
     "homeButton": "Kết nối ví",
-    "countNote": "Kết nối ví trước khi trả để khoản này được tính vào hồ sơ của {name}."
+    "countNote": "Hãy kết nối ví trước khi bạn thanh toán. Khi đó, khoản thanh toán của bạn sẽ được tính vào hồ sơ của {name}, và bạn có thể báo cáo vấn đề.",
+    "noTestPi": "Chưa có Test Pi?",
+    "noTestPiBody": "Trong Pi Browser, hãy mở wallet.pinet.com và tạo một ví. Chuyển ví sang Testnet, rồi dùng faucet ở đó để nhận Test Pi miễn phí."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -125,7 +132,8 @@
     "renewLeft": "Mỗi tháng, {amount} Pi sẽ được lấy từ ví của bạn. Bạn đã duyệt {count, plural, other {# tháng nữa}}.",
     "renewNeeds": "Pro sẽ kết thúc vào {date}, vì bạn chưa duyệt thêm tháng nào.",
     "renewExtend": "Duyệt {count, plural, other {# tháng nữa}}",
-    "renewStop": "Ngừng trả mỗi tháng"
+    "renewStop": "Ngừng trả mỗi tháng",
+    "renewToday": "Tháng đầu tiên bắt đầu và được thanh toán hôm nay."
   },
   "Invite": {
     "title": "Mời mọi người",
@@ -189,7 +197,7 @@
       "review": "Hai bên đã trả lời, chưa ngã ngũ",
       "agreed": "Kết luận nghiêng về người mua"
     },
-    "problemRule": "Ai đã trả tiền đều có thể báo vấn đề, và nó hiện ngay. Nó ở lại cho đến khi người mua rút lại, hai bên đồng ý, hoặc người của Amanah đã xem xét.",
+    "problemRule": "Bất kỳ người mua nào đã thanh toán từ một ví được kết nối với Amanah đều có thể báo cáo vấn đề. Báo cáo được hiển thị ngay. Báo cáo vẫn còn cho đến khi người mua rút lại, hai bên đồng ý, hoặc một người tại Amanah xem xét nó.",
     "backToSeller": "Quay lại người bán",
     "payOnly": "Chỉ thanh toán từ trang này. Nếu ai đó gửi cho bạn địa chỉ ví khác, địa chỉ đó không thuộc hồ sơ này.",
     "payName": "Trả cho {name}",
@@ -220,7 +228,8 @@
     "checkSaved": "Đã lưu vào {date}: {people, plural, =0 {chưa có ai} =1 {# người} other {# người khác nhau}}, {trades, plural, =0 {không có giao dịch nào} other {# giao dịch}}, {problems, plural, =0 {không có vấn đề nào} other {# vấn đề}}.",
     "checkSince": "Những gì đã xảy ra kể từ lúc đó vẫn chưa có trong bản lưu này.",
     "checkDiffers": "Hồ sơ này không khớp với những gì đã được lưu trên blockchain của Pi. Đừng dựa vào hồ sơ này.",
-    "checkFailed": "Chuỗi khối của Pi không phản hồi. Hãy thử lại sau một phút."
+    "checkFailed": "Chuỗi khối của Pi không phản hồi. Hãy thử lại sau một phút.",
+    "cantPayYet": "Chưa thể thanh toán cho {name} ở đây, vì chưa có ví nào được kết nối."
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -260,7 +269,8 @@
     "keepGoods": "{received} Pi đã ở trong ví bạn. Hãy giữ hàng đến khi nhận đủ, trừ khi hai bên thống nhất giá khác.",
     "showAgain": "Hiện lại mã",
     "makeAgain": "Tạo lại",
-    "change": "Đổi số tiền"
+    "change": "Đổi số tiền",
+    "shortExpired": "Mã này đã hết hạn, nhưng người mua của bạn vẫn có thể gửi phần còn lại từ trang thanh toán của họ. Đừng tạo mã mới cho toàn bộ số tiền."
   },
   "Scan": {
     "title": "Quét để trả",
@@ -275,7 +285,9 @@
     "typeTitle": "Nhập mã",
     "typeLabel": "Nhập mã của người bán",
     "typeHint": "Mã bắt đầu bằng AMN, nằm dưới mã QR của người bán.",
-    "open": "Mở"
+    "open": "Mở",
+    "slow": "Không mở được máy ảnh.",
+    "slowBody": "Pi Browser không phản hồi kịp. Hãy thử lại, hoặc nhập mã."
   },
   "Pay": {
     "title": "Yêu cầu thanh toán",
@@ -292,6 +304,9 @@
     "continue": "Tiếp tục",
     "notFound": "Yêu cầu này không tồn tại",
     "notFoundBody": "Có thể mã bị nhập sai. Hãy nhờ người bán cho xem lại.",
+    "ownTitle": "Đây là yêu cầu của chính bạn.",
+    "ownBody": "Bạn không thể tự trả tiền cho chính mình. Hãy gửi liên kết này cho người mua của bạn, hoặc cho họ xem mã.",
+    "ownShow": "Hiện mã",
     "isThis": "Đây có phải người bán của bạn?",
     "finalWho": "Pi của bạn đến thẳng ví họ và không thể lấy lại.",
     "finalCheck": "Hãy kiểm tra số tiền trước khi gửi.",
@@ -336,7 +351,13 @@
     "openWallet": "Mở Pi Wallet",
     "handBack": "Hãy gửi đi, rồi quay lại trang này. Trang sẽ thay đổi khi Pi đến.",
     "testTitle": "Chỉ gửi Test Pi.",
-    "testBody": "Trước tiên, hãy chuyển Pi Wallet sang Testnet. Pi thật gửi đến đây không thể lấy lại được."
+    "testBody": "Trước tiên, hãy chuyển Pi Wallet sang Testnet. Pi thật gửi đến đây không thể lấy lại được.",
+    "sendingHeading": "Đang gửi khoản thanh toán của bạn.",
+    "sendingBody": "Hãy chờ ở đây và đừng thanh toán lại. Việc này mất vài giây.",
+    "easierInPi": "Thanh toán dễ hơn trên Pi Browser.",
+    "easierInPi3": "Dán địa chỉ và nhấn Thanh toán {amount} Pi.",
+    "countOutside": "Khoản thanh toán này sẽ không được tính vào hồ sơ của {name}, và bạn không thể báo cáo vấn đề, trừ khi bạn thanh toán từ một ví được kết nối với Amanah.",
+    "handOpenOutside": "Mở Pi Browser trên điện thoại của bạn, vào wallet.pinet.com và chọn gửi Pi. Dán địa chỉ, rồi nhập số tiền và ghi chú."
   },
   "Shield": {
     "title": "Lá chắn lừa đảo",
@@ -387,7 +408,12 @@
     "scanSeller": "Quét mã của người bán",
     "another": "Kiểm tra tin nhắn khác",
     "copyWarning": "Sao chép lời cảnh báo cho nhóm",
-    "warning": "Cẩn thận, có người đang gửi tin nhắn lừa đảo về Pi. Đừng gửi Pi cho họ và đừng bao giờ đưa cụm mật khẩu ví cho ai."
+    "warning": "Cẩn thận, có người đang gửi tin nhắn lừa đảo về Pi. Đừng gửi Pi cho họ và đừng bao giờ đưa cụm mật khẩu ví cho ai.",
+    "tooManyImages": "Chỉ chứa được {max} hình, nên chúng tôi đã bỏ bớt một số hình.",
+    "pictureSignedOut": "Đăng nhập để kiểm tra một hình.",
+    "pictureSignedOutBody": "Không đăng nhập thì chúng tôi chỉ có thể kiểm tra văn bản được dán để tìm các thủ đoạn đã biết.",
+    "pictureLimitBody": "Bạn đã dùng hết lượt kiểm tra đầy đủ hôm nay, nên chúng tôi không thể đọc hình. Thay vào đó, hãy dán chữ, hoặc thử lại vào ngày mai.",
+    "fullSignIn": "Đăng nhập để kiểm tra đầy đủ."
   },
   "Safety": {
     "title": "Lừa đảo tuần này",
@@ -421,6 +447,7 @@
     "memo": "Ghi chú (memo)",
     "tx": "Mã giao dịch",
     "notCounted": "Giao dịch này không được tính vào hồ sơ của ai, vì lúc hoàn tất chưa đủ hai bên đã xác minh.",
+    "paidSelf": "Giao dịch này không được cộng vào hồ sơ của bạn, vì bạn tự trả tiền cho chính mình.",
     "rateTitle": "Giao dịch thế nào?",
     "good": "Ổn cả",
     "problem": "Có vấn đề",
@@ -477,7 +504,7 @@
     "markProblem": "Đánh dấu là có vấn đề",
     "you": "Bạn",
     "bothIn": "Cả hai phía đã trả lời.",
-    "bothInBody": "AI đọc cả hai và gợi ý một kết quả. AI không tự quyết định điều gì.",
+    "bothInBody": "AI đọc cả hai và đề xuất một kết quả. AI không tự quyết định điều gì. Việc này mất vài phút, đôi khi một ngày. Bạn có thể đóng trang này.",
     "byAi": "AI gợi ý, chưa quyết định",
     "outcome": {
       "buyer": "Người mua đúng. Vấn đề vẫn nằm trên hồ sơ.",
@@ -502,7 +529,8 @@
     "secondBody": "Hoặc yêu cầu xem lại trước. Ba AI mới đọc những gì hai bạn đã viết, không biết gợi ý đầu tiên hay ai yêu cầu. Chỉ làm được một lần.",
     "bySecond": "Gợi ý sau khi xem lại, chưa phải quyết định",
     "secondReading": "Đang xem lại lần hai.",
-    "secondReadingBody": "Ba AI mới đang đọc những gì hai bạn đã viết. Cả hai cần đồng ý lại."
+    "secondReadingBody": "Ba AI mới xem xét những gì cả hai bạn đã viết. Cả hai bạn phải đồng ý lại. Việc này mất vài phút, đôi khi một ngày. Bạn có thể đóng trang này.",
+    "notFoundBody": "Nó có thể thuộc về một tài khoản khác. Chỉ hai người trong một giao dịch có thể mở nó."
   },
   "Settings": {
     "title": "Cài đặt",
@@ -538,6 +566,7 @@
     "seller_wallet_missing": "Người này chưa kết nối ví Pi.",
     "too_many_open_requests": "Bạn có quá nhiều yêu cầu đang mở. Hãy đợi một số hết hạn.",
     "request_closed": "Yêu cầu này không còn mở.",
+    "own_request": "Đây là yêu cầu của chính bạn. Bạn không thể tự trả tiền hoặc tự đánh giá chính mình.",
     "buyer_wallet_missing": "Hãy kết nối ví Pi của bạn trước.",
     "source_wallet_not_active": "Ví Pi của bạn chưa hoạt động trên mạng này.",
     "destination_wallet_not_active": "Ví của người bán chưa hoạt động trên mạng này.",
@@ -574,7 +603,20 @@
     "renewal_running": "Pro của bạn vẫn tự gia hạn, và sẽ tiếp tục lấy Pi từ ví của bạn. Hãy dừng nó trước, trên trang Amanah Pro.",
     "wallet_failed": "Pi Wallet không thể thực hiện khoản thanh toán này. Hãy thử lại, hoặc trả thủ công.",
     "not_enough_pi": "Ví của bạn không đủ Pi cho khoản thanh toán này và khoản phí mạng nhỏ.",
-    "payment_too_late": "Việc duyệt đến quá muộn. Hãy thử lại và duyệt trong vòng 3 phút."
+    "payment_too_late": "Việc duyệt đến quá muộn. Hãy thử lại và duyệt trong vòng 3 phút.",
+    "already_responded": "Bạn đã trả lời mục này rồi.",
+    "dispute_not_found": "Báo cáo này không còn nữa.",
+    "listing_not_found": "Tin đăng này không còn trên trang của bạn nữa.",
+    "trade_not_found": "Chúng tôi không tìm thấy giao dịch này.",
+    "request_not_found": "Chúng tôi không tìm thấy yêu cầu thanh toán này.",
+    "user_not_found": "Chúng tôi không tìm thấy người đó.",
+    "no_counterparty": "Người kia không ở trên Amanah, nên không có ai trả lời báo cáo.",
+    "copilot_limit": "Bạn đã dùng hết lượt trợ giúp viết hôm nay. Hãy tự viết, hoặc thử lại vào ngày mai.",
+    "suggestion_changed": "Có gợi ý mới. Hãy đọc gợi ý đó trước khi trả lời.",
+    "try_later": "Bạn đã làm việc này quá nhiều lần. Hãy thử lại sau vài giờ.",
+    "too_many_started": "Bạn đã bắt đầu quá nhiều lần thanh toán. Hãy hoàn tất một lần, hoặc đợi một giờ.",
+    "no_pi_wallet": "Bạn chưa có ví Pi. Hãy mở wallet.pinet.com trong Pi Browser để tạo ví, rồi thử lại.",
+    "pi_payment_failed": "Pi không mở được thanh toán. Hãy đóng Amanah, mở lại rồi thử lại."
   },
   "Shop": {
     "title": "Món tôi bán",

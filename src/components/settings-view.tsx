@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -9,10 +9,12 @@ import { routing } from "@/i18n/routing";
 import type { MySettings } from "@/app/api/me/route";
 import { shortAddress, type WalletStatus } from "@/lib/payments/terms";
 import { api, ApiFailure } from "@/lib/client/api";
+import { rememberLanguage } from "@/lib/client/language";
 import { setPersona } from "@/lib/client/persona";
 import { signOut } from "@/lib/client/pi-sign-in";
 import { setSession, useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
+import { useRefresh } from "@/lib/client/use-refresh";
 import { DevBar } from "./dev-bar";
 import { rowClass, Screen, TabScreen, TabTitle } from "./frame";
 import { Icon, type IconName } from "./icons";
@@ -54,17 +56,22 @@ function Account({
   const [settings, setSettings] = useState<MySettings | null>(null);
   const [wallet, setWallet] = useState<WalletStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unread, setUnread] = useState(false);
   const load = useCallback(() => {
     if (!viewer) return;
     api<{ settings: MySettings; wallet: WalletStatus }>("/api/me").then(
       (me) => {
+        setUnread(false);
         setSettings(me.settings);
         setWallet(me.wallet);
       },
-      (failure) => setError(errorText(failure)),
+      (failure) => {
+        console.warn("[settings]", failure);
+        setUnread(true);
+      },
     );
-  }, [viewer, errorText]);
-  useEffect(load, [load]);
+  }, [viewer]);
+  useRefresh(load);
 
   async function save(changes: object) {
     setError(null);
@@ -128,6 +135,14 @@ function Account({
         {viewer && <RowLink icon="star" label={pro("title")} href="/pro" />}
         {viewer && <RowLink icon="invite" label={invite("title")} href="/invite" />}
       </div>
+      {unread && !settings && (
+        <div className="flex flex-col gap-2.5">
+          <ErrorLine>{errorText(null)}</ErrorLine>
+          <Button size="sm" variant="outline" onClick={load}>
+            {common("retry")}
+          </Button>
+        </div>
+      )}
       {error && <ErrorLine>{error}</ErrorLine>}
       {settings?.notify && (
         <section>
@@ -255,7 +270,10 @@ function Language({ onBack }: { onBack: () => void }) {
               locale={locale}
               lang={locale}
               aria-current={locale === current ? "true" : undefined}
-              onClick={locale === current ? onBack : undefined}
+              onClick={() => {
+                rememberLanguage(locale);
+                if (locale === current) onBack();
+              }}
               className={rowClass("min-h-15 text-lg font-semibold")}
             >
               <span className="flex-1">{LANGUAGES[locale]}</span>

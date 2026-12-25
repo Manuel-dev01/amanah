@@ -35,7 +35,7 @@ export function ProView() {
   const router = useRouter();
   const [status, setStatus] = useState<ProStatus | null>(null);
   const [failed, setFailed] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"buy" | "renew" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     api<ProStatus>("/api/pro").then((next) => {
@@ -45,28 +45,37 @@ export function ProView() {
   }, []);
   useEffect(load, [load]);
 
-  async function run(work: () => Promise<unknown>) {
-    setBusy(true);
+  /** `work` says what changed, so the page is right even if loading it again fails. */
+  async function run(which: "buy" | "renew", work: () => Promise<Partial<ProStatus>>) {
+    setBusy(which);
     setError(null);
     try {
-      await work();
+      const changed = await work();
+      setStatus((old) => old && { ...old, ...changed });
       load();
     } catch (failure) {
       console.warn("[pro]", failure);
       setError(errorText(failure));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   if (!status) return failed ? <Failed error={failed} retry={load} /> : <Loading />;
   const { until, sales, open, shop, plan, wallet, renewal } = status;
-  const buy = () => run(() => payAmanah("pro_month", t("memo", { days: PRO_DAYS })));
+  const buy = () =>
+    run("buy", async () => ({
+      until: (await payAmanah("pro_month", t("memo", { days: PRO_DAYS }))).proUntil,
+    }));
   const renew = (action: RenewalAction) => {
     if (!plan) return;
+    // Stopping has to happen from the wallet it's paid from, even if they changed it.
+    const from = action === "start" ? wallet : (renewal?.wallet ?? wallet);
     // The contract charges a wallet, so it has to know whose it is.
-    if (!wallet) return router.push("/wallet");
-    void run(() => changeRenewal(action, { plan, wallet, subId: renewal?.subId }));
+    if (!from) return router.push("/wallet");
+    void run("renew", async () => ({
+      renewal: await changeRenewal(action, { plan, wallet: from, subId: renewal?.subId }),
+    }));
   };
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "long" });
   const values = { amount: String(PRICES.pro_month), days: PRO_DAYS };
@@ -82,14 +91,18 @@ export function ProView() {
             <Button
               variant={until ? "outline" : "default"}
               onClick={() => renew("start")}
-              disabled={busy}
+              disabled={busy !== null}
             >
-              {busy ? t("busy") : t("renewStart", values)}
+              {busy === "renew" ? t("busy") : t("renewStart", values)}
             </Button>
           )}
           {open && possible && !renewal?.on && (
-            <Button variant={until || plan ? "outline" : "default"} onClick={buy} disabled={busy}>
-              {busy && !plan
+            <Button
+              variant={until || plan ? "outline" : "default"}
+              onClick={buy}
+              disabled={busy !== null}
+            >
+              {busy === "buy"
                 ? t("busy")
                 : error && !plan
                   ? common("retry")
@@ -97,12 +110,12 @@ export function ProView() {
             </Button>
           )}
           {possible && plan && renewal?.needsApproval && (
-            <Button onClick={() => renew("extend")} disabled={busy}>
+            <Button onClick={() => renew("extend")} disabled={busy !== null}>
               {busy ? t("busy") : t("renewExtend", { count: plan.months })}
             </Button>
           )}
           {possible && plan && renewal?.on && (
-            <Button variant="outline" onClick={() => renew("stop")} disabled={busy}>
+            <Button variant="outline" onClick={() => renew("stop")} disabled={busy !== null}>
               {busy ? t("busy") : t("renewStop")}
             </Button>
           )}
@@ -125,7 +138,10 @@ export function ProView() {
       )}
       {!until && <p>{t("price", values)}</p>}
       {plan && possible && !renewal?.on && (
-        <p>{t("renewBody", { amount: values.amount, count: plan.months })}</p>
+        <p>
+          {t("renewBody", { amount: values.amount, count: plan.months })}
+          {until && ` ${t("renewToday")}`}
+        </p>
       )}
       {sales && <Numbers sales={sales} />}
       {(until || shop) && (

@@ -50,6 +50,13 @@
       "when": 1798138161954,
       "tag": "0006_narrow_ultimates",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798152938356,
+      "tag": "0007_joined_accounts",
+      "breakpoints": true
     }
   ]
 }

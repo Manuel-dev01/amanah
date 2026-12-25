@@ -31,7 +31,8 @@
     "linkCopied": "Nakopya ang link",
     "cityLine": "{status}, {city}",
     "testAccount": "Test account",
-    "testVersion": "Test version: Test Pi lang, walang identity check"
+    "testVersion": "Test version: Test Pi lang, walang identity check",
+    "copyFailed": "Hindi ma-copy. Pindutin at hawakan ang text para ma-copy."
   },
   "Home": {
     "getPaid": "Tumanggap ng bayad",
@@ -48,7 +49,10 @@
     "showAll": "Ipakita lahat ({count})",
     "rate": "Kumusta naman?",
     "good": "Maayos",
-    "problem": "Ni-report bilang problema"
+    "problem": "Ni-report bilang problema",
+    "waiting": "Hinihintay ang bayad",
+    "waitingRow": "Payment request",
+    "waitingPart": "Dumating na ang {received} Pi hanggang ngayon"
   },
   "SignIn": {
     "title": "Mag-sign in para makuha ang bayad, o para magbayad.",
@@ -60,7 +64,8 @@
     "openInPi": "Buksan ang Amanah sa Pi Browser para mag-sign in.",
     "signOut": "Mag-sign out",
     "independent": "Ang Amanah ay isang independent app. Hindi ito ginawa o ine-endorse ng Pi Network.",
-    "countNote": "Mag-sign in bago ka magbayad, para mabilang ang bayad mo sa record ni {name}."
+    "countNote": "Mag-sign in bago ka magbayad. Pagkatapos, mabilang ang bayad mo sa record ni {name}, at puwede kang mag-report ng problema.",
+    "openInPi3": "I-paste ang address at mag-sign in gamit ang Pi."
   },
   "Wallet": {
     "row": "Pi wallet",
@@ -85,7 +90,9 @@
     "homeTitle": "I-connect muna ang wallet mo",
     "homeBody": "Kailangan mo ito para mabayaran ka, at para mabilang ang mga bayad mo mismo.",
     "homeButton": "I-connect ang wallet",
-    "countNote": "I-connect ang wallet mo bago ka magbayad, para mabilang ang bayad mo sa record ni {name}."
+    "countNote": "I-connect ang wallet mo bago ka magbayad. Pagkatapos, mabilang ang bayad mo sa record ni {name}, at puwede kang mag-report ng problema.",
+    "noTestPi": "Wala ka pang Test Pi?",
+    "noTestPiBody": "Sa Pi Browser, buksan ang wallet.pinet.com at gumawa ng wallet. I-switch ito sa Testnet, tapos gamitin ang faucet doon para makakuha ng libreng Test Pi."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -125,7 +132,8 @@
     "renewLeft": "Kukunin ang {amount} Pi sa wallet mo bawat buwan. Nag-approve ka ng {count, plural, other {# pang buwan}}.",
     "renewNeeds": "Magtatapos ang Pro sa {date}, dahil hindi ka pa nag-approve ng mas maraming buwan.",
     "renewExtend": "Mag-approve ng {count, plural, other {# pang buwan}}",
-    "renewStop": "Ihinto ang pagbabayad bawat buwan"
+    "renewStop": "Ihinto ang pagbabayad bawat buwan",
+    "renewToday": "Magsisimula ang unang buwan at babayaran ito ngayon."
   },
   "Invite": {
     "title": "Mag-invite ng mga tao",
@@ -189,7 +197,7 @@
       "review": "Sumagot na ang dalawang panig, hindi pa naayos",
       "agreed": "Naayos pabor sa buyer"
     },
-    "problemRule": "Kahit sinong buyer na nagbayad ay puwedeng mag-report ng problema. Lalabas agad ito. Mananatili ito hanggang bawiin ito ng buyer, magkasundo ang dalawang panig, o may tao sa Amanah na tumingin na rito.",
+    "problemRule": "Kahit sinong buyer na nagbayad mula sa wallet na naka-connect sa Amanah ay puwedeng mag-report ng problema. Lalabas agad ito. Mananatili ito hanggang bawiin ito ng buyer, magkasundo ang dalawang panig, o may tao sa Amanah na makatingin dito.",
     "backToSeller": "Balik sa seller",
     "payOnly": "Magbayad lang mula sa page na ito. Kung may magpadala sa'yo ng ibang wallet address, hindi iyon ang record na ito.",
     "payName": "Magbayad kay {name}",
@@ -220,7 +228,8 @@
     "checkSaved": "Naka-save noong {date}: {people, plural, =0 {wala pang tao} =1 {# tao} other {# magkakaibang tao}}, {trades, plural, =0 {walang trade} other {# trade}}, {problems, plural, =0 {walang problema} other {# problema}}.",
     "checkSince": "Wala pa rito ang mga nangyari mula noon.",
     "checkDiffers": "Hindi ito tugma sa naka-save sa blockchain ng Pi. Huwag kang umasa sa record na ito.",
-    "checkFailed": "Hindi sumagot ang blockchain ng Pi. Subukan mo ulit pagkatapos ng isang minuto."
+    "checkFailed": "Hindi sumagot ang blockchain ng Pi. Subukan mo ulit pagkatapos ng isang minuto.",
+    "cantPayYet": "Hindi pa mababayaran si {name} dito, kasi walang naka-connect na wallet."
   },
   "Receive": {
     "title": "Tumanggap ng bayad",
@@ -242,7 +251,7 @@
     "paying": "Nagbabayad na ngayon si {name}",
     "aBuyer": "Isang buyer",
     "cantSee": "Hindi namin makita ang buyer mo ngayon",
-    "offline": "Puwede pa ring i-scan ito ng buyer mo. Pero hindi mo makikita ang Paid hanggang bumalik ka online. Maghintay bago ibigay ang mga gamit.",
+    "offline": "Puwede pa ring i-scan ito ng buyer mo. Pero hindi mo makikita ang \"Bayad na\" hanggang bumalik ka online. Maghintay bago ibigay ang mga gamit.",
     "handOver": "Ibigay lang ang mga gamit kapag nakalagay ang “Bayad na” sa screen na ito.",
     "sendLink": "Ipadala bilang link",
     "linkText": "Bayaran mo ako ng {amount} Pi sa Amanah. I-check muna ang record ko: {url}",
@@ -260,7 +269,8 @@
     "keepGoods": "Nasa wallet mo na ang {received} Pi. Hawak mo muna ang goods hanggang dumating ang natitira, maliban kung may napagkasunduan kayong ibang presyo.",
     "showAgain": "Ipakita ulit ang code",
     "makeAgain": "Gawin ulit",
-    "change": "Palitan ang amount"
+    "change": "Palitan ang amount",
+    "shortExpired": "Wala nang bisa ang code na ito, pero puwede pa ring ipadala ng buyer mo ang natitira mula sa payment page niya. Huwag gumawa ng bagong code para sa buong amount."
   },
   "Scan": {
     "title": "I-scan para magbayad",
@@ -275,7 +285,9 @@
     "typeTitle": "I-type ang code",
     "typeLabel": "I-type ang code ng seller",
     "typeHint": "Nagsisimula ito sa AMN. Nasa ilalim ito ng QR code ng seller.",
-    "open": "Buksan"
+    "open": "Buksan",
+    "slow": "Hindi bumukas ang camera.",
+    "slowBody": "Hindi tumugon ang Pi Browser sa oras. Subukan ulit, o i-type ang code."
   },
   "Pay": {
     "title": "Request na bayad",
@@ -292,6 +304,9 @@
     "continue": "Tuloy",
     "notFound": "Walang ganitong request",
     "notFoundBody": "Baka namali ang pag-type ng code. Sabihin mo sa seller na ipakita ulit ito.",
+    "ownTitle": "Ito ang request mo mismo.",
+    "ownBody": "Hindi ka puwedeng magbayad sa sarili mo. Ipadala mo ang link na ito sa buyer mo, o ipakita mo sa kanila ang code.",
+    "ownShow": "Ipakita ang code",
     "isThis": "Ito ba ang binibilhan mo?",
     "finalWho": "Diretso sa kanila ang Pi mo at hindi na ito maibabalik.",
     "finalCheck": "I-check mo ang halaga bago mo ipadala.",
@@ -336,7 +351,13 @@
     "openWallet": "Buksan ang Pi Wallet",
     "handBack": "Ipadala ito, tapos bumalik sa page na ito. Magbabago ito pagdating ng Pi.",
     "testTitle": "Test Pi lang ang ipadala.",
-    "testBody": "I-set muna ang Pi Wallet sa Testnet. Hindi na maibabalik ang tunay na Pi na ipinadala dito."
+    "testBody": "I-set muna ang Pi Wallet sa Testnet. Hindi na maibabalik ang tunay na Pi na ipinadala dito.",
+    "sendingHeading": "Ipinapadala ang bayad mo.",
+    "sendingBody": "Maghintay dito at huwag magbayad ulit. Ilang segundo lang ito.",
+    "easierInPi": "Mas madali magbayad sa Pi Browser.",
+    "easierInPi3": "I-paste ang address at i-tap ang Pay {amount} Pi.",
+    "countOutside": "Hindi mabilang ang bayad na ito sa record ni {name}, at hindi ka makapag-report ng problema, maliban kung magbayad ka mula sa wallet na naka-connect sa Amanah.",
+    "handOpenOutside": "Buksan ang Pi Browser sa phone mo, pumunta sa wallet.pinet.com at piliin na magpadala ng Pi. I-paste ang address, tapos i-type ang amount at ang memo."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -387,7 +408,12 @@
     "scanSeller": "I-scan ang code ng seller",
     "another": "I-check ang ibang message",
     "copyWarning": "Kopyahin ang warning para sa group",
-    "warning": "Mag-ingat, may nagpapadala ng mga scam message tungkol sa Pi. Huwag kang magpadala sa kanila ng Pi, at huwag na huwag mong ibibigay sa kahit sino ang wallet passphrase mo."
+    "warning": "Mag-ingat, may nagpapadala ng mga scam message tungkol sa Pi. Huwag kang magpadala sa kanila ng Pi, at huwag na huwag mong ibibigay sa kahit sino ang wallet passphrase mo.",
+    "tooManyImages": "Hanggang {max} larawan lang ang kasya, kaya may inalis kami.",
+    "pictureSignedOut": "Mag-sign in para ma-check ang larawan.",
+    "pictureSignedOutBody": "Kapag hindi ka naka-sign in, ang naka-paste na text lang ang puwede naming i-check para sa mga kilalang scam.",
+    "pictureLimitBody": "Nagamit mo na ang full checks ngayong araw, kaya hindi namin mabasa ang larawan. I-paste na lang ang mga salita, o subukan ulit bukas.",
+    "fullSignIn": "Mag-sign in para sa full check."
   },
   "Safety": {
     "title": "Mga scam ngayong linggo",
@@ -421,6 +447,7 @@
     "memo": "Memo",
     "tx": "Transaksyon",
     "notCounted": "Hindi ito idadagdag sa record ng kahit kanino, kasi hindi verified ang dalawa noong na-settle ito.",
+    "paidSelf": "Hindi ito nadadagdag sa record mo, kasi nagbayad ka sa sarili mo.",
     "rateTitle": "Kumusta ang trade?",
     "good": "Naging maayos",
     "problem": "Problema",
@@ -477,7 +504,7 @@
     "markProblem": "I-mark ito bilang problem",
     "you": "Ikaw",
     "bothIn": "Nandito na ang dalawang side.",
-    "bothInBody": "Babasahin ng AI ang dalawang side at mag-su-suggest ng outcome. Hindi ito magdedesisyon nang mag-isa.",
+    "bothInBody": "Binabasa ng AI ang pareho at nagmumungkahi ng result. Hindi ito nagdedesisyon nang mag-isa. Tatagal ito ng ilang minuto, minsan isang araw. Puwede mong isara ang page na ito.",
     "byAi": "Suggest ng AI, hindi pa desisyon",
     "outcome": {
       "buyer": "Tama ang buyer. Nananatili ang problem sa record.",
@@ -502,7 +529,8 @@
     "secondBody": "O humingi muna ng second look. Tatlong bagong AI reader ang titingin sa sinulat ninyong dalawa, nang hindi nila alam ang unang suggestion o kung sino ang humingi. Puwede mo itong gawin isang beses lang.",
     "bySecond": "Suhestyon pagkatapos ng second look, hindi pa desisyon",
     "secondReading": "Ginagawa na ang second look.",
-    "secondReadingBody": "Tatlong bagong AI reader ang titingin sa sinulat ninyong dalawa. Kailangan ninyong dalawang mag-agree ulit."
+    "secondReadingBody": "Tatlong bagong AI reader ang titingin sa isinulat ninyong dalawa. Kailangan ninyong dalawa na magkasundo ulit. Tatagal ito ng ilang minuto, minsan isang araw. Puwede mong isara ang page na ito.",
+    "notFoundBody": "Baka pag-aari ito ng ibang account. Ang dalawang tao lang sa isang trade ang puwedeng magbukas nito."
   },
   "Settings": {
     "title": "Settings",
@@ -538,6 +566,7 @@
     "seller_wallet_missing": "Wala pang naka-connect na Pi wallet ang taong ito.",
     "too_many_open_requests": "Masyado nang maraming open request ka. Hintayin mong mag-expire ang ilan.",
     "request_closed": "Hindi na open ang request na ito.",
+    "own_request": "Ito ang request mo mismo. Hindi ka puwedeng magbayad o mag-rate sa sarili mo.",
     "buyer_wallet_missing": "I-connect muna ang Pi wallet mo.",
     "source_wallet_not_active": "Hindi pa active ang Pi wallet mo sa network na ito.",
     "destination_wallet_not_active": "Hindi pa active ang wallet ng seller sa network na ito.",
@@ -574,7 +603,20 @@
     "renewal_running": "Nagre-renew pa rin nang kusa ang Pro mo, at patuloy pa itong kukuha ng Pi sa wallet mo. Ihinto mo muna ito sa Amanah Pro page.",
     "wallet_failed": "Hindi nagawa ng Pi Wallet ang bayad na ito. Subukan ulit, o magbayad nang manu-mano.",
     "not_enough_pi": "Kulang ang Pi sa wallet mo para dito at sa maliit na network fee.",
-    "payment_too_late": "Huli na ang approval. Subukan ulit at i-approve sa loob ng 3 minuto."
+    "payment_too_late": "Huli na ang approval. Subukan ulit at i-approve sa loob ng 3 minuto.",
+    "already_responded": "Nasagot mo na ito.",
+    "dispute_not_found": "Wala na ang report na ito.",
+    "listing_not_found": "Wala na ito sa page mo.",
+    "trade_not_found": "Hindi namin mahanap ang trade na ito.",
+    "request_not_found": "Hindi namin mahanap ang payment request na ito.",
+    "user_not_found": "Hindi namin mahanap ang taong iyon.",
+    "no_counterparty": "Wala sa Amanah ang kabilang tao, kaya walang sasagot sa report.",
+    "copilot_limit": "Nagamit mo na ang writing help ngayong araw. Ikaw na ang magsulat, o subukan ulit bukas.",
+    "suggestion_changed": "May bagong suggestion. Basahin mo ito bago ka sumagot.",
+    "try_later": "Masyado nang maraming beses mong ginawa ito. Subukan ulit pagkalipas ng ilang oras.",
+    "too_many_started": "Masyado nang maraming payment ang sinimulan mo. Tapusin ang isa, o maghintay ng isang oras.",
+    "no_pi_wallet": "Wala ka pang Pi wallet. Buksan ang wallet.pinet.com sa Pi Browser para gumawa ng isa, tapos subukan ulit.",
+    "pi_payment_failed": "Hindi mabuksan ng Pi ang payment. Isara ang Amanah, buksan ulit, at subukan ulit."
   },
   "Shop": {
     "title": "Mga binebenta ko",

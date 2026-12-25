@@ -49,7 +49,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
 
   return (
     // The home page marks <html> before React starts, so React must not object.
-    <html lang={locale} className={onest.variable} suppressHydrationWarning>
+    <html
+      lang={locale}
+      className={onest.variable}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider messages={messages}>
           <a

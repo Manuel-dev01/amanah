@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { use } from "react";
 import { BackToHome } from "@/components/back-to-home";
+import { ChosenLanguage } from "@/components/chosen-language";
 import { PiHome } from "@/components/pi-home";
 import { Splash } from "@/components/splash";
 import { routing } from "@/i18n/routing";
@@ -15,13 +16,16 @@ export default function PiHomePage({ params }: PageProps<"/[locale]/pi-home">) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   return (
-    <PiHome
-      splash={
-        <>
-          <Splash />
-          <BackToHome />
-        </>
-      }
-    />
+    <>
+      <ChosenLanguage />
+      <PiHome
+        splash={
+          <>
+            <Splash />
+            <BackToHome />
+          </>
+        }
+      />
+    </>
   );
 }

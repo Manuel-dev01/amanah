@@ -165,20 +165,34 @@ export async function refreshRenewal(
   } = {},
 ) {
   const current = plan === undefined ? await renewalPlan() : plan;
-  if (!user.walletAddress || !current) return;
-  const found = z
-    .array(subscriptionSchema)
-    .parse(await ask("get_subscriber_subs", [address(user.walletAddress)]))
-    .filter((sub) => sub.service_id === current.serviceId && sub.subscriber === user.walletAddress)
+  if (!current) return;
+  // Changing wallet doesn't move a subscription: the old wallet keeps paying.
+  const [kept] = await db.select().from(proRenewals).where(eq(proRenewals.userId, user.id));
+  const wallets = new Set([kept?.wallet, user.walletAddress].filter((w) => typeof w === "string"));
+  const subs: Subscription[] = [];
+  for (const wallet of wallets) {
+    const answer = await ask("get_subscriber_subs", [address(wallet)]);
+    subs.push(
+      ...z
+        .array(subscriptionSchema)
+        .parse(answer)
+        .filter((sub) => sub.service_id === current.serviceId && sub.subscriber === wallet),
+    );
+  }
+  const found = subs
+    .sort(
+      (a, b) => Number(a.auto_renew) - Number(b.auto_renew) || a.service_end_ts - b.service_end_ts,
+    )
     .at(-1);
   if (found) await keepRenewal(db, user.id, found, await monthsLeftOf(found, ask), now, extended);
 }
 
 export async function renewalOf(db: Db, user: User, now = new Date()): Promise<Renewal | null> {
   const [row] = await db.select().from(proRenewals).where(eq(proRenewals.userId, user.id));
-  if (!row || paidUntil(row) <= now || row.wallet !== user.walletAddress) return null;
+  if (!row || paidUntil(row) <= now) return null;
   return {
     subId: row.subId,
+    wallet: row.wallet,
     on: row.autoRenew,
     endsAt: row.endsAt.toISOString(),
     monthsLeft: row.monthsLeft,
@@ -198,26 +212,37 @@ export async function collectRenewals(db: Db, signer: Keypair | null, now = new 
   const merchant = address(net.appWallet);
   let charged = 0;
   let failed = 0;
+  let stopped: unknown = null;
   for (let offset = 0, total = 1; offset < total; offset += BATCH) {
     const args = [merchant, u64(plan.serviceId), xdr.ScVal.scvU32(offset), xdr.ScVal.scvU32(BATCH)];
     // Looking first is free. Most days nothing is due, so nothing is sent.
     const preview = resultSchema.parse(await read("process", args));
     total = preview.total;
     if (preview.charged + preview.failed === 0) continue;
-    const { value } = await sendOperation(
-      signer,
-      Operation.invokeContractFunction({ contract: SUBSCRIPTIONS, function: "process", args }),
-    );
-    const done = resultSchema.parse(value);
-    charged += done.charged;
-    failed += done.failed;
+    try {
+      const { value } = await sendOperation(
+        signer,
+        Operation.invokeContractFunction({ contract: SUBSCRIPTIONS, function: "process", args }),
+      );
+      const done = resultSchema.parse(value);
+      charged += done.charged;
+      failed += done.failed;
+    } catch (error) {
+      // It may still arrive, so nothing more is sent today. Whoever already paid
+      // is brought up to date below all the same.
+      stopped = error;
+      break;
+    }
   }
 
   const subs = z
     .array(subscriptionSchema)
     .parse(await read("get_merchant_subs", [merchant, u64(plan.serviceId)]))
     .filter((sub) => sub.service_end_ts * 1000 > now.getTime());
-  if (subs.length === 0) return { charged, failed, active: 0 };
+  if (subs.length === 0) {
+    if (stopped) throw stopped;
+    return { charged, failed, active: 0 };
+  }
   const people = await db
     .select({ id: users.id, wallet: users.walletAddress })
     .from(users)
@@ -227,10 +252,28 @@ export async function collectRenewals(db: Db, signer: Keypair | null, now = new 
         subs.map((sub) => sub.subscriber),
       ),
     );
+  // Someone who moved to another wallet still pays from the one they started with.
+  const before = await db
+    .select({ id: proRenewals.userId, subId: proRenewals.subId })
+    .from(proRenewals)
+    .where(
+      inArray(
+        proRenewals.subId,
+        subs.map((sub) => sub.sub_id),
+      ),
+    );
   const owners = new Map(people.map((person) => [person.wallet, person.id]));
+  const starters = new Map(before.map((row) => [row.subId, row.id]));
   for (const sub of subs) {
-    const owner = owners.get(sub.subscriber);
-    if (owner) await keepRenewal(db, owner, sub, await monthsLeftOf(sub, read), now);
+    const owner = starters.get(sub.sub_id) ?? owners.get(sub.subscriber);
+    if (!owner) continue;
+    try {
+      await keepRenewal(db, owner, sub, await monthsLeftOf(sub, read), now);
+    } catch (error) {
+      console.error(`[renewal] could not bring ${sub.sub_id} up to date`, error);
+      stopped ??= error;
+    }
   }
+  if (stopped) throw stopped;
   return { charged, failed, active: subs.length };
 }

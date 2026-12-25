@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { incomingPaymentsSince, type ChainPayment } from "@/lib/chain/horizon";
 import { matchPayment } from "@/lib/chain/match";
@@ -8,7 +8,7 @@ import type { Intent, Trade, User } from "@/lib/db/schema";
 import { isPositiveAmount, normalizeAmount } from "@/lib/money";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { problemState } from "@/lib/trust/problem";
-import { recomputeTrust } from "@/lib/trust/service";
+import { accountsOf, recomputeAround } from "@/lib/trust/service";
 import { memoFor, newIntentId, newShortCode } from "./codes";
 
 const { intents, trades, users, notifications, ratings, disputes } = schema;
@@ -17,23 +17,64 @@ export const INTENT_TTL_MS = 60 * 60_000;
 /** Keep watching after expiry: someone may already have sent the payment. */
 export const LATE_PAYMENT_GRACE_MS = 48 * 60 * 60_000;
 const MAX_OPEN_INTENTS = 50;
+/** What one buyer can start with one seller, and altogether. */
+const MAX_STARTED_WITH_SELLER = 5;
+const MAX_STARTED = 20;
+
+/**
+ * Limits by whoever makes them, so that nobody can use up a seller's own. An
+ * app with a key, the seller and each buyer all have their own allowance.
+ */
+async function assertRoom(db: Db, seller: User, creator: User, via: "app" | "api", now: Date) {
+  const count = async (...conditions: Parameters<typeof and>) => {
+    const [row] = await db
+      .select({ open: sql<number>`count(*)::int` })
+      .from(intents)
+      .where(and(eq(intents.status, "open"), gt(intents.expiresAt, now), ...conditions));
+    return row.open;
+  };
+  const forSeller = eq(intents.sellerId, seller.id);
+  if (via === "app" && creator.id !== seller.id) {
+    const mine = eq(intents.creatorId, creator.id);
+    if (
+      (await count(mine, forSeller)) >= MAX_STARTED_WITH_SELLER ||
+      (await count(mine, ne(intents.sellerId, creator.id))) >= MAX_STARTED
+    ) {
+      throw new ApiError("conflict", "too_many_started");
+    }
+    return;
+  }
+  const own =
+    via === "api"
+      ? eq(intents.createdVia, "api")
+      : and(
+          eq(intents.createdVia, "app"),
+          or(isNull(intents.creatorId), eq(intents.creatorId, seller.id)),
+        );
+  if ((await count(forSeller, own)) >= MAX_OPEN_INTENTS) {
+    throw new ApiError("conflict", "too_many_open_requests");
+  }
+}
 
 export async function createIntent(
   db: Db,
   seller: User,
-  input: { amount: string; item?: string | null; via?: "app" | "api" },
+  input: {
+    amount: string;
+    item?: string | null;
+    via?: "app" | "api";
+    /** Who makes it. The seller, unless a buyer started it from their page. */
+    creator?: User;
+  },
   now = new Date(),
 ): Promise<Intent> {
+  const { creator = seller, via = "app" } = input;
   if (!isPositiveAmount(input.amount)) throw new ApiError("invalid_request", "invalid_amount");
-  if (!seller.walletAddress) throw new ApiError("conflict", "seller_wallet_missing");
-
-  const [{ open }] = await db
-    .select({ open: sql<number>`count(*)::int` })
-    .from(intents)
-    .where(
-      and(eq(intents.sellerId, seller.id), eq(intents.status, "open"), gt(intents.expiresAt, now)),
-    );
-  if (open >= MAX_OPEN_INTENTS) throw new ApiError("conflict", "too_many_open_requests");
+  if (!seller.walletAddress) {
+    const own = via === "app" && creator.id === seller.id;
+    throw new ApiError("conflict", own ? "buyer_wallet_missing" : "seller_wallet_missing");
+  }
+  await assertRoom(db, seller, creator, via, now);
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const [intent] = await db
@@ -46,7 +87,8 @@ export async function createIntent(
         sellerWallet: seller.walletAddress,
         amount: normalizeAmount(input.amount),
         item: input.item?.trim() || null,
-        createdVia: input.via ?? "app",
+        createdVia: via,
+        creatorId: via === "app" ? creator.id : null,
         createdAt: now,
         expiresAt: new Date(now.getTime() + INTENT_TTL_MS),
       })
@@ -55,6 +97,62 @@ export async function createIntent(
     if (intent) return intent;
   }
   throw new Error("Could not allocate a unique payment code");
+}
+
+/**
+ * "Cancel" on the seller's screen: closes it for new buyers. It counts as run
+ * out rather than cancelled, so a payment already on its way is still matched.
+ */
+export async function closeIntent(db: Db, intent: Intent, seller: User, now = new Date()) {
+  if (intent.sellerId !== seller.id) throw new ApiError("not_found", "request_not_found");
+  await db
+    .update(intents)
+    .set({ expiresAt: now })
+    .where(
+      and(
+        eq(intents.id, intent.id),
+        eq(intents.status, "open"),
+        isNull(intents.underpaidAmount),
+        gt(intents.expiresAt, now),
+      ),
+    );
+}
+
+export interface OpenRequest {
+  id: string;
+  amount: string;
+  item: string | null;
+  /** What has arrived so far, when it's less than asked. */
+  received: string | null;
+}
+
+/** A seller's requests that still wait for a buyer, or for the rest of the Pi. */
+export async function openRequests(db: Db, seller: User, now = new Date()): Promise<OpenRequest[]> {
+  const rows = await db
+    .select()
+    .from(intents)
+    .where(
+      and(
+        eq(intents.network, PI_NETWORK),
+        eq(intents.sellerId, seller.id),
+        eq(intents.status, "open"),
+        or(
+          and(gt(intents.expiresAt, now), eq(intents.creatorId, seller.id)),
+          and(
+            isNotNull(intents.underpaidAmount),
+            gt(intents.expiresAt, new Date(now.getTime() - LATE_PAYMENT_GRACE_MS)),
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(intents.createdAt))
+    .limit(5);
+  return rows.map((row) => ({
+    id: row.id,
+    amount: normalizeAmount(row.amount),
+    item: row.item,
+    received: row.underpaidAmount && normalizeAmount(row.underpaidAmount),
+  }));
 }
 
 export async function getIntent(db: Db, id: string): Promise<Intent | null> {
@@ -140,7 +238,7 @@ export async function settleIntent(
     return created;
   });
 
-  if (trade) await recomputeTrust(db, trade.sellerId);
+  if (trade) await recomputeAround(db, trade);
   return trade;
 }
 
@@ -166,6 +264,7 @@ export async function noteBuyerStage(
 /** Whether this buyer had already joined the seller's record before this trade. */
 export async function paidBefore(db: Db, trade: Trade): Promise<boolean> {
   if (!trade.buyerId) return false;
+  const buyer = await accountsOf(db, trade.buyerId);
   const [earlier] = await db
     .select({ id: trades.id })
     .from(trades)
@@ -173,7 +272,7 @@ export async function paidBefore(db: Db, trade: Trade): Promise<boolean> {
       and(
         eq(trades.network, trade.network),
         eq(trades.sellerId, trade.sellerId),
-        eq(trades.buyerId, trade.buyerId),
+        inArray(trades.buyerId, buyer),
         eq(trades.bothVerified, true),
         ne(trades.id, trade.id),
         lt(trades.settledAt, trade.settledAt),
@@ -185,17 +284,21 @@ export async function paidBefore(db: Db, trade: Trade): Promise<boolean> {
 
 type FetchPayments = (account: string, since: Date) => Promise<ChainPayment[]>;
 
-/** Checks the chain for a set of requests, with one lookup per seller wallet. */
+/**
+ * Checks the chain for a set of requests, with one lookup per seller wallet.
+ * `until` stops new lookups at that time, for jobs that must not run too long.
+ */
 export async function checkIntents(
   db: Db,
   open: Intent[],
   fetchPayments: FetchPayments = incomingPaymentsSince,
-): Promise<{ settled: Trade[]; failedWallets: number }> {
-  const byWallet = Map.groupBy(open, (intent) => intent.sellerWallet);
+  { atOnce = 1, until = Infinity }: { atOnce?: number; until?: number } = {},
+): Promise<{ settled: Trade[]; failedWallets: number; skippedWallets: number }> {
+  const waiting = [...Map.groupBy(open, (intent) => intent.sellerWallet)];
   const settled: Trade[] = [];
   let failedWallets = 0;
 
-  for (const [wallet, group] of byWallet) {
+  const checkWallet = async (wallet: string, group: Intent[]) => {
     const oldest = Math.min(...group.map((i) => i.createdAt.getTime()));
     let payments: ChainPayment[];
     try {
@@ -204,25 +307,38 @@ export async function checkIntents(
       // One unreachable lookup must not stop the other sellers' payments.
       console.error("[watch] horizon lookup failed", error);
       failedWallets++;
-      continue;
+      return;
     }
     for (const intent of group) {
-      const match = matchPayment(intent, payments);
-      if (match.kind === "settled") {
-        const trade = await settleIntent(db, intent.id, match.payment);
-        if (trade) settled.push(trade);
-      } else if (
-        match.kind === "underpaid" &&
-        (!intent.underpaidAmount || normalizeAmount(intent.underpaidAmount) !== match.received)
-      ) {
-        await db
-          .update(intents)
-          .set({ underpaidAmount: match.received })
-          .where(and(eq(intents.id, intent.id), eq(intents.status, "open")));
+      try {
+        const match = matchPayment(intent, payments);
+        if (match.kind === "settled") {
+          const trade = await settleIntent(db, intent.id, match.payment);
+          if (trade) settled.push(trade);
+        } else if (
+          match.kind === "underpaid" &&
+          (!intent.underpaidAmount || normalizeAmount(intent.underpaidAmount) !== match.received)
+        ) {
+          await db
+            .update(intents)
+            .set({ underpaidAmount: match.received })
+            .where(and(eq(intents.id, intent.id), eq(intents.status, "open")));
+        }
+      } catch (error) {
+        // Nor may one bad request stop the others. The next look tries again.
+        console.error(`[watch] could not settle ${intent.id}`, error);
       }
     }
-  }
-  return { settled, failedWallets };
+  };
+  const worker = async () => {
+    while (Date.now() < until) {
+      const next = waiting.pop();
+      if (!next) return;
+      await checkWallet(...next);
+    }
+  };
+  await Promise.all(Array.from({ length: atOnce }, worker));
+  return { settled, failedWallets, skippedWallets: waiting.length };
 }
 
 /** Everything still worth watching: open, or expired within the grace period. */

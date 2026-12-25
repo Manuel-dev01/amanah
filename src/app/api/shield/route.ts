@@ -29,8 +29,13 @@ const body = z
   .refine((v) => v.text.trim() !== "" || v.images.length > 0, { path: ["text"] });
 
 export const POST = handle(async (request: Request) => {
-  await enforceLimit(`shield-ip:${clientIp(request)}`, 30, 600);
   const viewer = await getViewer(request);
+  // Signed-in people have their own, since many can share one address.
+  await enforceLimit(
+    viewer ? `shield-user:${viewer.id}` : `shield-ip:${clientIp(request)}`,
+    30,
+    600,
+  );
   const input = await readJson(request, body);
   return Response.json(await checkForScam(await getDb(), viewer, input));
 });

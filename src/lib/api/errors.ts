@@ -69,6 +69,23 @@ export function handle<Args extends unknown[]>(
   };
 }
 
+/**
+ * The same for addresses that any website may call. Without the header on
+ * errors too, a page in a browser couldn't tell why something was refused.
+ */
+export function handlePublic<Args extends unknown[]>(
+  handler: (...args: Args) => Promise<Response>,
+): (...args: Args) => Promise<Response> {
+  return async (...args) => {
+    const response = await handle(handler)(...args);
+    if (response.ok || response.headers.has("access-control-allow-origin")) return response;
+    const headers = new Headers(response.headers);
+    headers.set("access-control-allow-origin", "*");
+    headers.set("access-control-expose-headers", "Retry-After");
+    return new Response(response.body, { status: response.status, headers });
+  };
+}
+
 export async function readJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   let body: unknown;
   try {

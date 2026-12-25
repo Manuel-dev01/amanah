@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { and, asc, eq, gt, inArray, isNull, like, or } from "drizzle-orm";
 import { createTranslator, hasLocale } from "next-intl";
 import { routing, type Locale } from "@/i18n/routing";
@@ -23,6 +24,12 @@ type Kind = keyof (typeof en)["Notify"];
 /** Off unless switched on, so nothing reaches real people by accident. */
 export const notificationsEnabled = () =>
   process.env.NOTIFICATIONS_ENABLED === "1" && Boolean(process.env.PI_NETWORK_API_KEY);
+
+/** Sends what's queued once this answer has gone out, not only once a day. */
+export function notifySoon(db: Db) {
+  if (!notificationsEnabled()) return;
+  after(() => deliverNotifications(db).catch((error) => console.error("[notify] not sent", error)));
+}
 
 /** Sends what's queued, in each person's language, and marks what Pi accepted. */
 export async function deliverNotifications(
@@ -49,27 +56,56 @@ export async function deliverNotifications(
     .limit(200);
   if (rows.length === 0) return 0;
 
-  const accepted = new Set(
-    await send(
-      rows.map(({ note, uid, locale }) => {
-        const lang = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
-        const t = createTranslator({ locale: lang, messages: MESSAGES[lang], namespace: "Notify" });
-        const kind = note.kind as Kind;
-        const prefix = lang === routing.defaultLocale ? "" : `/${lang}`;
-        return {
-          user_uid: uid,
-          title: t(`${kind}.title`),
-          body: t(`${kind}.body`, {
-            amount: note.payload.amount ? normalizeAmount(note.payload.amount) : "",
-          }),
-          subroute: `${prefix}/trades/${note.payload.tradeId}`,
-        };
-      }),
-    ),
-  );
-  const sent = rows.filter((row) => accepted.has(row.uid)).map((row) => row.note.id);
-  if (sent.length > 0) {
-    await db.update(notifications).set({ sentAt: now }).where(inArray(notifications.id, sent));
+  // Marked first, so that two runs at once can't send the same thing twice.
+  const claimed = await db
+    .update(notifications)
+    .set({ sentAt: now })
+    .where(
+      and(
+        inArray(
+          notifications.id,
+          rows.map(({ note }) => note.id),
+        ),
+        isNull(notifications.sentAt),
+      ),
+    )
+    .returning({ id: notifications.id });
+  const mine = new Set(claimed.map(({ id }) => id));
+  const queue = rows.filter(({ note }) => mine.has(note.id));
+  if (queue.length === 0) return 0;
+  const release = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    await db.update(notifications).set({ sentAt: null }).where(inArray(notifications.id, ids));
+  };
+
+  let accepted: Set<string>;
+  try {
+    accepted = new Set(
+      await send(
+        queue.map(({ note, uid, locale }) => {
+          const lang = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+          const t = createTranslator({
+            locale: lang,
+            messages: MESSAGES[lang],
+            namespace: "Notify",
+          });
+          const kind = note.kind as Kind;
+          return {
+            user_uid: uid,
+            title: t(`${kind}.title`),
+            body: t(`${kind}.body`, {
+              amount: note.payload.amount ? normalizeAmount(note.payload.amount) : "",
+            }),
+            subroute: `/${lang}/trades/${note.payload.tradeId}`,
+          };
+        }),
+      ),
+    );
+  } catch (error) {
+    await release([...mine]);
+    throw error;
   }
-  return sent.length;
+  const refused = queue.filter((row) => !accepted.has(row.uid)).map((row) => row.note.id);
+  await release(refused);
+  return queue.length - refused.length;
 }

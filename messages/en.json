@@ -31,7 +31,8 @@
     "linkCopied": "Link copied",
     "cityLine": "{status}, {city}",
     "testAccount": "Test account",
-    "testVersion": "Test version: Test Pi only, no identity checks"
+    "testVersion": "Test version: Test Pi only, no identity checks",
+    "copyFailed": "Couldn't copy. Press and hold the text to copy it."
   },
   "Home": {
     "getPaid": "Get paid",
@@ -48,7 +49,10 @@
     "showAll": "Show all {count}",
     "rate": "How did it go?",
     "good": "Went well",
-    "problem": "Reported as a problem"
+    "problem": "Reported as a problem",
+    "waiting": "Waiting to be paid",
+    "waitingRow": "Payment request",
+    "waitingPart": "{received} Pi has arrived so far"
   },
   "SignIn": {
     "title": "Sign in to get paid, or to pay.",
@@ -60,7 +64,8 @@
     "openInPi": "Open Amanah in Pi Browser to sign in.",
     "signOut": "Sign out",
     "independent": "Amanah is an independent app. It is not made or endorsed by Pi Network.",
-    "countNote": "Sign in before you pay, so your payment counts on {name}'s record."
+    "countNote": "Sign in before you pay. Then your payment counts on {name}'s record, and you can report a problem.",
+    "openInPi3": "Paste the address and sign in with Pi."
   },
   "Wallet": {
     "row": "Pi wallet",
@@ -85,7 +90,9 @@
     "homeTitle": "Connect your wallet first",
     "homeBody": "You need it to get paid, and for your own payments to count.",
     "homeButton": "Connect wallet",
-    "countNote": "Connect your wallet before you pay, so your payment counts on {name}'s record."
+    "countNote": "Connect your wallet before you pay. Then your payment counts on {name}'s record, and you can report a problem.",
+    "noTestPi": "No Test Pi yet?",
+    "noTestPiBody": "In Pi Browser, open wallet.pinet.com and make a wallet. Switch it to Testnet, then use the faucet there to get free Test Pi."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -125,7 +132,8 @@
     "renewLeft": "{amount} Pi comes from your wallet each month. You approved {count, plural, one {# more month} other {# more months}}.",
     "renewNeeds": "Pro ends on {date}, because you haven't approved more months.",
     "renewExtend": "Approve {count, plural, one {# more month} other {# more months}}",
-    "renewStop": "Stop paying every month"
+    "renewStop": "Stop paying every month",
+    "renewToday": "The first month starts and is paid today."
   },
   "Invite": {
     "title": "Invite people",
@@ -189,7 +197,7 @@
       "review": "Both sides have answered, not settled yet",
       "agreed": "Settled in the buyer's favour"
     },
-    "problemRule": "Any buyer who paid can report a problem. It shows straight away. It stays until the buyer takes it back, both sides agree, or a person at Amanah has looked at it.",
+    "problemRule": "Any buyer who paid from a wallet connected to Amanah can report a problem. It shows straight away. It stays until the buyer takes it back, both sides agree, or a person at Amanah has looked at it.",
     "backToSeller": "Back to the seller",
     "payOnly": "Pay only from this page. If someone sends you another wallet address, it is not this record.",
     "payName": "Pay {name}",
@@ -220,7 +228,8 @@
     "checkSaved": "Saved on {date}: {people, plural, =0 {nobody yet} one {# person} other {# different people}}, {trades, plural, =0 {no trades} one {# trade} other {# trades}}, {problems, plural, =0 {no problems} one {# problem} other {# problems}}.",
     "checkSince": "What happened since then isn't in it yet.",
     "checkDiffers": "This doesn't match what was saved on Pi's blockchain. Don't rely on this record.",
-    "checkFailed": "Pi's blockchain didn't answer. Try again in a minute."
+    "checkFailed": "Pi's blockchain didn't answer. Try again in a minute.",
+    "cantPayYet": "{name} can't be paid here yet, because no wallet is connected."
   },
   "Receive": {
     "title": "Get paid",
@@ -260,7 +269,8 @@
     "keepGoods": "The {received} Pi is already in your wallet. Keep the goods until the rest arrives, unless you agree another price.",
     "showAgain": "Show the code again",
     "makeAgain": "Make it again",
-    "change": "Change the amount"
+    "change": "Change the amount",
+    "shortExpired": "This code has run out, but your buyer can still send the rest from their payment page. Don't make a new code for the full amount."
   },
   "Scan": {
     "title": "Scan to pay",
@@ -275,7 +285,9 @@
     "typeTitle": "Type the code",
     "typeLabel": "Type the seller's code",
     "typeHint": "It starts with AMN. It is under the seller's QR code.",
-    "open": "Open"
+    "open": "Open",
+    "slow": "The camera didn't open.",
+    "slowBody": "Pi Browser didn't answer in time. Try again, or type the code."
   },
   "Pay": {
     "title": "Payment request",
@@ -292,6 +304,9 @@
     "continue": "Continue",
     "notFound": "This request doesn't exist",
     "notFoundBody": "The code may have been mistyped. Ask the seller to show it again.",
+    "ownTitle": "This is your own request.",
+    "ownBody": "You can't pay yourself. Send this link to your buyer, or show them the code.",
+    "ownShow": "Show the code",
     "isThis": "Is this who you are buying from?",
     "finalWho": "Your Pi goes straight to them and can't come back.",
     "finalCheck": "Check the amount before you send.",
@@ -336,7 +351,13 @@
     "openWallet": "Open Pi Wallet",
     "handBack": "Send it, then come back to this page. It changes when the Pi arrives.",
     "testTitle": "Only send Test Pi.",
-    "testBody": "Set Pi Wallet to Testnet first. Real Pi sent here can't come back."
+    "testBody": "Set Pi Wallet to Testnet first. Real Pi sent here can't come back.",
+    "sendingHeading": "Sending your payment.",
+    "sendingBody": "Wait for it here and don't pay again. This takes a few seconds.",
+    "easierInPi": "Paying is easier in Pi Browser.",
+    "easierInPi3": "Paste the address and tap Pay {amount} Pi.",
+    "countOutside": "This payment won't count on {name}'s record, and you can't report a problem, unless you pay from a wallet connected to Amanah.",
+    "handOpenOutside": "Open Pi Browser on your phone, go to wallet.pinet.com and choose to send Pi. Paste the address, then type the amount and the memo."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -387,7 +408,12 @@
     "scanSeller": "Scan the seller's code",
     "another": "Check another message",
     "copyWarning": "Copy a warning for the group",
-    "warning": "Careful, someone is sending scam messages about Pi. Don't send them Pi, and never give anyone your wallet passphrase."
+    "warning": "Careful, someone is sending scam messages about Pi. Don't send them Pi, and never give anyone your wallet passphrase.",
+    "tooManyImages": "Only {max} pictures fit, so we left some out.",
+    "pictureSignedOut": "Sign in to check a picture.",
+    "pictureSignedOutBody": "Without signing in, we can only check pasted text for known tricks.",
+    "pictureLimitBody": "You've used today's full checks, so we couldn't read the picture. Paste the words instead, or try again tomorrow.",
+    "fullSignIn": "Sign in for a full check."
   },
   "Safety": {
     "title": "Scams this week",
@@ -421,6 +447,7 @@
     "memo": "Memo",
     "tx": "Transaction",
     "notCounted": "This trade doesn't add to anyone's record, because both people weren't verified when it settled.",
+    "paidSelf": "This doesn't add to your record, because you paid yourself.",
     "rateTitle": "How did it go?",
     "good": "Went well",
     "problem": "Problem",
@@ -477,7 +504,7 @@
     "markProblem": "Mark it as a problem",
     "you": "You",
     "bothIn": "Both sides are in.",
-    "bothInBody": "An AI reads both and suggests an outcome. It decides nothing by itself.",
+    "bothInBody": "An AI reads both and suggests an outcome. It decides nothing by itself. This takes a few minutes, sometimes a day. You can close this page.",
     "byAi": "Suggested by AI, not decided",
     "outcome": {
       "buyer": "The buyer is right. The problem stays on the record.",
@@ -502,7 +529,8 @@
     "secondBody": "Or ask for a second look first. Three new AI readers go through what you both wrote, without knowing the first suggestion or who asked. You can do this once.",
     "bySecond": "Suggested after a second look, not decided",
     "secondReading": "A second look is under way.",
-    "secondReadingBody": "Three new AI readers go through what you both wrote. You both have to agree again."
+    "secondReadingBody": "Three new AI readers go through what you both wrote. You both have to agree again. This takes a few minutes, sometimes a day. You can close this page.",
+    "notFoundBody": "It may belong to another account. Only the two people in a trade can open it."
   },
   "Settings": {
     "title": "Settings",
@@ -538,6 +566,7 @@
     "seller_wallet_missing": "This person hasn't connected a Pi wallet yet.",
     "too_many_open_requests": "You have too many open requests. Wait for some to expire.",
     "request_closed": "This request is no longer open.",
+    "own_request": "This is your own request. You can't pay or rate yourself.",
     "buyer_wallet_missing": "Connect your Pi wallet first.",
     "source_wallet_not_active": "Your Pi wallet isn't active on this network yet.",
     "destination_wallet_not_active": "The seller's wallet isn't active on this network yet.",
@@ -574,7 +603,20 @@
     "renewal_running": "Your Pro still renews by itself, and would keep taking Pi from your wallet. Stop it first, on the Amanah Pro page.",
     "wallet_failed": "Pi Wallet couldn't do this payment. Try again, or pay by hand.",
     "not_enough_pi": "There isn't enough Pi in your wallet for this and the small network fee.",
-    "payment_too_late": "The approval came too late. Try again and approve it within 3 minutes."
+    "payment_too_late": "The approval came too late. Try again and approve it within 3 minutes.",
+    "already_responded": "You have already answered this.",
+    "dispute_not_found": "This report isn't there any more.",
+    "listing_not_found": "This isn't on your page any more.",
+    "trade_not_found": "We couldn't find this trade.",
+    "request_not_found": "We couldn't find this payment request.",
+    "user_not_found": "We couldn't find that person.",
+    "no_counterparty": "The other person isn't on Amanah, so there is nobody to answer a report.",
+    "copilot_limit": "You've used today's writing help. Write it yourself, or try again tomorrow.",
+    "suggestion_changed": "There is a new suggestion. Read it before you answer.",
+    "try_later": "You've done this too many times. Try again in a few hours.",
+    "too_many_started": "You've started too many payments. Finish one, or wait an hour.",
+    "no_pi_wallet": "You don't have a Pi wallet yet. Open wallet.pinet.com in Pi Browser to make one, then try again.",
+    "pi_payment_failed": "Pi couldn't open the payment. Close Amanah, open it again and retry."
   },
   "Shop": {
     "title": "Things I sell",

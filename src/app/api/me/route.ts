@@ -1,11 +1,12 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { ApiError, handle, readJson } from "@/lib/api/errors";
 import { withinLimit } from "@/lib/api/rate-limit";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
-import { checkIntents, recentTrades, watchableIntents } from "@/lib/intents/service";
-import { notificationsEnabled } from "@/lib/notifications";
+import { checkIntents, openRequests, recentTrades, watchableIntents } from "@/lib/intents/service";
+import { notificationsEnabled, notifySoon } from "@/lib/notifications";
 import { renewalOf } from "@/lib/payments/renewal";
 import { publicTrust } from "@/lib/trust/service";
 import { deleteUser, updateSettings } from "@/lib/users/service";
@@ -26,17 +27,31 @@ const settingsOf = (
     : null,
 });
 
+/** How long the home page waits for the blockchain before showing what we know. */
+const CHAIN_WAIT_MS = 2500;
+
 export const GET = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
   const db = await getDb();
   // Catches payments that arrived after the seller closed the QR screen.
   if (await withinLimit(`me-watch:${viewer.id}`, 1, 10)) {
-    await checkIntents(db, await watchableIntents(db, { sellerId: viewer.id, limit: 50 }));
+    const check = watchableIntents(db, { sellerId: viewer.id })
+      .then((open) => checkIntents(db, open))
+      .then(({ settled }) => void (settled.length > 0 && notifySoon(db)))
+      .catch((error) => console.error("[me] blockchain check failed", error));
+    // A slow answer still gets used: the next visit shows it.
+    after(() => check);
+    await Promise.race([check, new Promise((done) => setTimeout(done, CHAIN_WAIT_MS))]);
   }
-  const [trust, trades] = await Promise.all([publicTrust(db, viewer), recentTrades(db, viewer.id)]);
+  const [trust, trades, open] = await Promise.all([
+    publicTrust(db, viewer),
+    recentTrades(db, viewer.id),
+    openRequests(db, viewer),
+  ]);
   return Response.json({
     trust,
     trades,
+    open,
     settings: settingsOf(viewer),
     wallet: walletStatus(viewer),
   });

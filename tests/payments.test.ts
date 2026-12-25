@@ -4,6 +4,7 @@ import { startSession } from "@/lib/auth/session";
 import { createPgliteDb, schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { isPro } from "@/lib/payments/pro";
+import { repairPayments } from "@/lib/payments/repair";
 import { approvePayment, completePayment, resumePayment } from "@/lib/payments/service";
 import { piPayments, type PiPayment } from "@/lib/pi/payments";
 import { statusKey } from "@/lib/trust/status";
@@ -224,6 +225,50 @@ describe("a payment left halfway", () => {
     expect(await resumePayment(db, ada, "pay-1", pi)).toBeNull();
     expect(await resumePayment(db, ada, "pay-1", pi)).toBeNull();
     expect(pi.cancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the daily repair", () => {
+  const HOUR = 3_600_000;
+  /** Asked for an hour ago, and never heard of again. */
+  const start = async (pi: ReturnType<typeof fakePi>, id: string) => {
+    await approvePayment(db, ada, id, pi);
+    const createdAt = new Date(NOW.getTime() - HOUR);
+    await db.update(schema.walletLinks).set({ createdAt });
+    await db.update(schema.proPayments).set({ createdAt });
+  };
+  const pro = { identifier: "pro-1", amount: 1, metadata: { kind: "pro_month" } };
+
+  it("gives people what they paid for", async () => {
+    const pi = fakePi(payment(), payment(pro));
+    await start(pi, "pay-1");
+    await start(pi, "pro-1");
+    await pi.complete("pay-1", "tx-1");
+    await pi.complete("pro-1", "tx-2");
+    expect(await repairPayments(db, { pi, now: NOW })).toBe(2);
+    expect(await load(ada)).toMatchObject({ walletAddress: A });
+    expect(isPro(await load(ada), NOW)).toBe(true);
+    expect(await repairPayments(db, { pi, now: NOW })).toBe(0);
+  });
+
+  it("closes what was never paid, and looks only once", async () => {
+    const pi = fakePi(payment(), payment(pro));
+    await start(pi, "pay-1");
+    await start(pi, "pro-1");
+    expect(await repairPayments(db, { pi, now: NOW })).toBe(0);
+    expect(await links()).toEqual([]);
+    expect(await db.select().from(schema.proPayments)).toMatchObject([{ status: "abandoned" }]);
+    pi.get.mockClear();
+    await repairPayments(db, { pi, now: NOW });
+    expect(pi.get).not.toHaveBeenCalled();
+  });
+
+  it("leaves a payment alone while Pi isn't answering", async () => {
+    const pi = fakePi(payment());
+    await start(pi, "pay-1");
+    pi.get.mockRejectedValueOnce(new Error("Pi is down"));
+    expect(await repairPayments(db, { pi, now: NOW })).toBe(0);
+    expect(await links()).toHaveLength(1);
   });
 });
 

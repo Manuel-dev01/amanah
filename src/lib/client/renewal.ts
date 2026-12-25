@@ -62,8 +62,15 @@ export async function changeRenewal(
   }
   if (!sent?.hash) throw new ApiFailure(0, "renewal_pending");
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { status } = await contract.pollTransaction(sent.hash);
-    if (status === "SUCCESS") return refresh();
+    let status: string;
+    try {
+      ({ status } = await contract.pollTransaction(sent.hash));
+      if (status === "SUCCESS") return await refresh();
+    } catch (error) {
+      // It was sent already. Not being able to look doesn't mean it failed.
+      console.warn("[renewal]", error);
+      break;
+    }
     if (status === "FAILED") throw new ApiFailure(0, "renewal_failed");
   }
   // Sent, but not confirmed. It may still go through, so don't sign it twice.

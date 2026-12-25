@@ -9,11 +9,15 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
   return (
     <Prose>
       <h1>Privacy policy</h1>
-      <p>Draft, last updated 24 December 2026. It applies once Amanah launches.</p>
+      <p>Last updated 25 December 2026.</p>
 
       <h2>What we collect</h2>
       <ul>
-        <li>Your Pi username, and an ID for you that Pi creates only for this app.</li>
+        <li>
+          Your Pi username, and an ID for you that Pi creates only for this app. From that ID we
+          make a code that stays after you delete your data, so one person can&apos;t come back and
+          count as a new buyer. It doesn&apos;t contain your name.
+        </li>
         <li>
           Your Pi wallet address, so payments can be matched to you. It comes from the 0.01 Pi you
           pay when you connect your wallet. We also keep the IDs of payments you make to Amanah, and
@@ -54,9 +58,10 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         many trades, buyers and problems you had in each month.
       </p>
       <p>
-        We regularly save one fingerprint of all records together on Pi&apos;s blockchain (Testnet
-        for now), so anyone can check that we didn&apos;t change one afterwards. It contains no
-        names, and nobody can turn it back into a record.
+        We can save one fingerprint of all records together on Pi&apos;s blockchain, so anyone can
+        check that we didn&apos;t change one afterwards. A record that can be checked this way says
+        so on its page. The fingerprint contains no names, and nobody can turn it back into a
+        record.
       </p>
       <p>
         When someone opens your payment code, you see their username and whether they are reading or
@@ -75,8 +80,10 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <p>
         Amanah doesn&apos;t save what you check with Scam Shield. We keep a fingerprint that
         can&apos;t be turned back into the content, plus the result and the kinds of tricks we
-        found. We publish weekly totals of those, never anything about one person. Listings and
-        problem reports are saved, because other people need to see them or act on them.
+        found. The AI&apos;s reasons and advice are kept for about a week, so the same message gets
+        the same answer, and are then erased. We publish weekly totals of those, never anything
+        about one person. Listings and problem reports are saved, because other people need to see
+        them or act on them.
       </p>
 
       <h2>Who processes your data</h2>
@@ -88,10 +95,11 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <h2>Deleting your data</h2>
       <p>
         Use &quot;Delete my data&quot; in Settings. Your username, wallet address, city, listings
-        and problem reports are removed straight away. Trades stay without your name, so other
-        people&apos;s records remain correct. Nobody can remove a payment from the Pi blockchain. If
-        your Pro renews by itself, stop it first, because deleting your account here can&apos;t stop
-        payments you approved in your wallet.
+        and problem reports are removed straight away. The code we make from your Pi ID stays, as
+        explained above. Trades stay without your name, so other people&apos;s records remain
+        correct. Nobody can remove a payment from the Pi blockchain. If your Pro renews by itself,
+        stop it first, because deleting your account here can&apos;t stop payments you approved in
+        your wallet.
       </p>
     </Prose>
   );

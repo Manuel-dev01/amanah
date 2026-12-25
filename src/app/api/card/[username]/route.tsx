@@ -7,6 +7,7 @@ import { routing } from "@/i18n/routing";
 import { ApiError, handle } from "@/lib/api/errors";
 import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
 import { getDb } from "@/lib/db";
+import { PI_NETWORK } from "@/lib/pi/network";
 import { drawFace, drawPeople, INK, peopleSvg, type PeopleDrawing } from "@/lib/people";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 import { statusKey } from "@/lib/trust/status";
@@ -173,8 +174,17 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
         }}
       >
         <div style={{ ...DISPLAY, fontSize: 50 }}>Amanah</div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            maxWidth: 700,
+            textAlign: "right",
+          }}
+        >
           <div style={{ fontWeight: 700 }}>{t("liveRecord")}</div>
+          {PI_NETWORK === "testnet" && <div>{common("testVersion")}</div>}
           <div>{t("asOf", { date: format.dateTime(new Date(), { dateStyle: "long" }) })}</div>
         </div>
       </div>

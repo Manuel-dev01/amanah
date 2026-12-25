@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { createListing, myListings } from "@/lib/listings/service";
 
 const Input = z.object({
+  id: z.uuid().optional(),
   title: z.string().trim().min(2).max(80),
   description: z.string().trim().max(500),
   price: z.string().max(30),

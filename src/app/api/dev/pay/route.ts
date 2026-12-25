@@ -25,6 +25,7 @@ export const POST = handle(async (request: Request) => {
   const db = await getDb();
   const intent = await getIntent(db, id);
   if (!intent || !viewer.walletAddress) throw new ApiError("not_found");
+  if (intent.sellerId === viewer.id) throw new ApiError("conflict", "own_request");
   const payments = [
     ...(paid.get(id) ?? []),
     {

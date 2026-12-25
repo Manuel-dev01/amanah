@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/prose";
 import { pageLocale } from "@/i18n/page";
+import { PI_NETWORK } from "@/lib/pi/network";
 import { hostUrl, siteUrl } from "@/lib/site";
 import { MAX_SECONDS, requirements } from "@/lib/x402/terms";
 
@@ -25,12 +26,18 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
 {
   "username": "amina_stores",
   "verified": true,
+  "canBePaid": true,
+  "memberSince": "2026-11-14T09:12:00.000Z",
+  "city": "Lagos",
   "independentCounterparties": 23,
   "settledTrades": 28,
+  "cities": 6,
+  "daysActive": 41,
   "problems": 0,
+  "latestProblem": null,
   "score": 86.1,
   "explanation": "28 trades with 23 different verified Pioneers in 6 cities over 41 days.",
-  "network": "mainnet",
+  "network": "${PI_NETWORK}",
   "url": "${siteUrl()}/u/amina_stores"
 }`}</code>
       </pre>
@@ -38,7 +45,9 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
         No key needed. Limit: 60 requests a minute. <code>independentCounterparties</code> is the
         number that is hardest to fake, so show that one first. When <code>network</code> is{" "}
         <code>testnet</code>, the record comes from Test Pi and proves nothing about anyone. Someone
-        with no trades is unknown, not untrustworthy.
+        with no trades is unknown, not untrustworthy. <code>canBePaid</code> is false until the
+        person connects a wallet. After a reported problem, <code>latestProblem</code> has{" "}
+        <code>at</code>, <code>reason</code> and <code>state</code>.
       </p>
 
       {terms && (
@@ -110,7 +119,9 @@ Authorization: Bearer amn_...
       </pre>
       <p>
         Returns a <code>pay_url</code> to open in Pi Browser. This moves no money: a person approves
-        the payment in their own wallet.
+        the payment in their own wallet. Amounts are text, with up to 7 decimals. A request can be
+        paid for an hour, and a seller can have 50 open at once from the API. We give out API keys
+        by hand for now.
       </p>
 
       <h2>MCP server for AI agents</h2>

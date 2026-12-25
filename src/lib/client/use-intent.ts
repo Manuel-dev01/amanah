@@ -9,6 +9,9 @@ const POLL_MS = 3000;
 /** Repeated so the seller's screen knows the buyer is still there. */
 const STAGE_MS = 40_000;
 
+/** So many looks in a row failed that the screen should say so. */
+const LOST_AFTER = 2;
+
 const isFinished = ({ status }: IntentView) => status === "paid" || status === "cancelled";
 
 /**
@@ -17,6 +20,7 @@ const isFinished = ({ status }: IntentView) => status === "paid" || status === "
  */
 export function useIntent(initial: IntentView) {
   const [intent, setIntent] = useState(initial);
+  const [failures, setFailures] = useState(0);
   const { id } = initial;
   const finished = isFinished(intent);
   const openedFinished = isFinished(initial);
@@ -28,11 +32,12 @@ export function useIntent(initial: IntentView) {
   const check = useCallback(async () => {
     const next = await load();
     setIntent(next);
+    setFailures(0);
     return next;
   }, [load]);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let controller = new AbortController();
     if (finished) {
       // Opened after it was paid: only a signed-in look says whose trade it was.
       if (openedFinished)
@@ -44,34 +49,44 @@ export function useIntent(initial: IntentView) {
     }
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
+      const { signal } = controller;
       if (!document.hidden) {
         try {
-          const next = await load(controller.signal);
-          if (!controller.signal.aborted) setIntent(next);
+          const next = await load(signal);
+          if (signal.aborted) return;
+          setIntent(next);
+          setFailures(0);
         } catch (error) {
           // A dropped connection just means trying again on the next tick.
           if (!(error instanceof ApiFailure)) throw error;
+          if (signal.aborted) return;
+          setFailures((count) => count + 1);
         }
       }
-      if (!controller.signal.aborted) timer = setTimeout(tick, POLL_MS);
+      if (!signal.aborted) timer = setTimeout(tick, POLL_MS);
     };
     // Coming back from the wallet app should show the result straight away.
     const onVisible = () => {
       if (document.hidden) return;
+      // One look at a time: a request from before the wallet may be stuck.
+      controller.abort();
+      controller = new AbortController();
       clearTimeout(timer);
       void tick();
     };
     // The server-rendered page doesn't know who is looking, so ask right away.
     void tick();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
     return () => {
       controller.abort();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onVisible);
     };
   }, [load, finished, openedFinished]);
 
-  return { intent, check };
+  return { intent, check, lost: failures >= LOST_AFTER };
 }
 
 /** Lets the seller see that their buyer is reading, or paying. */

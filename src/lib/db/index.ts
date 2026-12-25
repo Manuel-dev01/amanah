@@ -28,7 +28,15 @@ async function createPostgresDb(connectionString: string): Promise<Db> {
   ]);
   // Hosted URLs say "require", which pg 9 will stop checking certificates for.
   const url = connectionString.replace("sslmode=require", "sslmode=verify-full");
-  return drizzle(new Pool({ connectionString: url, max: 5 }), { schema });
+  const pool = new Pool({
+    connectionString: url,
+    max: 5,
+    connectionTimeoutMillis: 10_000,
+    query_timeout: 30_000,
+  });
+  // The database closes idle connections. The next query simply opens a new one.
+  pool.on("error", (error) => console.warn("[db] idle connection lost", error.message));
+  return drizzle(pool, { schema });
 }
 
 async function connect(): Promise<Db> {

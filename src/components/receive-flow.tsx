@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
-import { Link } from "@/i18n/navigation";
-import { api } from "@/lib/client/api";
+import { Link, useRouter } from "@/i18n/navigation";
+import { api, ApiFailure } from "@/lib/client/api";
 import { shareText } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useIntent } from "@/lib/client/use-intent";
@@ -21,12 +22,22 @@ import { LineDrawing, ProgressLine } from "./lines";
 import { ErrorLine, Notice } from "./notice";
 import { PaidBanner } from "./paid-banner";
 import { People } from "./people";
+import { PiAmount } from "./pi-amount";
 import { QrCode } from "./qr-code";
+import { Failed, Loading } from "./states";
 import { Button, buttonVariants } from "./ui/button";
 
 interface Draft {
   amount: string;
   item: string;
+}
+
+/** Kept in the address, so a reload or a visit from the home page finds it again. */
+function rememberOpen(id: string | null) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set("id", id);
+  else url.searchParams.delete("id");
+  window.history.replaceState(window.history.state, "", url);
 }
 
 export function ReceiveFlow() {
@@ -35,13 +46,45 @@ export function ReceiveFlow() {
   const [intent, setIntent] = useState<IntentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { wallet, reload } = useWallet();
+  const { wallet, connected } = useWallet();
+  // Not from `window`, which still has the old address while this page opens.
+  const asked = useSearchParams().get("id");
+  const [wanted, setWanted] = useState(asked);
+  const [failed, setFailed] = useState<unknown>(null);
+  useEffect(() => {
+    if (!wanted || failed) return;
+    const controller = new AbortController();
+    api<IntentView>(`/api/intents/${encodeURIComponent(wanted)}`, {
+      signal: controller.signal,
+    }).then(
+      (found) => {
+        setDraft({ amount: found.amount, item: found.item ?? "" });
+        setIntent(found);
+        setWanted(null);
+      },
+      (failure) => {
+        if (controller.signal.aborted) return;
+        // Not there any more: start a new one instead.
+        if (failure instanceof ApiFailure && failure.status === 404) {
+          rememberOpen(null);
+          setWanted(null);
+        } else setFailed(failure);
+      },
+    );
+    return () => controller.abort();
+  }, [wanted, failed]);
+  const leave = () => {
+    rememberOpen(null);
+    setIntent(null);
+  };
 
   async function create() {
     setBusy(true);
     setError(null);
     try {
-      setIntent(await api<IntentView>("/api/intents", { method: "POST", json: draft }));
+      const made = await api<IntentView>("/api/intents", { method: "POST", json: draft });
+      rememberOpen(made.id);
+      setIntent(made);
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -49,7 +92,13 @@ export function ReceiveFlow() {
     }
   }
 
-  if (wallet && !wallet.address) return <ConnectWallet status={wallet} onDone={reload} />;
+  if (wanted) {
+    if (failed) return <Failed error={failed} retry={() => setFailed(null)} />;
+    return <Loading />;
+  }
+  if (!intent && wallet && !wallet.address) {
+    return <ConnectWallet status={wallet} onDone={connected} />;
+  }
   if (!intent) {
     return (
       <Ask
@@ -66,7 +115,7 @@ export function ReceiveFlow() {
     <ShowCode
       key={intent.id}
       initial={intent}
-      onChange={() => setIntent(null)}
+      onChange={leave}
       onAgain={create}
       busy={busy}
       error={error}
@@ -166,16 +215,24 @@ function ShowCode({
 }) {
   const t = useTranslations("Receive");
   const common = useTranslations("Common");
-  const { intent } = useIntent(initial);
+  const { intent, lost } = useIntent(initial);
   const [showAnyway, setShowAnyway] = useState<string | null>(null);
 
   if (intent.status === "paid") return <Got intent={intent} before={initial} />;
 
   const received = intent.underpaidAmount;
-  if (received && showAnyway !== received) {
-    return <Short intent={intent} received={received} onShow={() => setShowAnyway(received)} />;
+  const open = intent.status === "open";
+  // After its time the buyer can still send the rest, so no new code for it all.
+  if (received && (showAnyway !== received || !open)) {
+    return (
+      <Short
+        intent={intent}
+        received={received}
+        onShow={open ? () => setShowAnyway(received) : null}
+      />
+    );
   }
-  if (intent.status !== "open") {
+  if (!open) {
     return (
       <Screen
         arrive
@@ -204,17 +261,40 @@ function ShowCode({
       </Screen>
     );
   }
-  return <Code intent={intent} onBack={onChange} />;
+  return <Code intent={intent} lost={lost} onBack={onChange} />;
 }
 
-function Code({ intent, onBack }: { intent: IntentView; onBack: () => void }) {
+function Code({
+  intent,
+  lost,
+  onBack,
+}: {
+  intent: IntentView;
+  /** The last few looks at the server failed. */
+  lost: boolean;
+  onBack: () => void;
+}) {
   const t = useTranslations("Receive");
   const common = useTranslations("Common");
-  const online = useOnline();
+  const online = useOnline() && !lost;
+  const router = useRouter();
+  const [closing, setClosing] = useState(false);
   const [toast, say] = useToast();
   const url = `${process.env.NEXT_PUBLIC_SITE_URL || window.location.origin}/i/${intent.id}`;
   const stage = online ? (intent.buyer?.stage ?? "waiting") : "cantSee";
   const name = intent.buyer?.name ?? t("aBuyer");
+
+  /** Closes it for new buyers. A payment already on its way still arrives. */
+  async function cancel() {
+    setClosing(true);
+    try {
+      await api(`/api/intents/${intent.id}`, { method: "DELETE" });
+    } catch (failure) {
+      // It just runs out after an hour then.
+      console.warn("[receive]", failure);
+    }
+    router.push("/");
+  }
 
   return (
     <Screen
@@ -229,23 +309,21 @@ function Code({ intent, onBack }: { intent: IntentView; onBack: () => void }) {
             onClick={() =>
               shareText(t("title"), t("linkText", { amount: intent.amount, url })).then(
                 (how) => how === "copied" && say(common("linkCopied")),
-                () => {},
+                () => say(common("copyFailed")),
               )
             }
           >
             {t("sendLink")}
           </Button>
-          <Link href="/" className={buttonVariants({ variant: "link" })}>
+          <Button variant="link" onClick={cancel} disabled={closing}>
             {t("cancel")}
-          </Link>
+          </Button>
         </div>
       }
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <p className="display text-4xl whitespace-nowrap">
-          {common("pi", { amount: intent.amount })}
-        </p>
-        {intent.item && <p className="text-sm break-words">{intent.item}</p>}
+        <PiAmount amount={intent.amount} />
+        {intent.item && <p className="min-w-0 text-sm break-words">{intent.item}</p>}
       </div>
       <QrCode value={url} label={t("qrAlt", { amount: intent.amount })} />
       <div className="text-center">
@@ -277,20 +355,26 @@ function Short({
 }: {
   intent: IntentView;
   received: string;
-  onShow: () => void;
+  /** Null once the request has run out. */
+  onShow: (() => void) | null;
 }) {
   const t = useTranslations("Receive");
+  const common = useTranslations("Common");
+  const router = useRouter();
   const rest = fromStroops(toStroops(intent.amount) - toStroops(received));
   return (
     <Screen
       arrive
       title={t("shortTitle")}
-      onBack={onShow}
+      onBack={onShow ?? (() => router.push("/"))}
       actions={
         <>
-          <Button onClick={onShow}>{t("showAgain")}</Button>
-          <Link href="/" className={buttonVariants({ variant: "link", size: "sm" })}>
-            {t("cancel")}
+          {onShow && <Button onClick={onShow}>{t("showAgain")}</Button>}
+          <Link
+            href="/"
+            className={buttonVariants(onShow ? { variant: "link", size: "sm" } : undefined)}
+          >
+            {common("toHome")}
           </Link>
         </>
       }
@@ -301,6 +385,7 @@ function Short({
       <p className="text-lg">
         <b>{t("owes", { rest })}</b> {t("owesHow")}
       </p>
+      {!onShow && <Notice tone="care">{t("shortExpired")}</Notice>}
       <Notice>{t("keepGoods", { received })}</Notice>
     </Screen>
   );
@@ -320,7 +405,7 @@ function Got({ intent, before }: { intent: IntentView; before: IntentView }) {
     : intent.trade?.repeat
       ? t("repeat", { name })
       : intent.trade && !intent.trade.counted
-        ? trade("notCounted")
+        ? trade(intent.trade.buyer === intent.seller.username ? "paidSelf" : "notCounted")
         : t("inWallet");
 
   return (

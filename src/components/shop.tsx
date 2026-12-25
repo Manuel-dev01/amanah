@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
+import { newId } from "@/lib/client/new-id";
 import { shrinkImage } from "@/lib/client/shrink-image";
 import { useErrorText } from "@/lib/client/use-error-text";
+import { useWallet } from "@/lib/client/use-wallet";
 import type { ListingDraft } from "@/lib/listings/copilot";
 import type { ListingView, MyListings } from "@/lib/listings/service";
 import { isPositiveAmount } from "@/lib/money";
+import { ConnectFirst } from "./connect-wallet";
 import { Screen, TabScreen, TabTitle } from "./frame";
 import { Icon } from "./icons";
 import { ListingPhoto } from "./listing-photo";
@@ -48,10 +51,10 @@ export function Shop() {
     return (
       <AddThing
         onClose={() => setAdding(false)}
-        onSaved={(saved) => {
+        onSaved={(saved, id) => {
           setMine(saved);
           setAdding(false);
-          setPublished(saved.items[0]);
+          setPublished(saved.items.find((item) => item.id === id) ?? saved.items[0]);
         }}
       />
     );
@@ -73,17 +76,22 @@ function MyThings({
   const errorText = useErrorText();
   const pro = useTranslations("Pro");
   const [removing, setRemoving] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { wallet } = useWallet();
   const [error, setError] = useState<string | null>(null);
   const { items, limit } = mine;
   const full = items.length >= limit;
 
   async function remove(id: string) {
     setError(null);
+    setBusy(true);
     try {
       onChange(await api<MyListings>(`/api/listings/${id}`, { method: "DELETE" }));
       setRemoving(null);
     } catch (failure) {
       setError(errorText(failure));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -119,10 +127,20 @@ function MyThings({
               </div>
               {removing === item.id && (
                 <div className="pair pt-2">
-                  <Button size="sm" variant="danger" onClick={() => remove(item.id)}>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => remove(item.id)}
+                    disabled={busy}
+                  >
                     {t("remove")}
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => setRemoving(null)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setRemoving(null)}
+                    disabled={busy}
+                  >
                     {t("keep")}
                   </Button>
                 </div>
@@ -132,6 +150,7 @@ function MyThings({
         </ul>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}
+      {items.length > 0 && wallet && !wallet.address && wallet.open && <ConnectFirst />}
       <Button onClick={onAdd} disabled={full}>
         <Icon name="plus" />
         {t("add")}
@@ -182,13 +201,15 @@ function AddThing({
   onSaved,
 }: {
   onClose: () => void;
-  onSaved: (mine: MyListings) => void;
+  onSaved: (mine: MyListings, id: string) => void;
 }) {
   const t = useTranslations("Shop");
   const shield = useTranslations("Shield");
   const locale = useLocale();
   const errorText = useErrorText();
   const file = useRef<HTMLInputElement>(null);
+  // The same for every try, so a lost answer can't publish it twice.
+  const [id] = useState(newId);
   const [step, setStep] = useState<"start" | "drafting" | "check">("start");
   const [photo, setPhoto] = useState<string | null>(null);
   const [words, setWords] = useState("");
@@ -227,6 +248,7 @@ function AddThing({
       const result = await api<ListingDraft>("/api/listings/draft", {
         method: "POST",
         json: { words, photo, locale },
+        timeout: 75_000,
       });
       setTitle(result.title);
       setDescription(result.description);
@@ -249,8 +271,10 @@ function AddThing({
       onSaved(
         await api<MyListings>("/api/listings", {
           method: "POST",
-          json: { title, description, price, photo },
+          json: { id, title, description, price, photo },
+          timeout: 60_000,
         }),
+        id,
       );
     } catch (failure) {
       setError(errorText(failure));
@@ -303,7 +327,10 @@ function AddThing({
               maxLength={500}
               placeholder={t("wordsExample")}
               value={words}
-              onChange={(event) => setWords(event.target.value)}
+              onChange={(event) => {
+                setError(null);
+                setWords(event.target.value);
+              }}
               aria-describedby="words-hint"
             />
             <p id="words-hint" className="text-soft text-sm">
@@ -351,7 +378,10 @@ function AddThing({
             id="title"
             maxLength={80}
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => {
+              setError(null);
+              setTitle(event.target.value);
+            }}
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -360,7 +390,10 @@ function AddThing({
             id="description"
             maxLength={500}
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => {
+              setError(null);
+              setDescription(event.target.value);
+            }}
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -370,7 +403,10 @@ function AddThing({
             inputMode="decimal"
             autoComplete="off"
             value={price}
-            onChange={(event) => setPrice(event.target.value.replace(",", "."))}
+            onChange={(event) => {
+              setError(null);
+              setPrice(event.target.value.replace(",", "."));
+            }}
             aria-describedby="price-hint"
           />
           <p id="price-hint" className="text-soft text-sm">

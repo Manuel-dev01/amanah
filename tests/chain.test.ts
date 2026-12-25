@@ -324,7 +324,7 @@ describe("the report an agent buys", () => {
     const month = [{ month: "2026-12" }];
     expect(signalsOf(trust, month, NOW)).toEqual(["well_known"]);
     expect(signalsOf(trust, [{ month: "2026-06" }], NOW)).toEqual(["quiet_lately", "well_known"]);
-    const problem = { at: later(-10).toISOString(), reason: null, state: "reported" as const };
+    const problem = { at: later(-10).toISOString(), reason: null, state: "waiting" as const };
     expect(signalsOf({ ...trust, problems: 1, latestProblem: problem }, month, NOW)).toEqual([
       "recent_problem",
       "unanswered_problem",
@@ -394,6 +394,7 @@ describe("Pro that renews by itself", () => {
     expect(pro.proUntil).toEqual(later(31.5));
     expect(await renewalOf(db, pro, NOW)).toEqual({
       subId: "3",
+      wallet,
       on: true,
       endsAt: later(30).toISOString(),
       monthsLeft: 5,
@@ -413,6 +414,26 @@ describe("Pro that renews by itself", () => {
     });
     await refreshRenewal(db, await addUser("bola"), { now: NOW, plan, ask: ask([sub]) });
     expect((await load(ada)).proUntil).toBeNull();
+  });
+
+  it("follows the wallet that pays, also after they connect another one", async () => {
+    const ada = await addUser("ada", { walletAddress: wallet });
+    await refreshRenewal(db, ada, { now: NOW, plan, ask: ask([sub]) });
+    await db
+      .update(users)
+      .set({ walletAddress: Keypair.random().publicKey() })
+      .where(eq(users.id, ada.id));
+    const moved = await load(ada);
+    await refreshRenewal(db, moved, {
+      now: later(30),
+      plan,
+      ask: async (method) => {
+        if (method === "get_sub_reservation") return 40_000_000n;
+        return [{ ...sub, service_end_ts: at(60) }];
+      },
+    });
+    expect((await load(ada)).proUntil).toEqual(later(61.5));
+    expect(await renewalOf(db, moved, later(30))).toMatchObject({ wallet, on: true });
   });
 
   it("keeps days someone already has, and says when an approval runs out", async () => {

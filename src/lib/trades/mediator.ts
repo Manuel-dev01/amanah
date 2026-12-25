@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { aiConfigured, askAi, fence } from "@/lib/ai";
 import { schema, type Db } from "@/lib/db";
@@ -118,8 +118,12 @@ export async function mediateWaiting(db: Db, limit = 5): Promise<number> {
     .select({ tradeId: disputes.tradeId })
     .from(disputes)
     .where(and(eq(disputes.status, "reviewing"), isNull(disputes.proposal)))
+    // Mixed, so a few that keep failing can't hold up all the others.
+    .orderBy(sql`random()`)
     .limit(limit);
-  let done = 0;
-  for (const { tradeId } of waiting) if (await mediate(db, tradeId)) done++;
-  return done;
+  const results = await Promise.allSettled(waiting.map(({ tradeId }) => mediate(db, tradeId)));
+  for (const result of results) {
+    if (result.status === "rejected") console.error("[mediator]", result.reason);
+  }
+  return results.filter((result) => result.status === "fulfilled" && result.value).length;
 }

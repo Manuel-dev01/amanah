@@ -10,6 +10,7 @@ import { isPositiveAmount } from "@/lib/money";
 import type { PublicTrust } from "@/lib/trust/service";
 import { AmountField, ItemField } from "./amount-fields";
 import { Screen } from "./frame";
+import { Notice } from "./notice";
 import { PersonHead } from "./record";
 import { Button } from "./ui/button";
 
@@ -23,6 +24,7 @@ export function PaySellerForm({
 }) {
   const t = useTranslations("Pay");
   const receive = useTranslations("Receive");
+  const trust = useTranslations("Trust");
   const errorText = useErrorText();
   const router = useRouter();
   const [amount, setAmount] = useState(preset?.amount ?? "");
@@ -55,8 +57,14 @@ export function PaySellerForm({
         title={t("payTitle", { name: seller.username })}
         actions={
           <>
-            <p className="text-soft text-sm">{t("createIntro")}</p>
-            <Button type="submit" disabled={busy}>
+            {seller.canBePaid ? (
+              <p className="text-soft text-sm">{t("createIntro")}</p>
+            ) : (
+              <Notice className="font-semibold">
+                {trust("cantPayYet", { name: seller.username })}
+              </Notice>
+            )}
+            <Button type="submit" disabled={busy || !seller.canBePaid}>
               {t("continue")}
             </Button>
           </>

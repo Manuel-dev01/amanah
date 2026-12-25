@@ -12,7 +12,7 @@ const body = z.object({ stage: z.enum(["seen", "paying"]) });
 export const POST = handle(
   async (request: Request, ctx: RouteContext<"/api/intents/[id]/stage">) => {
     const { id } = await ctx.params;
-    await enforceLimit(`intent-stage:${clientIp(request)}`, 60, 60);
+    await enforceLimit(`intent-stage:${clientIp(request)}`, 300, 60);
     const { stage } = await readJson(request, body);
     const db = await getDb();
     const intent = isIntentId(id) ? await getIntent(db, id) : null;

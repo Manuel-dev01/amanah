@@ -5,11 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { signIn } from "@/lib/client/pi-sign-in";
 import { useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
+import { publicOrigin } from "@/lib/client/share";
 import { insidePiApp } from "@/lib/pi/sdk";
 import { DevBar } from "./dev-bar";
 import { Screen } from "./frame";
 import { ErrorLine, Notice } from "./notice";
 import { People } from "./people";
+import { PiBrowserSteps } from "./pi-browser-steps";
 import { Loading } from "./states";
 import { Button } from "./ui/button";
 
@@ -25,19 +27,22 @@ export function SignInGate({ children }: { children: ReactNode }) {
   );
 }
 
-function useSignIn() {
+export function useSignIn() {
   const locale = useLocale();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function start() {
+  /** Resolves with whether they are signed in now. */
+  async function start(): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
       await signIn(locale);
+      return true;
     } catch (failure) {
       console.warn("[sign-in]", failure);
       setError(errorText(failure));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -72,7 +77,11 @@ export function SignInScreen({ onBack }: { onBack?: () => void }) {
       <People count={1} perRow={2} width={190} className="mx-auto max-w-48" />
       <h1 className="text-3xl">{t("title")}</h1>
       <p className="text-lg">{t("body")}</p>
-      {!inside && <Notice className="font-semibold">{t("openInPi")}</Notice>}
+      {!inside && (
+        <div className="-mx-4">
+          <PiBrowserSteps title={t("openInPi")} last={t("openInPi3")} url={publicOrigin()} />
+        </div>
+      )}
       {error && <ErrorLine>{error}</ErrorLine>}
     </Screen>
   );

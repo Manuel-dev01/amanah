@@ -13,6 +13,7 @@ import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { getDb } from "@/lib/db";
 import { listingsOf } from "@/lib/listings/service";
+import { PI_NETWORK } from "@/lib/pi/network";
 import { siteUrl } from "@/lib/site";
 import { proofOf } from "@/lib/trust/anchor";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
@@ -32,12 +33,15 @@ export const loadTrust = cache(async (username: string) => {
 export async function trustMetadata(locale: Locale, username: string): Promise<Metadata> {
   const trust = await loadTrust(username);
   const t = await getTranslations({ locale, namespace: "Trust" });
+  const common = await getTranslations({ locale, namespace: "Common" });
   if (!trust) return { title: t("notFound"), robots: { index: false } };
   const title = t("metaTitle", { name: trust.username });
   const image = `/api/card/${encodeURIComponent(trust.username)}?locale=${locale}`;
   return {
     title,
-    description: t("people", { count: trust.independentCounterparties }),
+    description:
+      t("people", { count: trust.independentCounterparties }) +
+      (PI_NETWORK === "testnet" ? `. ${common("testVersion")}.` : ""),
     openGraph: { title, images: [{ url: image, width: 1080, height: 1080 }] },
     twitter: { card: "summary_large_image", images: [image] },
   };
@@ -125,11 +129,11 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
         )}
       </div>
 
-      <PayFromPage username={name} url={url} listings={trust.listings}>
+      <PayFromPage username={name} canBePaid={trust.canBePaid} url={url} listings={trust.listings}>
         <section className="page flex flex-col gap-2.5">
           <h2 className="text-3xl">{t("explainTitle")}</h2>
           <p className="max-w-[40em] text-lg text-pretty">{t("explain", { name })}</p>
-          <p className="max-w-[40em] text-lg font-bold">{t("payOnly")}</p>
+          {trust.canBePaid && <p className="max-w-[40em] text-lg font-bold">{t("payOnly")}</p>}
           <p className="text-soft text-sm">{t("since", { date: date(trust.memberSince) })}</p>
         </section>
         {trust.canCheck && (

@@ -146,6 +146,13 @@
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
+  /* Tabbing to something behind the bar at the bottom scrolls it into view. */
+  :is(a, button, input, textarea, select, [tabindex]) {
+    scroll-margin-block: 1rem 9rem;
+  }
+  .sticky :is(a, button, input, textarea, select, [tabindex]) {
+    scroll-margin-block: 0;
+  }
 }
 
 /* Hindi has marks above and below the letters, so big text needs more height
@@ -221,6 +228,20 @@
 .story > div {
   overflow: hidden;
   overflow: clip;
+}
+
+/* When the words don't fit on one screen: see `story-stage.tsx`. */
+.story-plain,
+.story-plain > div {
+  height: auto;
+  position: static;
+}
+.story-plain canvas {
+  display: none;
+}
+.story-plain [data-caption] {
+  position: static;
+  transform: none !important;
 }
 
 /* Set before React starts when the app is open in Pi. */

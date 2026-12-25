@@ -55,7 +55,14 @@ export const myListings = async (db: Db, seller: User): Promise<MyListings> => (
 export async function createListing(
   db: Db,
   seller: User,
-  input: { title: string; description: string; price: string; photo?: string | null },
+  input: {
+    /** Made by the phone, so that trying again can't publish it twice. */
+    id?: string;
+    title: string;
+    description: string;
+    price: string;
+    photo?: string | null;
+  },
   now = new Date(),
 ) {
   if (!isPositiveAmount(input.price)) throw new ApiError("invalid_request", "invalid_amount");
@@ -67,12 +74,21 @@ export async function createListing(
   await db.transaction(async (tx) => {
     // Lock the seller, so two quick taps can't both pass the limit.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, seller.id)).for("update");
+    if (input.id) {
+      const [done] = await tx
+        .select({ sellerId: listings.sellerId })
+        .from(listings)
+        .where(eq(listings.id, input.id));
+      if (done?.sellerId === seller.id) return;
+      if (done) throw new ApiError("invalid_request", "invalid_id");
+    }
     const [{ count }] = await tx
       .select({ count: sql<number>`count(*)::int` })
       .from(listings)
       .where(eq(listings.sellerId, seller.id));
     if (count >= limit) throw new ApiError("conflict", "listing_limit");
     await tx.insert(listings).values({
+      id: input.id,
       sellerId: seller.id,
       title: input.title,
       description: input.description,

@@ -11,21 +11,28 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   const t = useTranslations("Common");
   const [copied, setCopied] = useState<string | null>(null);
   const done = copied === text;
+  const [toast, say] = useToast();
   return (
-    <Button
-      size="sm"
-      variant={done ? "default" : "outline"}
-      className={cn("min-w-23 shrink-0 px-2.5", !done && "bg-wash border-wash")}
-      aria-label={done ? undefined : `${t("copy")}: ${label}`}
-      onClick={() =>
-        copyText(text).then(
-          () => setCopied(text),
-          () => setCopied(null),
-        )
-      }
-    >
-      <span aria-live="polite">{done ? t("copied") : t("copy")}</span>
-    </Button>
+    <>
+      <Button
+        size="sm"
+        variant={done ? "default" : "outline"}
+        className={cn("min-w-23 shrink-0 px-2.5", !done && "bg-wash border-wash")}
+        aria-label={done ? undefined : `${t("copy")}: ${label}`}
+        onClick={() =>
+          copyText(text).then(
+            () => setCopied(text),
+            () => {
+              setCopied(null);
+              say(t("copyFailed"));
+            },
+          )
+        }
+      >
+        <span aria-live="polite">{done ? t("copied") : t("copy")}</span>
+      </Button>
+      {toast}
+    </>
   );
 }
 
@@ -34,7 +41,7 @@ export function useToast(): [React.ReactNode, (text: string) => void] {
   const [text, setText] = useState("");
   useEffect(() => {
     if (!text) return;
-    const timer = setTimeout(() => setText(""), 2200);
+    const timer = setTimeout(() => setText(""), 1800 + text.length * 50);
     return () => clearTimeout(timer);
   }, [text]);
   return [

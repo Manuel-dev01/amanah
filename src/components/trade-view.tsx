@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { api } from "@/lib/client/api";
+import { api, ApiFailure } from "@/lib/client/api";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { PI_NETWORK } from "@/lib/pi/network";
 import type { TradeDetail } from "@/lib/trades/service";
@@ -11,6 +11,8 @@ import { Icon, ProblemSign } from "./icons";
 import { ErrorLine, Notice } from "./notice";
 import { ReportForm } from "./report-form";
 import { ReportedProblem } from "./reported-problem";
+import { Missing } from "./missing";
+import { PiAmount } from "./pi-amount";
 import { Facts } from "./record";
 import { Failed, Loading } from "./states";
 import { Button } from "./ui/button";
@@ -21,6 +23,7 @@ export type Send = (path: string, init: { method: string; json?: unknown }) => P
 const reported = (trade: TradeDetail) => trade.dispute !== null && !trade.dispute.withdrawn;
 
 export function TradeView({ id }: { id: string }) {
+  const t = useTranslations("Trade");
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
   const load = useCallback(() => {
@@ -28,6 +31,9 @@ export function TradeView({ id }: { id: string }) {
   }, [id]);
   useEffect(load, [load]);
 
+  if (error instanceof ApiFailure && error.status === 404) {
+    return <Missing title={t("notFound")} body={t("notFoundBody")} />;
+  }
   if (error) {
     return (
       <Failed
@@ -57,6 +63,10 @@ function Loaded({ trade, onChange }: { trade: TradeDetail; onChange: (t: TradeDe
       return true;
     } catch (failure) {
       setError(errorText(failure));
+      // It changed while this screen was open: show how it stands now.
+      if (failure instanceof ApiFailure && (failure.status === 404 || failure.status === 409)) {
+        await api<TradeDetail>(`/api/trades/${trade.id}`).then(onChange, () => {});
+      }
       return false;
     } finally {
       setBusy(false);
@@ -120,9 +130,7 @@ function Payment({
   return (
     <Screen heading title={t("title")} arrive>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <p className="display text-4xl whitespace-nowrap">
-          {common("pi", { amount: trade.amount })}
-        </p>
+        <PiAmount amount={trade.amount} />
         <p className="text-sm font-bold">{trade.role === "buyer" ? t("sent") : t("received")}</p>
       </div>
       <Facts
@@ -147,7 +155,7 @@ function Payment({
           ],
         ]}
       />
-      {!trade.bothVerified && <Notice>{t("notCounted")}</Notice>}
+      {!trade.bothVerified && <Notice>{t(trade.paidSelf ? "paidSelf" : "notCounted")}</Notice>}
       {reported(trade) ? (
         <button
           type="button"
@@ -212,7 +220,8 @@ function Payment({
           )}
         </section>
       ) : (
-        trade.counterparty && <p className="text-soft text-sm">{t("feedbackClosed")}</p>
+        trade.counterparty &&
+        !trade.paidSelf && <p className="text-soft text-sm">{t("feedbackClosed")}</p>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}
     </Screen>

@@ -2,7 +2,7 @@ import "server-only";
 import { LANGUAGE_IN_ENGLISH } from "@/i18n/languages";
 import type { Locale } from "@/i18n/routing";
 import { createHash } from "node:crypto";
-import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, lt, ne } from "drizzle-orm";
 import { aiConfigured } from "@/lib/ai";
 import { withinLimit } from "@/lib/api/rate-limit";
 import { schema, type Db } from "@/lib/db";
@@ -35,6 +35,19 @@ export interface CheckRequest {
   images: ShieldImage[];
   locale: Locale;
   counterparty?: string;
+}
+
+/** After a week only the verdict and the tricks stay, for the public totals. */
+export async function forgetOldReasons(db: Db, now = new Date()) {
+  await db
+    .update(scamChecks)
+    .set({ reasons: [], nextStep: "" })
+    .where(
+      and(
+        lt(scamChecks.createdAt, new Date(now.getTime() - CACHE_MS)),
+        ne(scamChecks.nextStep, ""),
+      ),
+    );
 }
 
 const STRICTNESS: Record<Verdict, number> = { safe: 0, caution: 1, likely_scam: 2 };

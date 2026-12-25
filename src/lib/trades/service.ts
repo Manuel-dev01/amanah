@@ -28,6 +28,8 @@ export interface TradeDetail {
   txHash: string;
   settledAt: string;
   bothVerified: boolean;
+  /** They paid their own request, so there is nobody to rate. */
+  paidSelf: boolean;
   feedbackOpen: boolean;
   myRating: "good" | "problem" | null;
   /** Whether this trade stands as a problem on the seller's record right now. */
@@ -42,7 +44,12 @@ export interface TradeDetail {
     theirs: Statement | null;
     canRespond: boolean;
     /** Shown once the mediator has read both sides. */
-    proposal: { outcome: "mine" | "theirs" | "shared"; summary: Record<string, string> } | null;
+    proposal: {
+      /** Goes back with the answer, so nobody agrees to one they haven't seen. */
+      key: string;
+      outcome: "mine" | "theirs" | "shared";
+      summary: Record<string, string>;
+    } | null;
     myAnswer: boolean | null;
     theirAnswer: boolean | null;
     /** A fresh reading after a refusal. Either person can ask, once, if one of them has Pro. */
@@ -51,6 +58,10 @@ export interface TradeDetail {
 }
 
 type Resolution = NonNullable<typeof disputes.$inferSelect.resolution>;
+
+/** Changes whenever the suggestion could have. */
+const suggestionKey = ({ createdAt, secondLookAt }: typeof disputes.$inferSelect) =>
+  `${createdAt.getTime()}-${secondLookAt?.getTime() ?? 0}`;
 
 const outcomeFor = (resolution: Resolution, isOpener: boolean) =>
   resolution === "mutual" || resolution === "withdrawn"
@@ -108,7 +119,8 @@ export async function tradeDetail(
     txHash: trade.txHash,
     settledAt: trade.settledAt.toISOString(),
     bothVerified: trade.bothVerified,
-    feedbackOpen: feedbackOpen(trade.settledAt, now),
+    paidSelf: otherId === viewer.id,
+    feedbackOpen: otherId !== viewer.id && feedbackOpen(trade.settledAt, now),
     myRating: ratingBy(viewer.id),
     onRecord:
       trade.bothVerified &&
@@ -129,6 +141,7 @@ export async function tradeDetail(
             !openedByMe && dispute.responderStatement === null && dispute.status !== "resolved",
           proposal: dispute.proposal
             ? {
+                key: suggestionKey(dispute),
                 outcome: outcomeFor(dispute.proposal, openedByMe),
                 summary: dispute.aiSummary ?? {},
               }
@@ -153,6 +166,7 @@ export async function rateTrade(
   now = new Date(),
 ) {
   const { trade } = await loadForParty(db, tradeId, viewer);
+  if (trade.buyerId === trade.sellerId) throw new ApiError("conflict", "own_request");
   if (!feedbackOpen(trade.settledAt, now)) throw new ApiError("conflict", "feedback_closed");
   if (value === "good") {
     // "It went well after all" also takes back this person's own report.
@@ -176,10 +190,9 @@ export async function openDispute(
   now = new Date(),
 ) {
   const { trade } = await loadForParty(db, tradeId, viewer);
+  if (trade.buyerId === trade.sellerId) throw new ApiError("conflict", "own_request");
   if (!feedbackOpen(trade.settledAt, now)) throw new ApiError("conflict", "feedback_closed");
-  if (trade.buyerId === null || trade.buyerId === trade.sellerId) {
-    throw new ApiError("conflict", "no_counterparty");
-  }
+  if (trade.buyerId === null) throw new ApiError("conflict", "no_counterparty");
   const fresh = {
     openedBy: viewer.id,
     status: "open" as const,
@@ -231,10 +244,18 @@ export async function respondToDispute(
   if (dispute.status === "resolved" || dispute.responderStatement !== null) {
     throw new ApiError("conflict", "already_responded");
   }
-  await db
+  const [answered] = await db
     .update(disputes)
     .set({ responderStatement: statement, respondedAt: now, status: "reviewing" })
-    .where(eq(disputes.id, dispute.id));
+    .where(
+      and(
+        eq(disputes.id, dispute.id),
+        isNull(disputes.responderStatement),
+        ne(disputes.status, "resolved"),
+      ),
+    )
+    .returning();
+  if (!answered) throw new ApiError("conflict", "already_responded");
 }
 
 /** Ends a dispute, updates the seller's record and tells both people. */
@@ -269,18 +290,28 @@ export async function answerProposal(
   db: Db,
   tradeId: string,
   viewer: User,
-  accept: boolean,
+  { accept, suggestion }: { accept: boolean; suggestion: string },
   now = new Date(),
 ) {
   await loadForParty(db, tradeId, viewer);
   const [dispute] = await db.select().from(disputes).where(eq(disputes.tradeId, tradeId));
-  if (!dispute?.proposal) throw new ApiError("not_found", "dispute_not_found");
-  if (dispute.status === "resolved") throw new ApiError("conflict", "dispute_closed");
+  if (dispute?.status === "resolved") throw new ApiError("conflict", "dispute_closed");
+  if (!dispute?.proposal || suggestionKey(dispute) !== suggestion) {
+    throw new ApiError("conflict", "suggestion_changed");
+  }
   const [updated] = await db
     .update(disputes)
     .set(dispute.openedBy === viewer.id ? { openerAccepts: accept } : { responderAccepts: accept })
-    .where(eq(disputes.id, dispute.id))
+    .where(
+      and(
+        eq(disputes.id, dispute.id),
+        eq(disputes.status, "reviewing"),
+        eq(disputes.proposal, dispute.proposal),
+        dispute.secondLookAt ? isNotNull(disputes.secondLookAt) : isNull(disputes.secondLookAt),
+      ),
+    )
     .returning();
+  if (!updated) throw new ApiError("conflict", "suggestion_changed");
   if (updated.openerAccepts && updated.responderAccepts) {
     await resolveDispute(db, tradeId, dispute.proposal, now);
   }

@@ -47,7 +47,9 @@ export function ReportedProblem(props: Props) {
     return () => clearInterval(timer);
   }, [reading, trade.id, onChange]);
 
-  const answer = (accept: boolean) => send("/dispute/answer", { method: "PUT", json: { accept } });
+  // Says which suggestion this answers, in case a newer one has replaced it.
+  const answer = (accept: boolean) =>
+    send("/dispute/answer", { method: "PUT", json: { accept, suggestion: proposal?.key } });
   const mine = trade.role === "seller";
   const footer = (
     <>
@@ -105,6 +107,11 @@ export function ReportedProblem(props: Props) {
     <Notice>{mine ? t("onRecordMine") : t("onRecordTheirs", { name })}</Notice>
   );
   const takeBack = dispute.openedByMe && <TakeBack busy={busy} send={send} />;
+  // The seller reported first, but only the buyer's word marks a record.
+  const mark = trade.role === "buyer" &&
+    trade.feedbackOpen &&
+    !dispute.openedByMe &&
+    trade.myRating !== "problem" && <MarkProblem busy={busy} send={send} />;
 
   if (dispute.status === "open") {
     return frame(
@@ -117,6 +124,7 @@ export function ReportedProblem(props: Props) {
           {t("noAnswer", { name })}
         </p>
         {onRecord}
+        {mark}
       </>,
     );
   }
@@ -129,6 +137,7 @@ export function ReportedProblem(props: Props) {
         <p role="status">{t(second ? "secondReadingBody" : "bothInBody")}</p>
         {statements}
         {onRecord}
+        {mark}
       </>,
     );
   }
@@ -153,6 +162,7 @@ export function ReportedProblem(props: Props) {
         <p className="text-lg">{t("personBody")}</p>
         {dispute.secondLook === "open" && <Notice>{t("secondBody")}</Notice>}
         {onRecord}
+        {mark}
       </>,
     );
   }
@@ -163,6 +173,7 @@ export function ReportedProblem(props: Props) {
       : (proposal.outcome === "mine") === (trade.role === "buyer")
         ? "buyer"
         : "seller";
+  const summary = proposal.summary[locale] ?? proposal.summary.en;
   return frame(
     myAnswer === null ? (
       <>
@@ -183,12 +194,30 @@ export function ReportedProblem(props: Props) {
       <section className="border-line flex flex-col gap-1.5 rounded-2xl border-3 p-3.5">
         <p className="text-soft text-sm font-bold">{t(second ? "bySecond" : "byAi")}</p>
         <h1 className="text-2xl">{t(`outcome.${favour}`)}</h1>
-        <p className="text-sm break-words">{proposal.summary[locale] ?? proposal.summary.en}</p>
+        {summary && <p className="text-sm break-words">{summary}</p>}
       </section>
       <p role="status" className="text-sm font-semibold">
         {myAnswer ? t("youAgreed", { name }) : t("counts")}
       </p>
+      {mark}
     </>,
+  );
+}
+
+function MarkProblem({ busy, send }: { busy: boolean; send: Send }) {
+  const t = useTranslations("Trade");
+  return (
+    <Notice className="flex flex-col items-start gap-2">
+      <p>{t("alsoProblem")}</p>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={() => send("/rating", { method: "PUT", json: { value: "problem" } })}
+      >
+        {t("markProblem")}
+      </Button>
+    </Notice>
   );
 }
 
@@ -258,7 +287,6 @@ function TakeBack({ busy, send }: { busy: boolean; send: Send }) {
 function AnswerForm({
   trade,
   busy,
-  error,
   send,
   name,
   footer,
@@ -305,22 +333,12 @@ function AnswerForm({
           {short && <ErrorLine id="answer-error">{t("tooShort")}</ErrorLine>}
         </div>
         {trade.onRecord && trade.role === "seller" && <Notice>{t("onRecordMine")}</Notice>}
-        {/* The seller reported first, but only the buyer's word marks a record. */}
-        {trade.role === "buyer" && trade.feedbackOpen && !error && (
-          <Notice className="flex flex-col items-start gap-2">
-            <p>{trade.myRating === "problem" ? t("saidProblem") : t("alsoProblem")}</p>
-            {trade.myRating !== "problem" && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => send("/rating", { method: "PUT", json: { value: "problem" } })}
-              >
-                {t("markProblem")}
-              </Button>
-            )}
-          </Notice>
-        )}
+        {trade.role === "buyer" &&
+          (trade.myRating === "problem" ? (
+            <Notice>{t("saidProblem")}</Notice>
+          ) : (
+            trade.feedbackOpen && <MarkProblem busy={busy} send={send} />
+          ))}
       </Screen>
     </form>
   );

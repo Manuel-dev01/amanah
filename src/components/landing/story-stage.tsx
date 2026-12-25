@@ -13,17 +13,35 @@ export function StoryStage({ picture, children }: { picture: string; children: R
     // Inside Pi the landing page is hidden and about to be replaced.
     if (document.documentElement.classList.contains("in-pi")) return;
     let stop: (() => void) | undefined;
+    let unwatch: (() => void) | undefined;
     let gone = false;
     import("./story").then(
       ({ runStory }) => {
         if (gone || !root.current || !canvas.current) return;
         const captions = [...root.current.querySelectorAll<HTMLElement>("[data-caption]")];
-        stop = runStory({ root: root.current, canvas: canvas.current, captions });
+        const stage = root.current;
+        const picture = canvas.current;
+        // Big text or a very short window: the words don't fit on one screen, so
+        // they go one below the other instead, without the moving picture.
+        const fit = () => {
+          stage.classList.remove("story-plain");
+          const fits = captions.every((one) => one.scrollHeight <= one.clientHeight + 1);
+          stage.classList.toggle("story-plain", !fits);
+          if (fits) stop ??= runStory({ root: stage, canvas: picture, captions });
+          else {
+            stop?.();
+            stop = undefined;
+          }
+        };
+        fit();
+        window.addEventListener("resize", fit);
+        unwatch = () => window.removeEventListener("resize", fit);
       },
       (error) => console.warn("[story]", error),
     );
     return () => {
       gone = true;
+      unwatch?.();
       stop?.();
     };
   }, []);

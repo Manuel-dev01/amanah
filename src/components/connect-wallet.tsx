@@ -32,7 +32,7 @@ export function ConnectWallet({
   onBack,
 }: {
   status: WalletStatus;
-  onDone: () => void;
+  onDone: (address: string) => void;
   onBack?: () => void;
 }) {
   const t = useTranslations("Wallet");
@@ -59,14 +59,15 @@ export function ConnectWallet({
   }
 
   if (connected) {
+    const done = () => onDone(connected);
     return (
       <Screen
         key="done"
         arrive
         title=""
-        onBack={onDone}
+        onBack={done}
         className="justify-center"
-        actions={<Button onClick={onDone}>{t("continue")}</Button>}
+        actions={<Button onClick={done}>{t("continue")}</Button>}
       >
         <Icon name="check" className="size-16" />
         <h1 className="text-3xl">{t("connected")}</h1>
@@ -103,6 +104,11 @@ export function ConnectWallet({
           {PI_NETWORK === "testnet" ? t("pointTest") : t("pointFee", { amount })}
         </Point>
       </ul>
+      {PI_NETWORK === "testnet" && possible && status.open && (
+        <Notice>
+          <b>{t("noTestPi")}</b> {t("noTestPiBody")}
+        </Notice>
+      )}
       {!status.open && <Notice className="font-semibold">{t("closed")}</Notice>}
       {status.open && !possible && <Notice className="font-semibold">{t("openInPi")}</Notice>}
     </Screen>
@@ -113,16 +119,25 @@ export function ConnectWallet({
 export function WalletView() {
   const t = useTranslations("Wallet");
   const router = useRouter();
-  const { wallet, error, reload } = useWallet();
+  const { wallet, error, reload, connected } = useWallet();
   const [changing, setChanging] = useState(false);
   if (!wallet) return error ? <Failed error={error} retry={reload} /> : <Loading />;
   if (!wallet.address) return <ConnectWallet status={wallet} onDone={() => router.push("/")} />;
   if (changing) {
-    const close = () => {
-      reload();
-      setChanging(false);
-    };
-    return <ConnectWallet status={wallet} onDone={close} onBack={close} />;
+    const close = () => setChanging(false);
+    return (
+      <ConnectWallet
+        status={wallet}
+        onDone={(address) => {
+          connected(address);
+          close();
+        }}
+        onBack={() => {
+          void reload();
+          close();
+        }}
+      />
+    );
   }
   return (
     <Screen

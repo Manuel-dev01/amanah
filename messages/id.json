@@ -31,7 +31,8 @@
     "linkCopied": "Tautan tersalin",
     "cityLine": "{status}, {city}",
     "testAccount": "Akun uji coba",
-    "testVersion": "Versi uji coba: hanya Test Pi, tanpa cek identitas"
+    "testVersion": "Versi uji coba: hanya Test Pi, tanpa cek identitas",
+    "copyFailed": "Tidak bisa menyalin. Tekan dan tahan teksnya untuk menyalin."
   },
   "Home": {
     "getPaid": "Terima uang",
@@ -48,7 +49,10 @@
     "showAll": "Lihat semua ({count})",
     "rate": "Bagaimana hasilnya?",
     "good": "Lancar",
-    "problem": "Dilaporkan bermasalah"
+    "problem": "Dilaporkan bermasalah",
+    "waiting": "Menunggu dibayar",
+    "waitingRow": "Permintaan pembayaran",
+    "waitingPart": "Sampai sekarang sudah masuk {received} Pi"
   },
   "SignIn": {
     "title": "Masuk untuk menerima atau membayar.",
@@ -60,7 +64,8 @@
     "openInPi": "Buka Amanah di Pi Browser untuk masuk.",
     "signOut": "Keluar",
     "independent": "Amanah adalah aplikasi independen. Tidak dibuat atau didukung oleh Pi Network.",
-    "countNote": "Masuk sebelum membayar, supaya pembayaranmu dihitung di catatan {name}."
+    "countNote": "Masuk dulu sebelum kamu bayar. Dengan begitu, pembayaranmu dihitung di catatan {name}, dan kamu bisa melaporkan masalah.",
+    "openInPi3": "Tempel alamatnya dan masuk dengan Pi."
   },
   "Wallet": {
     "row": "Dompet Pi",
@@ -85,7 +90,9 @@
     "homeTitle": "Hubungkan dompetmu dulu",
     "homeBody": "Kamu membutuhkannya untuk menerima bayaran, dan supaya pembayaranmu dihitung.",
     "homeButton": "Hubungkan dompet",
-    "countNote": "Hubungkan dompetmu sebelum membayar, supaya pembayaranmu dihitung di catatan {name}."
+    "countNote": "Hubungkan dompetmu sebelum kamu bayar. Dengan begitu, pembayaranmu dihitung di catatan {name}, dan kamu bisa melaporkan masalah.",
+    "noTestPi": "Belum punya Test Pi?",
+    "noTestPiBody": "Di Pi Browser, buka wallet.pinet.com dan buat dompet. Ubah ke Testnet, lalu pakai faucet di sana untuk dapat Test Pi gratis."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -125,7 +132,8 @@
     "renewLeft": "{amount} Pi diambil dari dompet kamu setiap bulan. Kamu sudah menyetujui {count, plural, other {# bulan lagi}}.",
     "renewNeeds": "Pro akan berakhir pada {date}, karena kamu belum menyetujui bulan tambahan.",
     "renewExtend": "Setujui {count, plural, other {# bulan lagi}}",
-    "renewStop": "Berhenti bayar setiap bulan"
+    "renewStop": "Berhenti bayar setiap bulan",
+    "renewToday": "Bulan pertama dimulai dan dibayar hari ini."
   },
   "Invite": {
     "title": "Undang orang",
@@ -189,7 +197,7 @@
       "review": "Kedua pihak sudah menjawab, belum selesai",
       "agreed": "Diputuskan memihak pembeli"
     },
-    "problemRule": "Setiap pembeli yang sudah membayar bisa melaporkan masalah, dan langsung terlihat. Laporan tetap ada sampai pembeli menariknya, kedua pihak setuju, atau orang dari Amanah memeriksanya.",
+    "problemRule": "Pembeli mana pun yang membayar dari dompet yang terhubung ke Amanah bisa melaporkan masalah. Laporan langsung muncul. Laporan tetap ada sampai pembeli menariknya kembali, kedua pihak setuju, atau orang di Amanah sudah memeriksanya.",
     "backToSeller": "Kembali ke penjual",
     "payOnly": "Bayar hanya dari halaman ini. Jika ada yang mengirim alamat dompet lain, itu bukan milik catatan ini.",
     "payName": "Bayar {name}",
@@ -220,7 +228,8 @@
     "checkSaved": "Tersimpan pada {date}: {people, plural, =0 {belum ada siapa pun} other {# orang berbeda}}, {trades, plural, =0 {tidak ada transaksi} other {# transaksi}}, {problems, plural, =0 {tidak ada masalah} other {# masalah}}.",
     "checkSince": "Apa yang terjadi sejak itu belum ada di dalamnya.",
     "checkDiffers": "Ini tidak cocok dengan yang disimpan di blockchain Pi. Jangan mengandalkan catatan ini.",
-    "checkFailed": "Blockchain Pi tidak menjawab. Coba lagi dalam satu menit."
+    "checkFailed": "Blockchain Pi tidak menjawab. Coba lagi dalam satu menit.",
+    "cantPayYet": "{name} belum bisa dibayar di sini, karena belum ada dompet yang terhubung."
   },
   "Receive": {
     "title": "Terima uang",
@@ -260,7 +269,8 @@
     "keepGoods": "{received} Pi sudah ada di dompetmu. Simpan barangnya sampai sisanya masuk, kecuali kalian sepakat harga lain.",
     "showAgain": "Tampilkan kode lagi",
     "makeAgain": "Buat lagi",
-    "change": "Ubah jumlahnya"
+    "change": "Ubah jumlahnya",
+    "shortExpired": "Kode ini sudah kedaluwarsa, tapi pembelimu masih bisa mengirim sisanya dari halaman pembayarannya. Jangan buat kode baru untuk jumlah penuh."
   },
   "Scan": {
     "title": "Pindai untuk bayar",
@@ -275,7 +285,9 @@
     "typeTitle": "Ketik kode",
     "typeLabel": "Ketik kode penjual",
     "typeHint": "Diawali AMN. Letaknya di bawah kode QR penjual.",
-    "open": "Buka"
+    "open": "Buka",
+    "slow": "Kamera tidak terbuka.",
+    "slowBody": "Pi Browser tidak menjawab tepat waktu. Coba lagi, atau ketik kodenya."
   },
   "Pay": {
     "title": "Permintaan pembayaran",
@@ -292,6 +304,9 @@
     "continue": "Lanjut",
     "notFound": "Permintaan ini tidak ada",
     "notFoundBody": "Mungkin kodenya salah ketik. Minta penjual menunjukkannya lagi.",
+    "ownTitle": "Ini permintaanmu sendiri.",
+    "ownBody": "Kamu tidak bisa membayar dirimu sendiri. Kirim tautan ini ke pembelimu, atau tunjukkan kodenya.",
+    "ownShow": "Tunjukkan kode",
     "isThis": "Apakah ini penjualnya?",
     "finalWho": "Pi-mu langsung sampai ke mereka dan tidak bisa kembali.",
     "finalCheck": "Periksa jumlahnya sebelum mengirim.",
@@ -336,7 +351,13 @@
     "openWallet": "Buka Pi Wallet",
     "handBack": "Kirim, lalu kembali ke halaman ini. Halaman ini berubah saat Pi tiba.",
     "testTitle": "Kirim Test Pi saja.",
-    "testBody": "Atur Pi Wallet ke Testnet dulu. Pi asli yang dikirim ke sini tidak bisa kembali."
+    "testBody": "Atur Pi Wallet ke Testnet dulu. Pi asli yang dikirim ke sini tidak bisa kembali.",
+    "sendingHeading": "Sedang mengirim pembayaranmu.",
+    "sendingBody": "Tunggu di sini dan jangan bayar lagi. Proses ini butuh beberapa detik.",
+    "easierInPi": "Membayar lebih mudah di Pi Browser.",
+    "easierInPi3": "Tempel alamatnya dan ketuk Bayar {amount} Pi.",
+    "countOutside": "Pembayaran ini tidak akan dihitung di catatan {name}, dan kamu tidak bisa melaporkan masalah, kecuali kamu bayar dari dompet yang terhubung ke Amanah.",
+    "handOpenOutside": "Buka Pi Browser di HP-mu, lalu buka wallet.pinet.com dan pilih kirim Pi. Tempel alamatnya, lalu ketik jumlah dan memonya."
   },
   "Shield": {
     "title": "Perisai Penipuan",
@@ -387,7 +408,12 @@
     "scanSeller": "Pindai kode penjual",
     "another": "Periksa pesan lain",
     "copyWarning": "Salin peringatan untuk grup",
-    "warning": "Hati-hati, ada yang mengirim pesan penipuan soal Pi. Jangan kirim Pi ke mereka, dan jangan pernah memberikan frasa sandi dompetmu ke siapa pun."
+    "warning": "Hati-hati, ada yang mengirim pesan penipuan soal Pi. Jangan kirim Pi ke mereka, dan jangan pernah memberikan frasa sandi dompetmu ke siapa pun.",
+    "tooManyImages": "Hanya {max} gambar yang muat, jadi sebagian tidak kami masukkan.",
+    "pictureSignedOut": "Masuk untuk memeriksa gambar.",
+    "pictureSignedOutBody": "Tanpa masuk, kami hanya bisa memeriksa teks yang ditempel untuk mencari trik yang sudah dikenal.",
+    "pictureLimitBody": "Kamu sudah memakai semua pemeriksaan lengkap hari ini, jadi kami tidak bisa membaca gambarnya. Tempel tulisannya saja, atau coba lagi besok.",
+    "fullSignIn": "Masuk untuk pemeriksaan lengkap."
   },
   "Safety": {
     "title": "Penipuan minggu ini",
@@ -421,6 +447,7 @@
     "memo": "Memo",
     "tx": "ID transaksi",
     "notCounted": "Transaksi ini tidak menambah catatan siapa pun, karena saat selesai belum kedua pihak terverifikasi.",
+    "paidSelf": "Ini tidak menambah catatanmu, karena kamu membayar dirimu sendiri.",
     "rateTitle": "Bagaimana hasilnya?",
     "good": "Lancar",
     "problem": "Ada masalah",
@@ -477,7 +504,7 @@
     "markProblem": "Tandai sebagai masalah",
     "you": "Kamu",
     "bothIn": "Kedua pihak sudah menjawab.",
-    "bothInBody": "AI membaca keduanya dan menyarankan hasil. AI tidak memutuskan apa pun sendiri.",
+    "bothInBody": "AI membaca keduanya dan mengusulkan hasil. AI tidak memutuskan apa pun sendiri. Proses ini butuh beberapa menit, kadang sehari. Kamu bisa menutup halaman ini.",
     "byAi": "Disarankan AI, belum diputuskan",
     "outcome": {
       "buyer": "Pembeli benar. Masalah tetap ada di catatan.",
@@ -502,7 +529,8 @@
     "secondBody": "Atau minta pemeriksaan kedua dulu. Tiga AI baru membaca apa yang kalian tulis, tanpa tahu saran pertama atau siapa yang meminta. Hanya bisa sekali.",
     "bySecond": "Saran dari pemeriksaan kedua, belum diputuskan",
     "secondReading": "Pemeriksaan kedua sedang berjalan.",
-    "secondReadingBody": "Tiga AI baru membaca apa yang kalian tulis. Kalian berdua perlu setuju lagi."
+    "secondReadingBody": "Tiga pembaca AI baru memeriksa apa yang kalian berdua tulis. Kalian berdua harus setuju lagi. Proses ini butuh beberapa menit, kadang sehari. Kamu bisa menutup halaman ini.",
+    "notFoundBody": "Mungkin ini milik akun lain. Hanya dua orang dalam transaksi yang bisa membukanya."
   },
   "Settings": {
     "title": "Pengaturan",
@@ -538,6 +566,7 @@
     "seller_wallet_missing": "Orang ini belum menghubungkan dompet Pi.",
     "too_many_open_requests": "Permintaanmu yang terbuka terlalu banyak. Tunggu sampai ada yang kedaluwarsa.",
     "request_closed": "Permintaan ini sudah tidak terbuka.",
+    "own_request": "Ini permintaanmu sendiri. Kamu tidak bisa membayar atau menilai dirimu sendiri.",
     "buyer_wallet_missing": "Hubungkan dompet Pi kamu dulu.",
     "source_wallet_not_active": "Dompet Pi kamu belum aktif di jaringan ini.",
     "destination_wallet_not_active": "Dompet penjual belum aktif di jaringan ini.",
@@ -574,7 +603,20 @@
     "renewal_running": "Pro kamu masih diperpanjang otomatis, dan akan terus mengambil Pi dari dompet kamu. Hentikan dulu di halaman Amanah Pro.",
     "wallet_failed": "Pi Wallet tidak bisa melakukan pembayaran ini. Coba lagi, atau bayar manual.",
     "not_enough_pi": "Pi di wallet kamu tidak cukup untuk ini dan biaya jaringan kecil.",
-    "payment_too_late": "Persetujuannya terlambat. Coba lagi dan setujui dalam 3 menit."
+    "payment_too_late": "Persetujuannya terlambat. Coba lagi dan setujui dalam 3 menit.",
+    "already_responded": "Kamu sudah menjawab ini.",
+    "dispute_not_found": "Laporan ini sudah tidak ada lagi.",
+    "listing_not_found": "Ini tidak ada lagi di halamanmu.",
+    "trade_not_found": "Kami tidak menemukan transaksi ini.",
+    "request_not_found": "Kami tidak menemukan permintaan pembayaran ini.",
+    "user_not_found": "Kami tidak menemukan orang itu.",
+    "no_counterparty": "Orang lain itu tidak ada di Amanah, jadi tidak ada yang bisa menjawab laporan.",
+    "copilot_limit": "Kamu sudah memakai bantuan menulis hari ini. Tulis sendiri, atau coba lagi besok.",
+    "suggestion_changed": "Ada saran baru. Baca dulu sebelum kamu menjawab.",
+    "try_later": "Kamu sudah melakukan ini terlalu banyak kali. Coba lagi dalam beberapa jam.",
+    "too_many_started": "Kamu sudah memulai terlalu banyak pembayaran. Selesaikan satu, atau tunggu satu jam.",
+    "no_pi_wallet": "Kamu belum punya dompet Pi. Buka wallet.pinet.com di Pi Browser untuk membuatnya, lalu coba lagi.",
+    "pi_payment_failed": "Pi tidak bisa membuka pembayaran. Tutup Amanah, buka lagi, lalu coba lagi."
   },
   "Shop": {
     "title": "Barang jualan saya",

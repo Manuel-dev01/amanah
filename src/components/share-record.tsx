@@ -5,7 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { getPathname } from "@/i18n/navigation";
 import { useViewer } from "@/lib/client/session";
 import { copyText, publicOrigin, wasDismissed } from "@/lib/client/share";
+import { useWallet } from "@/lib/client/use-wallet";
 import { insidePiHost, piReady } from "@/lib/pi/sdk";
+import { ConnectFirst } from "./connect-wallet";
 import { Screen } from "./frame";
 import { Icon } from "./icons";
 import { BusyLine } from "./lines";
@@ -23,13 +25,17 @@ function ShareCard({ username }: { username: string }) {
   const common = useTranslations("Common");
   const locale = useLocale();
   const [card, setCard] = useState<{ file: File; preview: string } | null>(null);
-  const [note, setNote] = useState<"copied" | "failed" | "noImage" | null>(null);
+  const [note, setNote] = useState<"copied" | "copyFailed" | "failed" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [noImage, setNoImage] = useState(false);
+  const { wallet } = useWallet();
   const url = publicOrigin() + getPathname({ locale, href: `/u/${username}` });
 
   useEffect(() => {
     const controller = new AbortController();
     let preview = "";
+    let left = false;
+    const timer = setTimeout(() => controller.abort(), 25_000);
     // Loaded ahead: phones only open the share sheet right after a tap.
     fetch(`/api/card/${encodeURIComponent(username)}?locale=${locale}`, {
       signal: controller.signal,
@@ -39,16 +45,19 @@ function ShareCard({ username }: { username: string }) {
         const file = new File([await response.blob()], `amanah-${username}.png`, {
           type: "image/png",
         });
-        if (controller.signal.aborted) return;
+        if (left) return;
         preview = URL.createObjectURL(file);
         setCard({ file, preview });
       })
       .catch((error) => {
-        if (controller.signal.aborted) return;
+        if (left) return;
         console.warn("[share]", error);
-        setNote("noImage");
-      });
+        setNoImage(true);
+      })
+      .finally(() => clearTimeout(timer));
     return () => {
+      left = true;
+      clearTimeout(timer);
       controller.abort();
       if (preview) URL.revokeObjectURL(preview);
     };
@@ -81,7 +90,7 @@ function ShareCard({ username }: { username: string }) {
   const copy = () =>
     copyText(url).then(
       () => setNote("copied"),
-      () => setNote("failed"),
+      () => setNote("copyFailed"),
     );
 
   return (
@@ -109,12 +118,19 @@ function ShareCard({ username }: { username: string }) {
           <img src={card.preview} alt={t("cardAlt")} className="block size-full" />
         ) : (
           <div role="status" className="w-full p-6">
-            {note !== "noImage" && <BusyLine />}
-            <p className="font-semibold">{t(note === "noImage" ? "noImage" : "makingImage")}</p>
+            {!noImage && <BusyLine />}
+            <p className="font-semibold">{t(noImage ? "noImage" : "makingImage")}</p>
           </div>
         )}
       </div>
       {note === "failed" && <ErrorLine>{t("shareFailed")}</ErrorLine>}
+      {note === "copyFailed" && (
+        <div>
+          <ErrorLine>{common("copyFailed")}</ErrorLine>
+          <p className="pt-1.5 font-bold break-all select-all">{url}</p>
+        </div>
+      )}
+      {wallet && !wallet.address && wallet.open && <ConnectFirst />}
       <Notice>
         <b>{t("cardHonest")}</b> {t("cardHonestBody")}
       </Notice>

@@ -141,6 +141,42 @@ describe("collusion defence", () => {
     expect(result.flags).toEqual([]);
   });
 
+  it.each([3, 4])("flags the same Pi going round between %i people", (size) => {
+    const circle = ["a", "b", "c", "d"].slice(0, size);
+    // Each pays the next, and all of them have honest buyers besides.
+    const round = circle.map((from, i) => trade(from, circle[(i + 1) % size]));
+    const honest = circle.map((seller) => trade(`fan-${seller}`, seller));
+    const all = people([...circle, ...circle.map((seller) => `fan-${seller}`)]);
+    for (const one of circle) {
+      const result = computeTrust(one, [...round, ...honest], all, NOW);
+      expect(result.flags.map((f) => f.code)).toContain("circle");
+      expect(result.independentCounterparties).toBe(1);
+    }
+  });
+
+  it("doesn't take a busy market for a circle", () => {
+    const sellers = ["a", "b", "c"];
+    const round = sellers.map((from, i) => trade(from, sellers[(i + 1) % 3]));
+    const customers = sellers.flatMap((s) => buyers(4).map((b) => trade(`${s}-${b}`, s)));
+    const all = people([...sellers, ...customers.map((t) => t.buyerId!)]);
+    const result = computeTrust("a", [...round, ...customers], all, NOW);
+    expect(result.flags).toEqual([]);
+    expect(result.independentCounterparties).toBe(5);
+  });
+
+  it("counts someone who deleted their data and came back as one person", () => {
+    const all = people(["s", "old", "new", "other"]);
+    all.set("old", { ...all.get("old")!, person: "ada" });
+    all.set("new", { ...all.get("new")!, since: daysAgo(10), person: "ada" });
+    const result = computeTrust(
+      "s",
+      ["old", "new", "other"].map((b) => trade(b, "s")),
+      all,
+      NOW,
+    );
+    expect(result.independentCounterparties).toBe(2);
+  });
+
   it("flags a ring that only trades with itself", () => {
     const ring = ["a", "b", "c", "d", "e"];
     const trades = ring.flatMap((seller, i) =>

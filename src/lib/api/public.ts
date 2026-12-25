@@ -76,7 +76,7 @@ export function signalsOf(
   if (age(trust.memberSince) < 30) signals.push("new_here");
   if (trust.settledTrades > 0 && people < 3) signals.push("few_buyers");
   if (problem && age(problem.at) < 90) signals.push("recent_problem");
-  if (problem?.state === "reported") signals.push("unanswered_problem");
+  if (problem?.state === "waiting") signals.push("unanswered_problem");
   if (trust.settledTrades > 0 && !months.some(({ month }) => age(`${month}-28`) < 90)) {
     signals.push("quiet_lately");
   }

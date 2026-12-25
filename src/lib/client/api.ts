@@ -14,14 +14,18 @@ export class ApiFailure extends Error {
   }
 }
 
+/** A weak connection can leave a request hanging for minutes. */
+const READ_MS = 20_000;
+const WRITE_MS = 45_000;
+
 /**
  * Every call to our API goes through here, so credentials are attached in one
  * place. A bearer token, never a cookie: iOS blocks those inside the Pi Browser
- * frame.
+ * frame. Gives up after `timeout`, so no screen waits for ever.
  */
 export async function api<T>(
   path: string,
-  { json, ...init }: RequestInit & { json?: unknown } = {},
+  { json, timeout, signal, ...init }: RequestInit & { json?: unknown; timeout?: number } = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
   const persona = getPersona();
@@ -30,17 +34,35 @@ export async function api<T>(
   else if (session) headers.set("authorization", `Bearer ${session.token}`);
   if (json !== undefined) headers.set("content-type", "application/json");
 
+  // By hand, because AbortSignal.any is missing in older phone browsers.
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  if (signal?.aborted) stop();
+  signal?.addEventListener("abort", stop);
+  const reading = (init.method ?? "GET") === "GET";
+  const timer = setTimeout(stop, timeout ?? (reading ? READ_MS : WRITE_MS));
+
   let response: Response;
+  let body: unknown;
   try {
     response = await fetch(path, {
+      // Also so that calls to one address don't queue up behind a slow one, as
+      // browsers make them do when the answer might be kept.
+      cache: "no-store",
       ...init,
       headers,
       body: json === undefined ? init.body : JSON.stringify(json),
+      signal: controller.signal,
     });
+    body = await response.json().catch(() => undefined);
   } catch {
     throw new ApiFailure(0, "network");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
   }
-  const body = (await response.json().catch(() => null)) as unknown;
+  // Half an answer, or a page from someone else's Wi-Fi: not from us.
+  if (response.ok && body === undefined) throw new ApiFailure(0, "network");
   if (!response.ok) {
     const reason = (body as { reason?: unknown } | null)?.reason;
     // Only if nobody signed in again while this request was in flight.

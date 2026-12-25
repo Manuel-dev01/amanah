@@ -15,7 +15,7 @@ import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
 import { getDb } from "@/lib/db";
 import { hostUrl } from "@/lib/site";
 import { PaymentRefused, takePayment } from "@/lib/x402/pay";
-import { paymentRequired } from "@/lib/x402/terms";
+import { paymentRequired, requirements } from "@/lib/x402/terms";
 
 /** Where x402 puts a payment and its receipt in MCP messages. */
 const PAYMENT = "x402/payment";
@@ -48,44 +48,48 @@ function buildServer(request: Request): McpServer {
     ({ username }) => toolResult(async () => getTrust(await getDb(), username)),
   );
 
-  server.registerTool(
-    "get_trust_report",
-    {
-      title: "Check a Pi seller in depth",
-      description:
-        "The long version of get_trust, for 0.01 Pi paid with x402: signals to act on, the " +
-        "last 12 months, and a proof saved on Pi's blockchain. Call it once without a payment " +
-        `to get the terms, then again with the signed payment in _meta["${PAYMENT}"].`,
-      inputSchema: { username: usernameSchema },
-      annotations: { readOnlyHint: false, destructiveHint: false },
-    },
-    async ({ username: given }, { _meta }) => {
-      const username = given.toLowerCase();
-      const ask = (reason: string) => {
-        const terms = paymentRequired(`${hostUrl()}/api/v1/report/${username}`, reason);
-        if (!terms) throw new ApiError("not_configured", "agent_payments_closed");
-        return {
-          isError: true,
-          structuredContent: { ...terms },
-          content: [{ type: "text" as const, text: JSON.stringify(terms) }],
+  // Only where agents can pay: a tool that always fails wastes their time.
+  const price = requirements();
+  if (price)
+    server.registerTool(
+      "get_trust_report",
+      {
+        title: "Check a Pi seller in depth",
+        description:
+          `The long version of get_trust, for 0.01 ${price.extra.name} paid with x402: signals to act ` +
+          "on, the last 12 months and, once one is saved on Pi's blockchain, a proof that the " +
+          "record wasn't changed. Call it once without a payment " +
+          `to get the terms, then again with the signed payment in _meta["${PAYMENT}"].`,
+        inputSchema: { username: usernameSchema },
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      async ({ username: given }, { _meta }) => {
+        const username = given.toLowerCase();
+        const ask = (reason: string) => {
+          const terms = paymentRequired(`${hostUrl()}/api/v1/report/${username}`, reason);
+          if (!terms) throw new ApiError("not_configured", "agent_payments_closed");
+          return {
+            isError: true,
+            structuredContent: { ...terms },
+            content: [{ type: "text" as const, text: JSON.stringify(terms) }],
+          };
         };
-      };
-      try {
-        const db = await getDb();
-        const report = await getReport(db, username);
-        const payment = _meta?.[PAYMENT];
-        if (!payment) return ask("payment_required");
-        const receipt = await takePayment(db, payment, `report:${username}`);
-        return {
-          content: [{ type: "text" as const, text: JSON.stringify(report) }],
-          _meta: { [RECEIPT]: receipt },
-        };
-      } catch (error) {
-        if (error instanceof PaymentRefused) return ask(error.reason);
-        return toolResult(() => Promise.reject(error));
-      }
-    },
-  );
+        try {
+          const db = await getDb();
+          const report = await getReport(db, username);
+          const payment = _meta?.[PAYMENT];
+          if (!payment) return ask("payment_required");
+          const receipt = await takePayment(db, payment, `report:${username}`);
+          return {
+            content: [{ type: "text" as const, text: JSON.stringify(report) }],
+            _meta: { [RECEIPT]: receipt },
+          };
+        } catch (error) {
+          if (error instanceof PaymentRefused) return ask(error.reason);
+          return toolResult(() => Promise.reject(error));
+        }
+      },
+    );
 
   server.registerTool(
     "create_payment_intent",

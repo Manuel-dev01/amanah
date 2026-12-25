@@ -173,14 +173,21 @@ export function withTimeout<T>(label: string, work: Promise<T>, ms: number): Pro
 
 let markReady: (sdk: PiSdk) => void;
 let markFailed: (error: Error) => void;
-const ready = new Promise<PiSdk>((resolve, reject) => {
-  markReady = resolve;
-  markFailed = reject;
-});
-ready.catch(() => {}); // Each caller handles its own failure.
+let ready: Promise<PiSdk>;
+function waitAgain() {
+  ready = new Promise<PiSdk>((resolve, reject) => {
+    markReady = resolve;
+    markFailed = reject;
+  });
+  ready.catch(() => {}); // Each caller handles its own failure.
+}
+waitAgain();
 
 /** Resolves once the script has loaded and `Pi.init` has been called. */
-export const piReady = (ms = 20_000) => withTimeout("Pi SDK", ready, ms);
+export function piReady(ms = 20_000): Promise<PiSdk> {
+  loadPi(); // Again, if the script didn't load the first time.
+  return withTimeout("Pi SDK", ready, ms);
+}
 
 let started = false;
 
@@ -216,7 +223,12 @@ export function loadPi() {
     script.onerror = () => {
       script.remove();
       if (retriesLeft > 0) setTimeout(add, 2_000, retriesLeft - 1);
-      else markFailed(new Error("The Pi SDK script did not load"));
+      else {
+        markFailed(new Error("The Pi SDK script did not load"));
+        // The next thing that needs Pi can try from the start.
+        requested = false;
+        waitAgain();
+      }
     };
     document.head.append(script);
   };

@@ -31,7 +31,8 @@
     "linkCopied": "Link copied",
     "cityLine": "{status}, {city}",
     "testAccount": "Test account",
-    "testVersion": "Test version: Test Pi only, no identity checks"
+    "testVersion": "Test version: Test Pi only, no identity checks",
+    "copyFailed": "E no fit copy. Press and hold the text to copy am."
   },
   "Home": {
     "getPaid": "Collect money",
@@ -48,7 +49,10 @@
     "showAll": "Show all {count}",
     "rate": "How e turn out?",
     "good": "E work well",
-    "problem": "Dem don report am as problem"
+    "problem": "Dem don report am as problem",
+    "waiting": "Dey wait for payment",
+    "waitingRow": "Payment request",
+    "waitingPart": "{received} Pi don land so far"
   },
   "SignIn": {
     "title": "Sign in so dem fit pay you, or so you fit pay.",
@@ -60,7 +64,8 @@
     "openInPi": "Open Amanah inside Pi Browser so you fit sign in.",
     "signOut": "Sign out",
     "independent": "Amanah na independent app. Pi Network no make am, and dem no endorse am.",
-    "countNote": "Sign in before you pay, so your payment go count on {name}'s record."
+    "countNote": "Sign in before you pay. Then your payment go count on {name}'s record, and you go fit report problem.",
+    "openInPi3": "Paste the address and sign in with Pi."
   },
   "Wallet": {
     "row": "Pi wallet",
@@ -85,7 +90,9 @@
     "homeTitle": "Connect your wallet first",
     "homeBody": "You need am to get paid, and so your own payments go count.",
     "homeButton": "Connect wallet",
-    "countNote": "Connect your wallet before you pay, so your payment go count on {name}'s record."
+    "countNote": "Connect your wallet before you pay. Then your payment go count on {name}'s record, and you go fit report problem.",
+    "noTestPi": "You no get Test Pi yet?",
+    "noTestPiBody": "Inside Pi Browser, open wallet.pinet.com and make a wallet. Switch am to Testnet, then use the faucet wey dey there to get free Test Pi."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -125,7 +132,8 @@
     "renewLeft": "{amount} Pi dey come from your wallet every month. You don approve {count, plural, =1 {# more month} other {# more months}}.",
     "renewNeeds": "Pro go end on {date}, because you never approve more months.",
     "renewExtend": "Approve {count, plural, =1 {# more month} other {# more months}}",
-    "renewStop": "Stop paying every month"
+    "renewStop": "Stop paying every month",
+    "renewToday": "The first month go start and dem go pay for am today."
   },
   "Invite": {
     "title": "Invite people",
@@ -158,7 +166,7 @@
     "trades": "Trade wey don settle",
     "cities": "City dem",
     "days": "Days wey you don trade",
-    "since": "You don dey Amanah since {date}",
+    "since": "Dey Amanah since {date}",
     "share": "Share",
     "shareText": "See my trading record on Amanah: {url}",
     "shareFailed": "Sharing no dey available here. Copy the link instead.",
@@ -169,7 +177,7 @@
     "notFound": "We no fit find that person",
     "notFoundBody": "Check how you spell the username. Maybe dem never join Amanah yet.",
     "drawing": "{count, plural, =0 {Flat line. No verified buyer yet.} other {Dem draw # person with one line, for # different verified buyer.}}",
-    "newTitle": "You new here. No record yet.",
+    "newTitle": "New person for here. No record yet.",
     "newBody": "E mean say dem new, no be say dem bad. No verified buyer don pay dem through Amanah yet, so nothing dey to show.",
     "aboutProblem": "About this problem",
     "newest": "The one wey new pass:",
@@ -189,7 +197,7 @@
       "review": "Both sides don answer, but dem never settle am yet",
       "agreed": "Dem settle am for buyer favour"
     },
-    "problemRule": "Any buyer wey don pay fit report problem. E dey show straight away. E dey stay until buyer take am back, both sides agree, or one person for Amanah don look am.",
+    "problemRule": "Any buyer wey don pay from wallet wey connect to Amanah fit report problem. E go show straight away. E go stay until the buyer take am back, both sides agree, or person for Amanah don look am.",
     "backToSeller": "Back to seller",
     "payOnly": "Pay only from this page. If person send you another wallet address, e no be this record.",
     "payName": "Pay {name}",
@@ -220,7 +228,8 @@
     "checkSaved": "Saved on {date}: {people, plural, =0 {nobody yet} =1 {# person} other {# different people}}, {trades, plural, =0 {no trades} =1 {# trade} other {# trades}}, {problems, plural, =0 {no problems} =1 {# problem} other {# problems}}.",
     "checkSince": "Wetin happen since then no dey inside am yet.",
     "checkDiffers": "This no match wetin dem save on Pi's blockchain. Make you no rely on this record.",
-    "checkFailed": "Pi's blockchain no answer. Try again after one minute."
+    "checkFailed": "Pi's blockchain no answer. Try again after one minute.",
+    "cantPayYet": "Dem no fit pay {name} here yet, because no wallet connect."
   },
   "Receive": {
     "title": "Collect money",
@@ -260,7 +269,8 @@
     "keepGoods": "The {received} Pi dey your wallet already. Hold the goods until the rest reach, unless you agree another price.",
     "showAgain": "Show the code again",
     "makeAgain": "Make am again",
-    "change": "Change the amount"
+    "change": "Change the amount",
+    "shortExpired": "This code don expire, but your buyer still fit send the rest from their payment page. No make a new code for the full amount."
   },
   "Scan": {
     "title": "Scan to pay",
@@ -275,7 +285,9 @@
     "typeTitle": "Type the code",
     "typeLabel": "Type the seller's code",
     "typeHint": "E start with AMN. E dey under the seller's QR code.",
-    "open": "Open"
+    "open": "Open",
+    "slow": "Camera no open.",
+    "slowBody": "Pi Browser no answer in time. Try again, or type the code."
   },
   "Pay": {
     "title": "Payment request",
@@ -292,6 +304,9 @@
     "continue": "Continue",
     "notFound": "This request no dey",
     "notFoundBody": "Dem fit don type the code wrong. Ask the seller make e show am again.",
+    "ownTitle": "Na your own request be this.",
+    "ownBody": "You no fit pay yourself. Send this link to your buyer, or show dem the code.",
+    "ownShow": "Show the code",
     "isThis": "Na this person you dey buy from?",
     "finalWho": "Your Pi dey go straight to dem and e no go fit come back.",
     "finalCheck": "Check the amount before you send.",
@@ -336,7 +351,13 @@
     "openWallet": "Open Pi Wallet",
     "handBack": "Send am, then come back to this page. E go change when the Pi arrive.",
     "testTitle": "Na only Test Pi you send.",
-    "testBody": "Set Pi Wallet to Testnet first. Real Pi wey you send here no fit come back."
+    "testBody": "Set Pi Wallet to Testnet first. Real Pi wey you send here no fit come back.",
+    "sendingHeading": "We dey send your payment.",
+    "sendingBody": "Wait for am here and no pay again. E dey take few seconds.",
+    "easierInPi": "E dey easier to pay inside Pi Browser.",
+    "easierInPi3": "Paste the address and tap Pay {amount} Pi.",
+    "countOutside": "This payment no go count on {name}'s record, and you no fit report problem, unless you pay from wallet wey connect to Amanah.",
+    "handOpenOutside": "Open Pi Browser for your phone, go to wallet.pinet.com and choose say you want send Pi. Paste the address, then type the amount and the memo."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -387,7 +408,12 @@
     "scanSeller": "Scan seller code",
     "another": "Check another message",
     "copyWarning": "Copy warning for the group",
-    "warning": "Careful, somebody dey send scam messages about Pi. No send dem Pi, and never give anybody your wallet passphrase."
+    "warning": "Careful, somebody dey send scam messages about Pi. No send dem Pi, and never give anybody your wallet passphrase.",
+    "tooManyImages": "Only {max} pictures fit, so we no put some.",
+    "pictureSignedOut": "Sign in to check a picture.",
+    "pictureSignedOutBody": "If you no sign in, we only fit check whether the text wey you paste get known tricks.",
+    "pictureLimitBody": "You don use today's full checks, so we no fit read the picture. Paste the words instead, or try again tomorrow.",
+    "fullSignIn": "Sign in for a full check."
   },
   "Safety": {
     "title": "Scams this week",
@@ -421,6 +447,7 @@
     "memo": "Memo",
     "tx": "Transaction",
     "notCounted": "This trade no dey add to anybody im record, because dem no verify the two people when e settle.",
+    "paidSelf": "This no dey add to your record, because na yourself you pay.",
     "rateTitle": "How e go?",
     "good": "E go well",
     "problem": "Problem",
@@ -477,7 +504,7 @@
     "markProblem": "Mark am as problem",
     "you": "You",
     "bothIn": "Both sides don enter.",
-    "bothInBody": "AI go read both and suggest one outcome. E no decide anything by itself.",
+    "bothInBody": "AI dey read both and suggest outcome. E no dey decide anything by itself. This dey take few minutes, sometimes one day. You fit close this page.",
     "byAi": "AI suggest, no decide",
     "outcome": {
       "buyer": "Buyer dey right. The problem go stay for the record.",
@@ -502,7 +529,8 @@
     "secondBody": "Or ask for second look first. Three new AI readers dey read through wetin una both write, and dem no know the first suggestion or who ask for am. You can do am once.",
     "bySecond": "Na suggestion after second look, dem never decide am.",
     "secondReading": "Second look dey go on.",
-    "secondReadingBody": "Three new AI readers dey read through wetin una both write. Una both gats agree again."
+    "secondReadingBody": "Three new AI readers go look through wetin you both don write. You both must agree again. This dey take few minutes, sometimes one day. You fit close this page.",
+    "notFoundBody": "E fit belong to another account. Na only the two people wey dey inside that trade fit open am."
   },
   "Settings": {
     "title": "Settings",
@@ -538,6 +566,7 @@
     "seller_wallet_missing": "This person never connect Pi wallet yet.",
     "too_many_open_requests": "You get too many open requests. Wait make some expire.",
     "request_closed": "This request no open again.",
+    "own_request": "Na your own request be this. You no fit pay or rate yourself.",
     "buyer_wallet_missing": "Connect your Pi wallet first.",
     "source_wallet_not_active": "Your Pi wallet never active on this network yet.",
     "destination_wallet_not_active": "The seller wallet never active on this network yet.",
@@ -574,7 +603,20 @@
     "renewal_running": "Your Pro still dey renew by itself, and go keep taking Pi from your wallet. Stop am first, for the Amanah Pro page.",
     "wallet_failed": "Pi Wallet no fit do this payment. Try again, or pay by hand.",
     "not_enough_pi": "Pi no reach inside your wallet for this and the small network fee.",
-    "payment_too_late": "The approval come too late. Try again and approve am within 3 minutes."
+    "payment_too_late": "The approval come too late. Try again and approve am within 3 minutes.",
+    "already_responded": "You don already answer this.",
+    "dispute_not_found": "This report no dey there anymore.",
+    "listing_not_found": "This no dey for your page anymore.",
+    "trade_not_found": "We no fit find this trade.",
+    "request_not_found": "We no fit find this payment request.",
+    "user_not_found": "We no fit find that person.",
+    "no_counterparty": "The other person no dey on Amanah, so no person dey to answer a report.",
+    "copilot_limit": "You don use today writing help finish. Write am yourself, or try again tomorrow.",
+    "suggestion_changed": "New suggestion dey. Read am before you answer.",
+    "try_later": "You don do this too many times. Try again in a few hours.",
+    "too_many_started": "You don start too many payments. Finish one, or wait one hour.",
+    "no_pi_wallet": "You no get Pi wallet yet. Open wallet.pinet.com inside Pi Browser to make one, then try again.",
+    "pi_payment_failed": "Pi no fit open the payment. Close Amanah, open am again and try again."
   },
   "Shop": {
     "title": "Things I dey sell",

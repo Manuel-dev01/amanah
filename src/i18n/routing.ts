@@ -8,6 +8,8 @@ export const routing = defineRouting({
   defaultLocale: "en",
   // The locale lives in the URL, not a cookie: iOS drops cookies inside the Pi
   // Browser frame, and a shared trust page should open in the sharer's language.
-  localePrefix: "as-needed",
+  // English has a prefix too. Without one, a phone set to Vietnamese would be
+  // sent back to Vietnamese every time its owner picked English.
+  localePrefix: "always",
   localeCookie: false,
 });

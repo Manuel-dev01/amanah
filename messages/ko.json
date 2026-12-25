@@ -31,7 +31,8 @@
     "linkCopied": "링크를 복사했어요",
     "cityLine": "{status}, {city}",
     "testAccount": "테스트 계정",
-    "testVersion": "테스트 버전: Test Pi만 사용하며 신원 확인은 없어요"
+    "testVersion": "테스트 버전: Test Pi만 사용하며 신원 확인은 없어요",
+    "copyFailed": "복사하지 못했어요. 텍스트를 길게 눌러 복사하세요."
   },
   "Home": {
     "getPaid": "결제 받기",
@@ -48,7 +49,10 @@
     "showAll": "전체 {count}개 보기",
     "rate": "거래는 어땠어요?",
     "good": "잘 됐어요",
-    "problem": "문제로 신고됐어요"
+    "problem": "문제로 신고됐어요",
+    "waiting": "결제를 기다리고 있어요",
+    "waitingRow": "결제 요청",
+    "waitingPart": "지금까지 {received} Pi가 도착했어요"
   },
   "SignIn": {
     "title": "결제받거나 결제하려면 로그인하세요.",
@@ -60,7 +64,8 @@
     "openInPi": "로그인하려면 Pi Browser에서 Amanah를 여세요.",
     "signOut": "로그아웃",
     "independent": "Amanah는 독립적인 앱이에요. Pi Network가 만들거나 보증하지 않아요.",
-    "countNote": "결제하기 전에 로그인해야 {name}님의 거래 기록에 결제가 남아요."
+    "countNote": "결제하기 전에 로그인하세요. 그러면 결제가 {name}님의 거래 기록에 반영되고, 문제를 신고할 수 있어요.",
+    "openInPi3": "주소를 붙여 넣고 Pi로 로그인하세요."
   },
   "Wallet": {
     "row": "Pi 지갑",
@@ -85,7 +90,9 @@
     "homeTitle": "먼저 지갑을 연결해 주세요",
     "homeBody": "돈을 받을 때도, 내 결제가 인정받을 때도 필요해요.",
     "homeButton": "지갑 연결",
-    "countNote": "결제하기 전에 지갑을 연결해 주세요. 그래야 내 결제가 {name}님의 거래 기록에 반영돼요."
+    "countNote": "결제하기 전에 지갑을 연결하세요. 그러면 결제가 {name}님의 거래 기록에 반영되고, 문제를 신고할 수 있어요.",
+    "noTestPi": "아직 Test Pi가 없나요?",
+    "noTestPiBody": "Pi Browser에서 wallet.pinet.com을 열고 지갑을 만드세요. Testnet으로 전환한 뒤, 그곳의 faucet을 이용해 무료 Test Pi를 받으세요."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -125,7 +132,8 @@
     "renewLeft": "매달 지갑에서 {amount} Pi가 빠져나가요. {count, plural, other {#개월 더}} 승인했어요.",
     "renewNeeds": "{date}에 Pro가 끝나요. 그다음 달 결제를 아직 승인하지 않았어요.",
     "renewExtend": "{count, plural, other {#개월 더}} 승인하기",
-    "renewStop": "매달 결제 멈추기"
+    "renewStop": "매달 결제 멈추기",
+    "renewToday": "첫 달이 시작되고 오늘 결제돼요."
   },
   "Invite": {
     "title": "사람 초대하기",
@@ -189,7 +197,7 @@
       "review": "양쪽 모두 답했지만 아직 해결되지 않았어요",
       "agreed": "구매자에게 유리하게 해결됐어요"
     },
-    "problemRule": "결제한 구매자라면 누구나 문제를 신고할 수 있어요. 신고는 바로 표시돼요. 구매자가 신고를 취소하거나, 양쪽이 합의하거나, Amanah 담당자가 확인할 때까지 남아 있어요.",
+    "problemRule": "Amanah에 연결된 지갑으로 결제한 구매자라면 누구나 문제를 신고할 수 있어요. 신고는 바로 표시돼요. 구매자가 신고를 취소하거나, 양쪽이 합의하거나, Amanah 담당자가 살펴볼 때까지 남아 있어요.",
     "backToSeller": "판매자에게 돌아가기",
     "payOnly": "이 페이지에서만 결제하세요. 누군가 다른 지갑 주소를 보내면 그 주소는 이 거래 기록과 관계없는 주소예요.",
     "payName": "{name}님께 결제",
@@ -220,7 +228,8 @@
     "checkSaved": "{date}에 저장: {people, plural, =0 {아직 아무도 없음} other {서로 다른 #명}}, {trades, plural, =0 {거래 없음} other {거래 #건}}, {problems, plural, =0 {문제 없음} other {문제 #건}}.",
     "checkSince": "그 뒤에 있었던 일은 아직 들어 있지 않아요.",
     "checkDiffers": "Pi 블록체인에 저장된 것과 일치하지 않아요. 이 거래 기록에 의지하지 마세요.",
-    "checkFailed": "Pi 블록체인이 응답하지 않았어요. 1분 뒤에 다시 해보세요."
+    "checkFailed": "Pi 블록체인이 응답하지 않았어요. 1분 뒤에 다시 해보세요.",
+    "cantPayYet": "연결된 지갑이 없어서 아직 여기에서는 {name}님에게 결제할 수 없어요."
   },
   "Receive": {
     "title": "결제받기",
@@ -260,7 +269,8 @@
     "keepGoods": "{received} Pi는 이미 지갑에 있어요. 다른 가격에 합의하지 않는 한 나머지가 도착할 때까지 물건을 가지고 계세요.",
     "showAgain": "코드 다시 보여주기",
     "makeAgain": "다시 만들기",
-    "change": "금액 바꾸기"
+    "change": "금액 바꾸기",
+    "shortExpired": "이 코드는 만료됐지만, 구매자는 결제 페이지에서 남은 금액을 여전히 보낼 수 있어요. 전체 금액에 대한 새 코드를 만들지 마세요."
   },
   "Scan": {
     "title": "결제하려면 스캔하세요",
@@ -275,7 +285,9 @@
     "typeTitle": "코드 입력",
     "typeLabel": "판매자 코드 입력",
     "typeHint": "AMN으로 시작해요. 판매자의 QR 코드 아래에 있어요.",
-    "open": "열기"
+    "open": "열기",
+    "slow": "카메라가 열리지 않았어요.",
+    "slowBody": "Pi Browser가 제때 응답하지 않았어요. 다시 시도하거나 코드를 입력하세요."
   },
   "Pay": {
     "title": "결제 요청",
@@ -292,6 +304,9 @@
     "continue": "계속",
     "notFound": "이 요청은 없어요",
     "notFoundBody": "코드를 잘못 입력했을 수 있어요. 판매자에게 코드를 다시 보여 달라고 하세요.",
+    "ownTitle": "이건 내가 보낸 요청이에요.",
+    "ownBody": "본인에게는 결제할 수 없어요. 구매자에게 이 링크를 보내거나 코드를 보여 주세요.",
+    "ownShow": "코드 보여주기",
     "isThis": "이 사람에게서 구매하는 게 맞아요?",
     "finalWho": "Pi는 상대방에게 곧바로 가고 다시 돌아올 수 없어요.",
     "finalCheck": "보내기 전에 금액을 확인하세요.",
@@ -336,7 +351,13 @@
     "openWallet": "Pi 지갑 열기",
     "handBack": "보낸 다음 이 페이지로 돌아오세요. Pi가 도착하면 페이지가 바뀌어요.",
     "testTitle": "Test Pi만 보내세요.",
-    "testBody": "먼저 Pi 지갑을 테스트넷으로 설정하세요. 여기로 보낸 실제 Pi는 돌아올 수 없어요."
+    "testBody": "먼저 Pi 지갑을 테스트넷으로 설정하세요. 여기로 보낸 실제 Pi는 돌아올 수 없어요.",
+    "sendingHeading": "결제를 보내고 있어요.",
+    "sendingBody": "여기서 기다리세요. 다시 결제하지 마세요. 몇 초 걸려요.",
+    "easierInPi": "Pi Browser에서는 결제가 더 쉬워요.",
+    "easierInPi3": "주소를 붙여 넣고 ‘Pay {amount} Pi’를 탭하세요.",
+    "countOutside": "Amanah에 연결된 지갑으로 결제하지 않으면 이 결제는 {name}님의 거래 기록에 반영되지 않고, 문제를 신고할 수 없어요.",
+    "handOpenOutside": "휴대폰에서 Pi Browser를 열고 wallet.pinet.com으로 가서 Pi 보내기를 선택하세요. 주소를 붙여 넣은 다음, 금액과 메모를 입력하세요."
   },
   "Shield": {
     "title": "스캠 실드",
@@ -387,7 +408,12 @@
     "scanSeller": "판매자 코드 스캔",
     "another": "다른 메시지 확인",
     "copyWarning": "그룹에 보낼 경고 복사",
-    "warning": "조심하세요. 누군가 Pi에 관한 사기 메시지를 보내고 있어요. 그 사람에게 Pi를 보내지 말고, 누구에게도 지갑 비밀구절을 절대 알려주지 마세요."
+    "warning": "조심하세요. 누군가 Pi에 관한 사기 메시지를 보내고 있어요. 그 사람에게 Pi를 보내지 말고, 누구에게도 지갑 비밀구절을 절대 알려주지 마세요.",
+    "tooManyImages": "사진은 최대 {max}장까지만 넣을 수 있어서 일부는 뺐어요.",
+    "pictureSignedOut": "사진을 확인하려면 로그인하세요.",
+    "pictureSignedOutBody": "로그인하지 않으면 붙여 넣은 텍스트에서 알려진 속임수만 확인할 수 있어요.",
+    "pictureLimitBody": "오늘의 전체 검사를 모두 사용해서 사진을 읽을 수 없었어요. 대신 문구를 붙여 넣거나 내일 다시 시도하세요.",
+    "fullSignIn": "전체 검사를 받으려면 로그인하세요."
   },
   "Safety": {
     "title": "이번 주 사기",
@@ -396,7 +422,7 @@
     "scams": "{scams, plural, =0 {확인한 {checks}개 메시지 중 사기처럼 보인 것은 없었어요} other {확인한 {checks}개 메시지 중 {scams}개가 사기처럼 보였어요}}",
     "careful": "{count, plural, =0 {경고 징후가 있는 다른 메시지는 없었어요.} other {경고 징후가 있는 메시지가 #개 더 있었어요.}}",
     "tooFew": "아직 메시지가 충분하지 않아요",
-    "tooFewBody": "{count, plural, =0 {이번 주에 확인한 메시지가 없어요.} other {이번 주에 메시지 #개를 확인했어요.}} 20개 메시지에서 나온 결과를 보여줘서 그 메시지들이 누구의 것인지 아무도 짐작할 수 없어요.",
+    "tooFewBody": "{count, plural, =0 {이번 주에는 아무도 메시지를 확인하지 않았어요.} other {이번 주에 #개의 메시지가 확인됐어요.}} 20개 메시지에서 나온 결과를 보여 주기 때문에 아무도 누구의 것이었는지 짐작할 수 없어요.",
     "tricksTitle": "가장 많이 본 수법",
     "tricks": {
       "passphrase": "비밀구절 요구",
@@ -421,6 +447,7 @@
     "memo": "메모",
     "tx": "트랜잭션",
     "notCounted": "이 거래는 누구의 거래 기록에도 추가되지 않아요. 정산될 때 두 사람 모두 인증되지 않았기 때문이에요.",
+    "paidSelf": "이 건은 본인에게 결제했기 때문에 거래 기록에 추가되지 않아요.",
     "rateTitle": "어땠나요?",
     "good": "잘 됐어요",
     "problem": "문제",
@@ -477,7 +504,7 @@
     "markProblem": "문제로 표시하기",
     "you": "나",
     "bothIn": "양쪽 모두 참여했어요.",
-    "bothInBody": "AI가 양쪽 내용을 읽고 결과를 제안해요. 스스로는 아무것도 결정하지 않아요.",
+    "bothInBody": "AI가 양쪽 내용을 읽고 결과를 제안해요. 스스로는 아무것도 결정하지 않아요. 몇 분, 때로는 하루가 걸려요. 이 페이지를 닫아도 돼요.",
     "byAi": "AI가 제안한 것이고, 결정된 것은 아니에요.",
     "outcome": {
       "buyer": "구매자가 맞아요. 문제는 거래 기록에 남아요.",
@@ -502,7 +529,8 @@
     "secondBody": "아니면 먼저 재검토를 요청하세요. 새로운 AI 검토자 세 명이 두 분이 쓴 내용을 살펴봐요. 첫 제안이나 누가 요청했는지는 모른 채로요. 이건 한 번만 할 수 있어요.",
     "bySecond": "다시 검토 후에 나온 제안이에요. 결정된 것이 아니에요.",
     "secondReading": "재검토 중이에요.",
-    "secondReadingBody": "새로운 AI 검토자 세 명이 두 분이 쓴 내용을 살펴봐요. 두 분 모두 다시 동의해야 해요."
+    "secondReadingBody": "새로운 AI 판독자 세 명이 두 분이 쓴 내용을 검토해요. 두 분 모두 다시 동의해야 해요. 몇 분, 가끔은 하루가 걸려요. 이 페이지를 닫아도 돼요.",
+    "notFoundBody": "다른 계정의 것일 수 있어요. 거래에 참여한 두 사람만 열 수 있어요."
   },
   "Settings": {
     "title": "설정",
@@ -538,6 +566,7 @@
     "seller_wallet_missing": "이 사람은 아직 Pi 지갑을 연결하지 않았어요.",
     "too_many_open_requests": "열린 요청이 너무 많아요. 일부가 만료될 때까지 기다려 주세요.",
     "request_closed": "이 요청은 더 이상 열려 있지 않아요.",
+    "own_request": "이건 내가 보낸 요청이에요. 본인에게는 결제하거나 평가할 수 없어요.",
     "buyer_wallet_missing": "먼저 Pi 지갑을 연결해 주세요.",
     "source_wallet_not_active": "내 Pi 지갑이 아직 이 네트워크에서 활성 상태가 아니에요.",
     "destination_wallet_not_active": "판매자의 지갑이 아직 이 네트워크에서 활성 상태가 아니에요.",
@@ -574,7 +603,20 @@
     "renewal_running": "Pro가 아직 저절로 갱신되고 있어서 지갑에서 Pi가 계속 빠져나갈 거예요. 먼저 Amanah Pro 페이지에서 멈추세요.",
     "wallet_failed": "Pi 지갑이 이 결제를 처리하지 못했어요. 다시 시도하거나 직접 보내세요.",
     "not_enough_pi": "지갑에 이 결제와 소액의 네트워크 수수료를 낼 만큼의 Pi가 없어요.",
-    "payment_too_late": "승인이 너무 늦었어요. 다시 시도하고 3분 안에 승인하세요."
+    "payment_too_late": "승인이 너무 늦었어요. 다시 시도하고 3분 안에 승인하세요.",
+    "already_responded": "이미 답했어요.",
+    "dispute_not_found": "이 신고는 더 이상 없어요.",
+    "listing_not_found": "이 항목은 더 이상 회원님 페이지에 없어요.",
+    "trade_not_found": "이 거래를 찾지 못했어요.",
+    "request_not_found": "이 결제 요청을 찾지 못했어요.",
+    "user_not_found": "그 사람을 찾지 못했어요.",
+    "no_counterparty": "상대방이 Amanah에 없어서 신고에 답할 사람이 없어요.",
+    "copilot_limit": "오늘의 글쓰기 도움을 다 썼어요. 직접 쓰거나 내일 다시 해 보세요.",
+    "suggestion_changed": "새 제안이 있어요. 답하기 전에 읽어 주세요.",
+    "try_later": "이걸 너무 많이 했어요. 몇 시간 후에 다시 해 보세요.",
+    "too_many_started": "결제를 너무 많이 시작했어요. 하나를 끝내거나 한 시간 기다리세요.",
+    "no_pi_wallet": "아직 Pi 지갑이 없어요. Pi Browser에서 wallet.pinet.com을 열어 지갑을 만든 다음 다시 해 보세요.",
+    "pi_payment_failed": "Pi가 결제를 열 수 없었어요. Amanah를 닫았다가 다시 열고 다시 시도하세요."
   },
   "Shop": {
     "title": "내가 파는 물건",

@@ -5,7 +5,7 @@ import { BusyLine } from "./lines";
 export function Splash() {
   const t = useTranslations("Common");
   return (
-    <div role="status" className="page flex flex-1 flex-col justify-center gap-3.5 py-10">
+    <div role="status" className="page flex max-w-lg flex-1 flex-col justify-center gap-3.5 py-10">
       <p className="display text-4xl">Amanah</p>
       <BusyLine />
       <span className="sr-only">{t("working")}</span>

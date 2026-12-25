@@ -17,7 +17,8 @@ export async function payAmanah<K extends PaymentKind>(kind: K, memo: string): P
   const wanted = (result: PaymentResult | null) =>
     result?.kind === kind ? (result as Bought<K>) : null;
   const send = async (path: string, json: object) =>
-    (await api<{ result: PaymentResult | null }>(path, { method: "POST", json })).result;
+    (await api<{ result: PaymentResult | null }>(path, { method: "POST", json, timeout: 60_000 }))
+      .result;
 
   // Test users have no Pi account. Only exists in local development.
   if (getPersona()) return wanted(await send("/api/dev/payment", { kind }))!;
@@ -44,7 +45,12 @@ export async function payAmanah<K extends PaymentKind>(kind: K, memo: string): P
         },
         onCancel: () => reject(new ApiFailure(0, "payment_cancelled")),
         onError: (error, payment) => {
-          if (!payment) return reject(error);
+          if (!payment) {
+            console.warn("[pay]", error);
+            // Pi says this when someone hasn't made a wallet yet.
+            const none = /have a (\w+ )?wallet|no.?suitable.?wallet/i.test(String(error));
+            return reject(new ApiFailure(0, none ? "no_pi_wallet" : "pi_payment_failed"));
+          }
           noteUnfinished(payment);
           finishPayment().then((result) => {
             const done = wanted(result);

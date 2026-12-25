@@ -45,7 +45,21 @@ describe("the start page Pi Browser gets", () => {
   });
 
   it("leaves other pages and other browsers alone", () => {
-    expect(rewrite("/shield", PI)).toBe("/en/shield");
+    expect(rewrite("/en/shield", PI)).toBeNull();
+    expect(rewrite("/en", OTHER)).toBeNull();
     expect(rewrite("/", OTHER)).toBe("/en");
+  });
+
+  it("follows the phone only where the address has no language", () => {
+    const visit = (path: string) => {
+      const headers = { "user-agent": PI, "accept-language": "vi-VN,vi;q=0.9" };
+      return proxy(new NextRequest(`https://example.com${path}`, { headers })).headers;
+    };
+    const page = (path: string) => new URL(visit(path).get("x-middleware-rewrite")!).pathname;
+    expect(page("/")).toBe("/vi/pi-home");
+    // English on a Vietnamese phone stays English.
+    expect(page("/en")).toBe("/en/pi-home");
+    expect(visit("/en/settings").get("location")).toBeNull();
+    expect(visit("/i/ABCDEFGHJKLM").get("location")).toBe("https://example.com/vi/i/ABCDEFGHJKLM");
   });
 });

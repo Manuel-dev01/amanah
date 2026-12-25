@@ -6,6 +6,7 @@ import { LANGUAGES } from "@/i18n/languages";
 import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site";
 import { DevBar } from "../dev-bar";
+import { LanguageLink } from "../language-link";
 import { People } from "../people";
 import { buttonVariants } from "../ui/button";
 import { LandingHeader } from "./header";
@@ -304,16 +305,14 @@ function Footer() {
       <div className="mt-3 flex flex-wrap justify-between gap-x-12">
         <nav aria-label={t("languages")} className="flex flex-wrap gap-x-6">
           {routing.locales.map((locale) => (
-            <Link
+            <LanguageLink
               key={locale}
-              href="/"
               locale={locale}
-              lang={locale}
               aria-current={locale === current ? "true" : undefined}
               className={cn(link, locale === current && "font-bold no-underline")}
             >
               {LANGUAGES[locale]}
-            </Link>
+            </LanguageLink>
           ))}
         </nav>
         <div className="flex flex-wrap gap-x-6">

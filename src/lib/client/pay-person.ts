@@ -7,12 +7,18 @@ import { api, ApiFailure } from "./api";
 import { getPersona } from "./persona";
 import { authenticateWithPi } from "./pi-sign-in";
 
+/** `sending` is past the point where nothing was paid. */
+export type PayStep = "signing" | "sending";
+
 /**
  * Pays another person: our server prepares the payment, the buyer signs it in
  * their own Pi Wallet, and our server passes it on. Fails only when nothing was
  * paid. `unknown` means it may still arrive, so nobody should pay again yet.
  */
-export async function payPerson(intentId: string): Promise<"sent" | "unknown"> {
+export async function payPerson(
+  intentId: string,
+  onStep: (step: PayStep) => void = () => {},
+): Promise<"sent" | "unknown"> {
   // Test users have no Pi account. Only exists in local development.
   if (getPersona()) {
     await api("/api/dev/pay", { method: "POST", json: { id: intentId } });
@@ -32,6 +38,7 @@ export async function payPerson(intentId: string): Promise<"sent" | "unknown"> {
   // Without an answer after this one, Pi Wallet never opened.
   note("prepare", true, "asked Pi Wallet to sign");
   let answer: unknown;
+  onStep("signing");
   try {
     answer = await pi.Wallet.signTransaction(xdr);
   } catch (error) {
@@ -41,6 +48,7 @@ export async function payPerson(intentId: string): Promise<"sent" | "unknown"> {
   }
   const signed = signedXdrFrom(answer);
   note("sign", signed !== null, shapeOf(answer));
+  onStep("sending");
   // It said yes but gave us nothing to send. It may have sent it by itself.
   if (!signed) return "unknown";
   let result: SendResult;
@@ -48,6 +56,7 @@ export async function payPerson(intentId: string): Promise<"sent" | "unknown"> {
     ({ result } = await api<{ result: SendResult }>(`/api/intents/${intentId}/signed`, {
       method: "POST",
       json: { xdr: signed },
+      timeout: 60_000,
     }));
   } catch (error) {
     // Refused before it was sent. Anything else may have reached the blockchain.
