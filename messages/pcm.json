@@ -403,7 +403,11 @@
     "takenBody": "Another buyer don start this request, so no pay am too. Ask {name} make e give you a new one.",
     "whichWallet": "Which wallet you pay from?",
     "whichWalletBody": "If e no show up, paste the address of that wallet. Then we go look for your payment there.",
-    "lookFor": "Find my payment"
+    "lookFor": "Find my payment",
+    "filledHeading": "Send am inside Pi Wallet.",
+    "filledBody": "{name} address and {amount} Pi don already dey inside. Check the two, then send am.",
+    "filledExtra": "No change the amount. The small extra dey go to {name} too, and e dey show us say the payment na yours.",
+    "filledTest": "Pi Wallet must show Test-Pi near the amount. If e no show, no send. Set Pi Wallet to Testnet, then open am again from here."
   },
   "Shield": {
     "title": "Scam Shield",

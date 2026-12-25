@@ -403,7 +403,11 @@
     "takenBody": "Pembeli lain sudah mulai membayar untuk permintaan ini, jadi jangan ikut membayar. Minta {name} membuat yang baru.",
     "whichWallet": "Dari wallet mana kamu membayar?",
     "whichWalletBody": "Kalau tidak muncul, tempel alamat wallet itu. Lalu kami mencari pembayaranmu di sana.",
-    "lookFor": "Cari pembayaranku"
+    "lookFor": "Cari pembayaranku",
+    "filledHeading": "Kirim di Pi Wallet.",
+    "filledBody": "Alamat {name} dan {amount} Pi sudah terisi. Periksa keduanya, lalu kirim.",
+    "filledExtra": "Jangan ubah jumlahnya. Kelebihan kecilnya juga masuk ke {name}, dan menunjukkan kepada kami bahwa pembayaran itu milikmu.",
+    "filledTest": "Di samping jumlahnya, Pi Wallet harus menampilkan Test-Pi. Kalau tidak, jangan kirim. Atur Pi Wallet ke Testnet, lalu buka lagi dari sini."
   },
   "Shield": {
     "title": "Perisai Penipuan",

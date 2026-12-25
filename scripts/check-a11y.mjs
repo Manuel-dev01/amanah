@@ -69,6 +69,12 @@ const SCREENS = [
   ["trade", "@trade", "amina_stores"],
   ["pay", "@pay", "tunde_buys"],
   ["pay, typed address", "@pay-typed", "tunde_buys"],
+  [
+    "pay, filled in",
+    "@pay",
+    "tunde_buys",
+    `document.querySelector("main a[target=_blank]").click();`,
+  ],
   ["pay by hand", "@pay", "tunde_buys", `document.querySelector("main button.underline").click();`],
 ].filter(([name]) => name.includes(only));
 

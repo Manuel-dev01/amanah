@@ -403,7 +403,11 @@
     "takenBody": "Một người mua khác đã bắt đầu yêu cầu này, nên đừng trả yêu cầu này nữa. Hãy hỏi {name} để có yêu cầu mới.",
     "whichWallet": "Bạn đã trả từ ví nào?",
     "whichWalletBody": "Nếu nó không hiện lên, hãy dán địa chỉ ví đó. Rồi chúng tôi sẽ tìm khoản thanh toán của bạn ở đó.",
-    "lookFor": "Tìm khoản thanh toán của tôi"
+    "lookFor": "Tìm khoản thanh toán của tôi",
+    "filledHeading": "Gửi trong Pi Wallet.",
+    "filledBody": "Địa chỉ của {name} và {amount} Pi đã được điền sẵn. Kiểm tra cả hai, rồi gửi.",
+    "filledExtra": "Đừng đổi số tiền. Phần cộng thêm nhỏ cũng được chuyển cho {name}, và cho chúng tôi thấy khoản thanh toán là của bạn.",
+    "filledTest": "Pi Wallet phải ghi Test-Pi bên cạnh số tiền. Nếu không, đừng gửi. Hãy chuyển Pi Wallet sang Testnet, rồi mở lại từ đây."
   },
   "Shield": {
     "title": "Lá chắn lừa đảo",

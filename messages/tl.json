@@ -403,7 +403,11 @@
     "takenBody": "May ibang buyer nang nagsimula sa request na ito, kaya huwag mo na ring bayaran. Humingi ka kay {name} ng bagong request.",
     "whichWallet": "Saang wallet ka nagbayad?",
     "whichWalletBody": "Kung hindi ito lumabas, i-paste ang address ng wallet na iyon. Tapos hahanapin namin doon ang bayad mo.",
-    "lookFor": "Hanapin ang bayad ko"
+    "lookFor": "Hanapin ang bayad ko",
+    "filledHeading": "Ipadala ito sa Pi Wallet.",
+    "filledBody": "Nakalagay na ang address ni {name} at ang {amount} Pi. I-check ang dalawa, tapos ipadala.",
+    "filledExtra": "Huwag baguhin ang amount. Mapupunta rin kay {name} ang maliit na dagdag, at ipinapakita nito sa amin na sa iyo ang bayad na ito.",
+    "filledTest": "Dapat nakasulat ang Test-Pi sa tabi ng amount sa Pi Wallet. Kung wala, huwag ipadala. I-set ang Pi Wallet sa Testnet, tapos buksan ulit mula rito."
   },
   "Shield": {
     "title": "Scam Shield",

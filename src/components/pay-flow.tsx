@@ -16,6 +16,7 @@ import type { IntentView } from "@/lib/intents/view";
 import { fromStroops, toStroops } from "@/lib/money";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { insidePiApp } from "@/lib/pi/sdk";
+import { walletLink } from "@/lib/pi/wallet-link";
 import type { WalletStatus } from "@/lib/payments/terms";
 import { ConnectWallet } from "./connect-wallet";
 import { CopyButton } from "./copy-button";
@@ -34,15 +35,13 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
 /**
- * Paying with a button, signed in Pi Wallet. On for Testnet, where spike S1 is
- * run. On Mainnet it stays off until that shows it works on real phones.
+ * Signing inside Amanah, without opening Pi Wallet. Off: Pi allows it only for
+ * its own apps (spike S1, 2026-12-25). Switch it on if Pi allows it for us.
  */
-const WALLET_PAY =
-  process.env.NEXT_PUBLIC_PAY_PATH_A === "1" ||
-  (PI_NETWORK === "testnet" && process.env.NEXT_PUBLIC_PAY_PATH_A !== "0");
-const PI_WALLET_URL = "https://wallet.pinet.com";
+const WALLET_PAY = process.env.NEXT_PUBLIC_PAY_PATH_A === "1";
 
-type View = "review" | "problem" | "wallet" | "hand" | "unseen";
+/** "filled" is Pi Wallet opened with the payment filled in. */
+type View = "review" | "problem" | "filled" | "wallet" | "hand" | "unseen";
 
 export function PayFlow({ initial }: { initial: IntentView }) {
   const t = useTranslations("Pay");
@@ -92,6 +91,11 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     intent.underpaidAmount === null &&
     (getPersona() !== null || insidePiApp());
   const outside = viewer !== undefined && getPersona() === null && !insidePiApp();
+  // The link can't carry a memo, so without an exact amount it is done by hand.
+  const filledLink =
+    viewer !== undefined && !outside && intent.payAmount
+      ? walletLink({ address: intent.sellerWallet, amount: intent.payAmount })
+      : null;
   /** One button for all of it: signing in, connecting a wallet, then paying. */
   async function payWithWallet() {
     setError(null);
@@ -247,6 +251,33 @@ export function PayFlow({ initial }: { initial: IntentView }) {
       </Screen>
     );
   }
+  const toCount = (next: View) => (
+    <>
+      <SignInToCount name={seller.username} />
+      {viewer && isBuyer && (
+        <ConnectToCount
+          key={viewer}
+          name={seller.username}
+          onStart={(status) => setConnecting({ status, next })}
+        />
+      )}
+    </>
+  );
+  if (view === "filled" && filledLink && intent.payAmount) {
+    return (
+      <Filled
+        name={seller.username}
+        amount={intent.payAmount}
+        link={filledLink}
+        checking={checking}
+        onBack={() => go("review")}
+        onSent={lookNow}
+        onHand={() => go("hand")}
+      >
+        {toCount("filled")}
+      </Filled>
+    );
+  }
   if (view === "hand") {
     return (
       <ByHand
@@ -255,16 +286,9 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         outside={outside}
         onBack={() => go("review")}
         onSent={lookNow}
-        onWallet={canUseWallet ? payWithWallet : null}
+        onWallet={canUseWallet ? payWithWallet : filledLink ? () => go("filled") : null}
       >
-        <SignInToCount name={seller.username} />
-        {viewer && isBuyer && (
-          <ConnectToCount
-            key={viewer}
-            name={seller.username}
-            onStart={(status) => setConnecting({ status, next: "hand" })}
-          />
-        )}
+        {toCount("hand")}
       </ByHand>
     );
   }
@@ -291,15 +315,83 @@ export function PayFlow({ initial }: { initial: IntentView }) {
           <Icon name="next" className="size-5" />
         </Link>
         <Final>{t("finalWho")}</Final>
-        <Button onClick={canUseWallet ? payWithWallet : () => go("hand")}>
-          {t("payAmount", { amount: intent.amount })}
-        </Button>
-        {canUseWallet && (
+        {filledLink && viewer && !canUseWallet ? (
+          <a
+            href={filledLink}
+            target="_blank"
+            rel="noopener"
+            onClick={() => go("filled")}
+            className={buttonVariants()}
+          >
+            {t("payAmount", { amount: intent.amount })}
+          </a>
+        ) : (
+          // Signed out, the next screen asks them to sign in before they pay.
+          <Button onClick={canUseWallet ? payWithWallet : () => go(filledLink ? "filled" : "hand")}>
+            {t("payAmount", { amount: intent.amount })}
+          </Button>
+        )}
+        {(canUseWallet || filledLink) && (
           <Button variant="link" size="sm" onClick={() => go("hand")}>
             {t("byHand")}
           </Button>
         )}
       </Actions>
+    </Screen>
+  );
+}
+
+/** Pi Wallet has the address and amount already, so there is nothing to copy. */
+function Filled({
+  name,
+  amount,
+  link,
+  checking,
+  onBack,
+  onSent,
+  onHand,
+  children,
+}: {
+  name: string;
+  amount: string;
+  link: string;
+  checking: boolean;
+  onBack: () => void;
+  onSent: () => void;
+  onHand: () => void;
+  /** What to do first, so the payment counts. */
+  children: ReactNode;
+}) {
+  const t = useTranslations("Pay");
+  return (
+    <Screen
+      arrive
+      title={t("title")}
+      onBack={onBack}
+      actions={
+        <>
+          <a href={link} target="_blank" rel="noopener" className={buttonVariants()}>
+            {t("openWallet")}
+          </a>
+          <Button variant="outline" onClick={onSent} disabled={checking}>
+            {t("haveSent")}
+          </Button>
+          <Button variant="link" size="sm" onClick={onHand}>
+            {t("byHand")}
+          </Button>
+        </>
+      }
+    >
+      <h1 className="text-3xl">{t("filledHeading")}</h1>
+      <p className="text-lg">{t("filledBody", { name, amount })}</p>
+      <p>{t("filledExtra", { name })}</p>
+      {children}
+      {PI_NETWORK === "testnet" && (
+        <Notice tone="care">
+          <b>{t("testTitle")}</b> {t("filledTest")}
+        </Notice>
+      )}
+      <p>{t("handBack")}</p>
     </Screen>
   );
 }
@@ -430,7 +522,7 @@ function HandSteps({
         <HandStep number={3} text={t(outside ? "handOpenOutside" : "handOpen")}>
           {!outside && (
             <a
-              href={PI_WALLET_URL}
+              href={walletLink({ address: intent.sellerWallet, amount })}
               target="_blank"
               rel="noopener"
               className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -503,7 +595,8 @@ function ByHand({
     <Screen
       arrive
       heading
-      title={t("byHandTitle")}
+      // Without the button there is no other way, so no need to name this one.
+      title={onWallet ? t("byHandTitle") : t("payAmount", { amount: intent.amount })}
       onBack={onBack}
       actions={
         <>

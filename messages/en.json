@@ -403,7 +403,11 @@
     "takenBody": "Another buyer has started on this request, so don't pay it too. Ask {name} for a new one.",
     "whichWallet": "Which wallet did you pay from?",
     "whichWalletBody": "If it doesn't show up, paste that wallet's address. Then we look for your payment there.",
-    "lookFor": "Look for my payment"
+    "lookFor": "Look for my payment",
+    "filledHeading": "Send it in Pi Wallet.",
+    "filledBody": "{name}'s address and {amount} Pi are already filled in. Check both, then send.",
+    "filledExtra": "Don't change the amount. The small extra goes to {name} too, and shows us that the payment is yours.",
+    "filledTest": "Pi Wallet must say Test-Pi next to the amount. If it doesn't, don't send. Set Pi Wallet to Testnet, then open it again from here."
   },
   "Shield": {
     "title": "Scam Shield",
