@@ -1,13 +1,14 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { isPositiveAmount, normalizeAmount } from "@/lib/money";
 import { isPro } from "@/lib/payments/pro";
+import { findBanned } from "./banned";
 import { runRules, verdictFromRules } from "@/lib/shield/rules";
 
-const { listings, users } = schema;
+const { listings, listingReports, users } = schema;
 
 /** Everyone can list a few things. Pro is for people who run a shop. */
 export const FREE_LISTINGS = 3;
@@ -27,6 +28,8 @@ export interface ListingView {
   description: string;
   price: string;
   hasPhoto: boolean;
+  /** Taken off the public page after reports. Only the seller still sees it. */
+  hidden: boolean;
 }
 
 const columns = {
@@ -35,20 +38,25 @@ const columns = {
   description: listings.description,
   price: listings.price,
   hasPhoto: sql<boolean>`${listings.photo} is not null`,
+  hidden: sql<boolean>`${listings.hiddenAt} is not null`,
 };
 
-export async function listingsOf(db: Db, sellerId: string): Promise<ListingView[]> {
+export async function listingsOf(
+  db: Db,
+  sellerId: string,
+  { all = false }: { all?: boolean } = {},
+): Promise<ListingView[]> {
   const rows = await db
     .select(columns)
     .from(listings)
-    .where(eq(listings.sellerId, sellerId))
+    .where(and(eq(listings.sellerId, sellerId), all ? undefined : isNull(listings.hiddenAt)))
     .orderBy(desc(listings.createdAt));
   return rows.map((row) => ({ ...row, price: normalizeAmount(row.price) }));
 }
 
 /** What the seller's own screen needs. */
 export const myListings = async (db: Db, seller: User): Promise<MyListings> => ({
-  items: await listingsOf(db, seller.id),
+  items: await listingsOf(db, seller.id, { all: true }),
   limit: listingLimit(seller),
 });
 
@@ -69,6 +77,9 @@ export async function createListing(
   // A listing carrying a known scam pattern would borrow our good name.
   if (verdictFromRules(runRules(`${input.title}\n${input.description}`)) === "likely_scam") {
     throw new ApiError("invalid_request", "listing_blocked");
+  }
+  if (findBanned(`${input.title}\n${input.description}`)) {
+    throw new ApiError("invalid_request", "item_banned");
   }
   const limit = listingLimit(seller, now);
   await db.transaction(async (tx) => {
@@ -105,6 +116,72 @@ export async function deleteListing(db: Db, seller: User, id: string) {
     .where(and(eq(listings.id, id), eq(listings.sellerId, seller.id)))
     .returning({ id: listings.id });
   if (!gone) throw new ApiError("not_found", "listing_not_found");
+}
+
+export interface TeamItem {
+  id: string;
+  seller: string;
+  title: string;
+  price: string;
+}
+
+/** The newest thing our own people sell, for trying the app out. Null when there's none. */
+export async function teamItem(db: Db): Promise<TeamItem | null> {
+  const [item] = await db
+    .select({
+      id: listings.id,
+      seller: users.username,
+      title: listings.title,
+      price: listings.price,
+    })
+    .from(listings)
+    .innerJoin(users, eq(users.id, listings.sellerId))
+    .where(
+      and(
+        eq(users.isTeam, true),
+        isNull(users.deletedAt),
+        isNotNull(users.recordPublicAt),
+        or(isNotNull(users.walletAddress), isNotNull(users.payoutAddress)),
+        isNull(listings.hiddenAt),
+      ),
+    )
+    .orderBy(desc(listings.createdAt))
+    .limit(1);
+  return item ? { ...item, price: normalizeAmount(item.price) } : null;
+}
+
+type ReportReason = (typeof schema.listingReportReason.enumValues)[number];
+/** So many different people with a linked wallet, and it's hidden until we've looked. */
+export const REPORTS_TO_HIDE = 3;
+
+export async function reportListing(
+  db: Db,
+  reporter: User,
+  id: string,
+  reason: ReportReason,
+  now = new Date(),
+) {
+  const [listing] = await db.select().from(listings).where(eq(listings.id, id));
+  if (!listing) throw new ApiError("not_found", "listing_not_found");
+  if (listing.sellerId === reporter.id) throw new ApiError("conflict", "own_request");
+  await db
+    .insert(listingReports)
+    .values({ listingId: id, reporterId: reporter.id, reason })
+    .onConflictDoUpdate({
+      target: [listingReports.listingId, listingReports.reporterId],
+      set: { reason },
+    });
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(listingReports)
+    .innerJoin(users, eq(users.id, listingReports.reporterId))
+    .where(and(eq(listingReports.listingId, id), isNotNull(users.verifiedAt)));
+  if (count >= REPORTS_TO_HIDE) {
+    await db
+      .update(listings)
+      .set({ hiddenAt: now })
+      .where(and(eq(listings.id, id), isNull(listings.hiddenAt)));
+  }
 }
 
 export async function listingPhoto(db: Db, id: string): Promise<Buffer | null> {

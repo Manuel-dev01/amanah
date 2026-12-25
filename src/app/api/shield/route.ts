@@ -24,6 +24,7 @@ const body = z
       .max(3)
       .default([]),
     locale: z.enum(locales),
+    askAi: z.boolean().default(false),
     counterparty: z.string().max(60).optional(),
   })
   .refine((v) => v.text.trim() !== "" || v.images.length > 0, { path: ["text"] });

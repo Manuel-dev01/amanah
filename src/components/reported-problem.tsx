@@ -260,7 +260,7 @@ function TwoFaces({ other }: { other: string }) {
   );
 }
 
-/** Two taps, because after 72 hours it can't be reported again. */
+/** Two taps, because after 90 days it can't be reported again. */
 function TakeBack({ busy, send }: { busy: boolean; send: Send }) {
   const t = useTranslations("Trade");
   const [sure, setSure] = useState(false);

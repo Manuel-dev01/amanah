@@ -23,6 +23,9 @@
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-demo.ts",
     "apikey:create": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/create-api-key.ts",
     "watch:chain": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/watch-chain.ts",
+    "team:item": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/team-item.ts",
+    "reported": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/reported-listings.ts",
+    "retention": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/retention.ts",
     "disputes": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/resolve-dispute.ts",
     "spikes:report": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/spike-report.ts"
   },

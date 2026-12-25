@@ -8,7 +8,7 @@ import { ProblemSign } from "./icons";
 import { PayFromPage } from "./pay-from-page";
 import { Face, People } from "./people";
 import { RememberInvite } from "./remember-invite";
-import { ProblemLine, TrustSentence, Who } from "./record";
+import { ProblemLine, RecordNotes, TrustSentence, Who } from "./record";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { getDb } from "@/lib/db";
@@ -18,16 +18,18 @@ import { siteUrl } from "@/lib/site";
 import { proofOf } from "@/lib/trust/anchor";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 
+/** Null when nobody has that name. Only the name of someone who keeps their record private. */
 export const loadTrust = cache(async (username: string) => {
   const db = await getDb();
   const user = await findUserByUsername(db, username);
   if (!user) return null;
+  if (!user.recordPublicAt) return { hidden: true as const, username: user.username };
   const [trust, listings, proof] = await Promise.all([
     publicTrust(db, user),
     listingsOf(db, user.id),
     proofOf(db, user.id),
   ]);
-  return { ...trust, listings, canCheck: proof !== null };
+  return { hidden: false as const, ...trust, listings, canCheck: proof !== null };
 });
 
 export async function trustMetadata(locale: Locale, username: string): Promise<Metadata> {
@@ -36,6 +38,7 @@ export async function trustMetadata(locale: Locale, username: string): Promise<M
   const common = await getTranslations({ locale, namespace: "Common" });
   if (!trust) return { title: t("notFound"), robots: { index: false } };
   const title = t("metaTitle", { name: trust.username });
+  if (trust.hidden) return { title, robots: { index: false } };
   const image = `/api/card/${encodeURIComponent(trust.username)}?locale=${locale}`;
   return {
     title,
@@ -50,10 +53,36 @@ export async function trustMetadata(locale: Locale, username: string): Promise<M
 const HEADLINE = "text-[clamp(2.5rem,7.4vw,5.5rem)] leading-[1.08] text-balance";
 const SENTENCE = "max-w-[44em] text-[clamp(1.125rem,2vw,1.4375rem)] leading-[1.45] text-pretty";
 
+/** Someone who hasn't chosen to show their record. Says where a buyer can see it. */
+export async function PrivateRecord({ username }: { username: string }) {
+  const t = await getTranslations("Trust");
+  const signIn = await getTranslations("SignIn");
+  return (
+    <article className="page flex flex-1 flex-col gap-4 pt-2.5 pb-7">
+      <RememberInvite username={username} />
+      <Link href="/" className="display flex min-h-12 items-center self-start text-2xl">
+        Amanah
+      </Link>
+      <Face name={username} className="size-20" />
+      <h1 className="text-4xl leading-tight text-balance break-words">
+        {t("privateTitle", { name: username })}
+      </h1>
+      <p className="max-w-[40em] text-lg text-pretty">{t("privateBody", { name: username })}</p>
+      <footer className="mt-auto flex flex-col gap-2 text-sm">
+        <p>
+          <b>{t("sellingToo")}</b> {t("startYours")}
+        </p>
+        <p className="text-soft">{signIn("independent")}</p>
+      </footer>
+    </article>
+  );
+}
+
 /** The public record, at /u/ and at a shop's own address. Always says the owner's Pi name. */
 export async function TrustPage({ locale, username }: { locale: Locale; username: string }) {
   const trust = await loadTrust(username);
   if (!trust) notFound();
+  if (trust.hidden) return <PrivateRecord username={trust.username} />;
   const t = await getTranslations("Trust");
   const signIn = await getTranslations("SignIn");
   const format = await getFormatter();
@@ -111,6 +140,7 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
             {trust.problems === 0 && <ProblemLine problems={0} />}
           </>
         )}
+        <RecordNotes trust={trust} className="max-w-[44em] text-base" />
         {trust.problems > 0 && (
           <div className="border-problem flex max-w-180 items-start gap-3.5 rounded-xl border-3 px-4 py-3.5">
             <ProblemSign className="size-7.5" />

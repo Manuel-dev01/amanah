@@ -1,3 +1,5 @@
+import { NETWORKS, type PiNetwork } from "./pi/network";
+
 /**
  * Headers that let the Pi Sandbox, Pi Browser and PiNet embed the app
  * (research/pi-agents.md, "Sandbox vs Pi Browser").
@@ -13,12 +15,21 @@ export const CONNECT_SRC = [
   // Pi's docs name socialchain.app and the Platform API is api.minepi.com.
   "https://socialchain.app",
   "https://api.minepi.com",
-  // Pi.SmartContract simulates and polls against Testnet RPC from the browser.
-  "https://rpc.testnet.minepi.com",
 ];
 
-export function contentSecurityPolicy({ dev }: { dev: boolean }): string {
-  const connect = dev ? [...CONNECT_SRC, "ws://localhost:*", "ws://127.0.0.1:*"] : CONNECT_SRC;
+interface Options {
+  dev: boolean;
+  piNetwork: PiNetwork;
+}
+
+export function contentSecurityPolicy({ dev, piNetwork }: Options): string {
+  // Pi.SmartContract simulates and polls from the browser, where contracts exist.
+  const { rpcUrl } = NETWORKS[piNetwork];
+  const connect = [
+    ...CONNECT_SRC,
+    ...(rpcUrl ? [rpcUrl] : []),
+    ...(dev ? ["ws://localhost:*", "ws://127.0.0.1:*"] : []),
+  ];
   return [
     `frame-ancestors ${FRAME_ANCESTORS.join(" ")}`,
     `connect-src ${connect.join(" ")}`,
@@ -28,9 +39,9 @@ export function contentSecurityPolicy({ dev }: { dev: boolean }): string {
   ].join("; ");
 }
 
-export function securityHeaders({ dev }: { dev: boolean }) {
+export function securityHeaders(options: Options) {
   return [
-    { key: "Content-Security-Policy", value: contentSecurityPolicy({ dev }) },
+    { key: "Content-Security-Policy", value: contentSecurityPolicy(options) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   ];

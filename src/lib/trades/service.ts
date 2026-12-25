@@ -3,12 +3,12 @@ import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { DisputeReason, User } from "@/lib/db/schema";
-import { feedbackOpen } from "@/lib/intents/service";
+import { FEEDBACK_WINDOW_MS, feedbackOpen } from "@/lib/intents/service";
 import { normalizeAmount } from "@/lib/money";
 import { isPro } from "@/lib/payments/pro";
 import { problemState } from "@/lib/trust/problem";
 import { recomputeTrust } from "@/lib/trust/service";
-import { GONE } from "@/lib/users/service";
+import { GONE } from "@/lib/users/gone";
 
 const { trades, intents, users, ratings, disputes } = schema;
 
@@ -21,16 +21,25 @@ export interface TradeDetail {
   id: string;
   role: "buyer" | "seller";
   counterparty: string | null;
-  counterpartyVerified: boolean;
+  counterpartyLinked: boolean;
   amount: string;
   item: string | null;
   memo: string;
   txHash: string;
   settledAt: string;
-  bothVerified: boolean;
+  /** We know both people and they're not the same one, so it can go on a record. */
+  counts: boolean;
+  /** The buyer's wallet is linked. Without that the sale is shown separately. */
+  buyerLinked: boolean;
+  /** Amanah's own people are on one side, so it never counts. */
+  team: boolean;
   /** They paid their own request, so there is nobody to rate. */
   paidSelf: boolean;
   feedbackOpen: boolean;
+  /** The last moment to answer or report. */
+  feedbackUntil: string;
+  /** What the buyer said. It decides what the seller's record shows. */
+  buyerSaid: "good" | "problem" | null;
   myRating: "good" | "problem" | null;
   /** Whether this trade stands as a problem on the seller's record right now. */
   onRecord: boolean;
@@ -105,6 +114,7 @@ export async function tradeDetail(
   const given = await db.select().from(ratings).where(eq(ratings.tradeId, trade.id));
   const [dispute = null] = await db.select().from(disputes).where(eq(disputes.tradeId, trade.id));
   const ratingBy = (id: string | null) => given.find((r) => r.raterId === id)?.value ?? null;
+  const team = viewer.isTeam || Boolean(other?.isTeam);
   const openedByMe = dispute?.openedBy === viewer.id;
   const opening = dispute && statement(dispute.openerStatement, dispute.createdAt);
   const answer = dispute && statement(dispute.responderStatement, dispute.respondedAt);
@@ -112,18 +122,22 @@ export async function tradeDetail(
     id: trade.id,
     role,
     counterparty: other && !other.deletedAt ? other.username : null,
-    counterpartyVerified: Boolean(other?.verifiedAt),
+    counterpartyLinked: Boolean(other?.verifiedAt && other.walletAddress),
     amount: normalizeAmount(trade.amount),
     item,
     memo: trade.memo,
     txHash: trade.txHash,
     settledAt: trade.settledAt.toISOString(),
-    bothVerified: trade.bothVerified,
+    counts: trade.buyerId !== null && otherId !== viewer.id && !team,
+    buyerLinked: trade.buyerLinked,
+    team,
     paidSelf: otherId === viewer.id,
     feedbackOpen: otherId !== viewer.id && feedbackOpen(trade.settledAt, now),
+    feedbackUntil: new Date(trade.settledAt.getTime() + FEEDBACK_WINDOW_MS).toISOString(),
+    buyerSaid: ratingBy(trade.buyerId),
     myRating: ratingBy(viewer.id),
     onRecord:
-      trade.bothVerified &&
+      trade.buyerId !== null &&
       problemState({
         buyerId: trade.buyerId,
         buyerRating: ratingBy(trade.buyerId),
@@ -175,11 +189,18 @@ export async function rateTrade(
       await resolveDispute(db, tradeId, "withdrawn", now);
     }
   }
+  const mine = and(eq(ratings.tradeId, tradeId), eq(ratings.raterId, viewer.id));
+  const [before] = await db.select().from(ratings).where(mine);
   await db
     .insert(ratings)
     .values({ tradeId, raterId: viewer.id, value })
     .onConflictDoUpdate({ target: [ratings.tradeId, ratings.raterId], set: { value } });
   await recomputeTrust(db, trade.sellerId, now);
+  if (trade.buyerId === viewer.id && value === "good" && before?.value !== "good") {
+    await db
+      .insert(schema.notifications)
+      .values({ userId: trade.sellerId, kind: "trade_arrived", payload: { tradeId } });
+  }
 }
 
 export async function openDispute(

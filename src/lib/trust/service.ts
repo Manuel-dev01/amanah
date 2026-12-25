@@ -1,12 +1,18 @@
 import "server-only";
 import { and, desc, eq, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { ApiError } from "@/lib/api/errors";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { schema, type Db } from "@/lib/db";
 import type { DisputeReason, User } from "@/lib/db/schema";
+import { GONE } from "@/lib/users/gone";
 import { chooseSeeds, personalisedPageRank } from "./pagerank";
 import {
   computeTrust,
   explain,
+  isBetweenPeople,
+  isAnswered,
+  NO_RECORD,
   type TrustPerson,
   type TrustResult,
   type TrustTrade,
@@ -14,19 +20,30 @@ import {
 import { problemState, type ProblemState } from "./problem";
 
 const { trades, ratings, disputes, users, trustScores } = schema;
+const buyers = alias(users, "buyers");
+const sellers = alias(users, "sellers");
 
 /** What anyone may see. Collusion flags are deliberately absent. */
 export interface PublicTrust {
   username: string;
-  verified: boolean;
+  /** They paid from this wallet once, so it's theirs. Says nothing else about them. */
+  walletLinked: boolean;
+  /** One of Amanah's own people, whose sales never count. */
+  team: boolean;
   memberSince: string;
   /** Only if they added one. */
   city: string | null;
-  /** False until they have connected a wallet: there is nowhere to send Pi. */
+  /** False until we know where to send them Pi. */
   canBePaid: boolean;
   score: number;
+  /** Different buyers with a linked wallet who said how a sale went. */
   independentCounterparties: number;
+  /** More buyers who did, without a linked wallet. */
+  unlinkedCounterparties: number;
+  /** Sales whose buyer said how it went. A payment alone isn't one. */
   settledTrades: number;
+  /** Paid, and still waiting for the buyer's word. */
+  unconfirmed: number;
   cities: number;
   daysActive: number;
   problems: number;
@@ -46,7 +63,9 @@ const selectTrades = (db: Db, where: SQL | undefined) =>
       sellerId: trades.sellerId,
       amount: trades.amount,
       settledAt: trades.settledAt,
-      bothVerified: trades.bothVerified,
+      buyerLinked: trades.buyerLinked,
+      buyerWallet: trades.buyerWallet,
+      team: sql<boolean>`coalesce(${buyers.isTeam}, false) or ${sellers.isTeam}`,
       buyerRating: ratings.value,
       dispute: {
         openedBy: disputes.openedBy,
@@ -57,6 +76,8 @@ const selectTrades = (db: Db, where: SQL | undefined) =>
       },
     })
     .from(trades)
+    .innerJoin(sellers, eq(sellers.id, trades.sellerId))
+    .leftJoin(buyers, eq(buyers.id, trades.buyerId))
     .leftJoin(ratings, and(eq(ratings.tradeId, trades.id), eq(ratings.raterId, trades.buyerId)))
     .leftJoin(disputes, eq(disputes.tradeId, trades.id))
     .where(and(eq(trades.network, PI_NETWORK), where));
@@ -78,7 +99,11 @@ function toTrustTrade(row: TradeRow): TrustTrade {
     sellerId: row.sellerId,
     amount: Number(row.amount),
     settledAt: row.settledAt,
-    bothVerified: row.bothVerified,
+    buyerLinked: row.buyerLinked,
+    // A deleted account's wallet is gone, and "gone" isn't one shared wallet.
+    buyerWallet: row.buyerWallet === GONE ? null : row.buyerWallet,
+    team: row.team,
+    arrived: row.buyerRating === "good",
     problem: problemState(row) !== null,
   };
 }
@@ -119,7 +144,9 @@ export async function recomputeTrust(db: Db, userId: string, now = new Date()) {
   const row = {
     score: result.score,
     independentCounterparties: result.independentCounterparties,
+    unlinkedCounterparties: result.unlinkedCounterparties,
     settledTrades: result.settledTrades,
+    unconfirmed: result.unconfirmed,
     cities: result.cities,
     daysActive: result.daysActive,
     problems: result.problems,
@@ -200,11 +227,11 @@ export async function findUserByUsername(db: Db, username: string): Promise<User
 }
 
 async function latestProblem(db: Db, sellerId: string): Promise<PublicTrust["latestProblem"]> {
-  const rows = await selectTrades(
-    db,
-    and(eq(trades.sellerId, sellerId), eq(trades.bothVerified, true)),
-  ).orderBy(desc(sql`coalesce(${disputes.createdAt}, ${trades.settledAt})`));
+  const rows = await selectTrades(db, eq(trades.sellerId, sellerId)).orderBy(
+    desc(sql`coalesce(${disputes.createdAt}, ${trades.settledAt})`),
+  );
   for (const row of rows) {
+    if (!isBetweenPeople(toTrustTrade(row))) continue;
     const state = problemState(row);
     if (!state) continue;
     const reported = state !== "reported" && row.dispute?.openedBy === row.buyerId;
@@ -217,6 +244,18 @@ async function latestProblem(db: Db, sellerId: string): Promise<PublicTrust["lat
   return null;
 }
 
+/** Where to send someone Pi: the wallet they proved, or else the one they typed in. */
+export const payoutOf = (user: Pick<User, "walletAddress" | "payoutAddress">) =>
+  user.walletAddress ?? user.payoutAddress;
+
+/** For everything open to strangers: only people who chose to show their record. */
+export async function findPublicUser(db: Db, username: string): Promise<User> {
+  const user = await findUserByUsername(db, username);
+  if (!user) throw new ApiError("not_found", "user_not_found");
+  if (!user.recordPublicAt) throw new ApiError("forbidden", "record_private");
+  return user;
+}
+
 export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
   const [stored] = await db
     .select()
@@ -225,18 +264,21 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     .limit(1);
   return {
     username: user.username,
-    verified: user.verifiedAt !== null,
+    walletLinked: user.walletAddress !== null && user.verifiedAt !== null,
+    team: user.isTeam,
     memberSince: user.createdAt.toISOString(),
     city: user.city,
-    canBePaid: user.walletAddress !== null,
+    canBePaid: payoutOf(user) !== null,
     score: stored?.score ?? 0,
     independentCounterparties: stored?.independentCounterparties ?? 0,
+    unlinkedCounterparties: stored?.unlinkedCounterparties ?? 0,
     settledTrades: stored?.settledTrades ?? 0,
+    unconfirmed: stored?.unconfirmed ?? 0,
     cities: stored?.cities ?? 0,
     daysActive: stored?.daysActive ?? 0,
     problems: stored?.problems ?? 0,
     latestProblem: stored?.problems ? await latestProblem(db, user.id) : null,
-    explanation: stored?.explanation ?? "No settled trades with verified Pioneers yet.",
+    explanation: stored?.explanation ?? NO_RECORD,
     networkRank: stored?.networkRank ?? null,
     computedAt: stored?.computedAt.toISOString() ?? null,
   };
@@ -250,7 +292,7 @@ export interface TrustMonth {
   /** "2026-12" */
   month: string;
   trades: number;
-  /** Different verified buyers in that month. */
+  /** Different buyers in that month, among sales they spoke for. */
   buyers: number;
   problems: number;
 }
@@ -269,16 +311,18 @@ async function peopleBehind(db: Db, ids: string[]): Promise<(id: string) => stri
 
 /** What a seller did month by month, over the last year. Newest first. */
 export async function trustMonths(db: Db, userId: string, now = new Date()): Promise<TrustMonth[]> {
-  const rows = await selectTrades(
+  const found = await selectTrades(
     db,
     and(
       eq(trades.sellerId, userId),
-      eq(trades.bothVerified, true),
       gt(trades.settledAt, new Date(now.getTime() - RANK_WINDOW_MS)),
     ),
   );
-  const buyers = [...new Set(rows.flatMap((row) => row.buyerId ?? []))];
-  const personOf = await peopleBehind(db, buyers);
+  const rows = found.filter((row) => {
+    const trade = toTrustTrade(row);
+    return isBetweenPeople(trade) && isAnswered(trade);
+  });
+  const personOf = await peopleBehind(db, [...new Set(rows.flatMap((row) => row.buyerId ?? []))]);
   const months = new Map<string, { trades: number; buyers: Set<string>; problems: number }>();
   for (const row of rows) {
     const month = row.settledAt.toISOString().slice(0, 7);

@@ -43,9 +43,11 @@ export function AmountField({
 export function ItemField({
   value,
   onChange,
+  error = null,
 }: {
   value: string;
   onChange: (value: string) => void;
+  error?: string | null;
 }) {
   const t = useTranslations("Receive");
   return (
@@ -57,8 +59,11 @@ export function ItemField({
         autoComplete="off"
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error !== null}
+        aria-describedby={error ? "item-error" : undefined}
         className="min-h-13 rounded-lg border-2 text-base font-medium"
       />
+      {error && <ErrorLine id="item-error">{error}</ErrorLine>}
     </>
   );
 }

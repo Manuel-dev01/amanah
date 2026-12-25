@@ -9,6 +9,7 @@ import { shareText } from "@/lib/client/share";
 import type { ListingView } from "@/lib/listings/service";
 import { useToast } from "./copy-button";
 import { ListingPhoto } from "./listing-photo";
+import { ListingReport } from "./listing-report";
 import { PiBrowserSteps } from "./pi-browser-steps";
 import { Button } from "./ui/button";
 
@@ -117,6 +118,7 @@ export function PayFromPage({
                     <span className="min-w-0 break-words">{t("payFor", { item: item.title })}</span>
                   </Button>
                 )}
+                <ListingReport id={item.id} title={item.title} />
               </li>
             ))}
           </ul>

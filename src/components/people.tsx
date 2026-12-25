@@ -51,8 +51,9 @@ function Drawing({ drawing }: { drawing: PeopleDrawing }) {
 }
 
 /**
- * A trading record as a line of people. The words always sit beside it, so
- * nobody has to count.
+ * A trading record as a line of people: one for each buyer who says it arrived,
+ * and one with a sign for each reported problem. The words always sit beside it,
+ * so nobody has to count.
  */
 export function People({
   count,
@@ -79,22 +80,26 @@ export function People({
   children?: ReactNode;
 }) {
   const t = useTranslations("Trust");
+  const all = count + problems;
   const drawing = useMemo(
     () =>
-      drawPeople(count, {
-        perRow: perRow ?? (count < 9 ? 6 : 8),
+      drawPeople(all, {
+        perRow: perRow ?? (all < 9 ? 6 : 8),
         width,
         problems,
         fresh,
         maxRadius,
       }),
-    [count, perRow, width, problems, fresh, maxRadius],
+    [all, perRow, width, problems, fresh, maxRadius],
   );
   return (
     <svg
       viewBox={drawing.viewBox}
       role="img"
-      aria-label={label ?? t("drawing", { count })}
+      aria-label={
+        label ??
+        t("drawing", { count }) + (problems ? ` ${t("problems", { count: problems })}.` : "")
+      }
       className={cn("block h-auto w-full overflow-visible", className)}
     >
       <Drawing drawing={drawing} />

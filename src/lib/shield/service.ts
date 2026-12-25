@@ -26,7 +26,7 @@ export interface ShieldResult {
   nextStep: string | null;
   source: "rules" | "ai";
   /** Why the AI didn't run, so the UI can be honest about it. */
-  aiSkipped: "clear_pattern" | "signed_out" | "daily_limit" | "unavailable" | null;
+  aiSkipped: "clear_pattern" | "not_asked" | "signed_out" | "daily_limit" | "unavailable" | null;
   redacted: boolean;
 }
 
@@ -35,6 +35,8 @@ export interface CheckRequest {
   images: ShieldImage[];
   locale: Locale;
   counterparty?: string;
+  /** They agreed to send this to the AI. Without it nothing leaves Amanah. */
+  askAi?: boolean;
 }
 
 /** After a week only the verdict and the tricks stay, for the public totals. */
@@ -74,30 +76,36 @@ export async function checkForScam(
 
   const hash = (...parts: unknown[]) =>
     createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+  // Kept for the public weekly totals. Signed-in people only, so that nobody
+  // can invent a wave of scams from a script.
+  const remember = async () => {
+    if (!viewer || text.trim() === "") return;
+    await db.insert(scamChecks).values({
+      userId: viewer.id,
+      contentHash: hash(text),
+      verdict: rulesVerdict,
+      reasons: [],
+      tricks: base.ruleCodes,
+      nextStep: "",
+      model: "rules",
+    });
+  };
   // A known scam pattern needs no second opinion, and the answer is instant.
   if (rulesVerdict === "likely_scam") {
-    // Kept for the public weekly totals. Signed-in people only, so that nobody
-    // can invent a wave of scams from a script.
-    if (viewer) {
-      await db.insert(scamChecks).values({
-        userId: viewer.id,
-        contentHash: hash(text),
-        verdict: rulesVerdict,
-        reasons: [],
-        tricks: base.ruleCodes,
-        nextStep: "",
-        model: "rules",
-      });
-    }
+    await remember();
     return rulesOnly("clear_pattern");
   }
   if (!viewer) return rulesOnly("signed_out");
+  if (!request.askAi) {
+    await remember();
+    return rulesOnly("not_asked");
+  }
   if (!aiConfigured()) return rulesOnly("unavailable");
 
   const other = request.counterparty ? await findUserByUsername(db, request.counterparty) : null;
-  const trust = other ? await publicTrust(db, other) : null;
+  const trust = other?.recordPublicAt ? await publicTrust(db, other) : null;
   const record = trust
-    ? `${trust.verified ? "Verified" : "Not verified"} Pioneer. ${trust.explanation}`
+    ? `${trust.walletLinked ? "Wallet linked" : "No linked wallet"}. ${trust.explanation}`
     : null;
 
   const contentHash = hash(
@@ -148,6 +156,16 @@ export async function checkForScam(
   const verdict =
     STRICTNESS[opinion.verdict] >= STRICTNESS[rulesVerdict] ? opinion.verdict : rulesVerdict;
 
+  // This answer replaces the basic one, so the message counts once.
+  await db
+    .delete(scamChecks)
+    .where(
+      and(
+        eq(scamChecks.userId, viewer.id),
+        eq(scamChecks.contentHash, hash(text)),
+        eq(scamChecks.model, "rules"),
+      ),
+    );
   await db.insert(scamChecks).values({
     userId: viewer.id,
     contentHash,

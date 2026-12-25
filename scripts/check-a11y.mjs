@@ -25,6 +25,13 @@ const SCREENS = [
   ["first steps", "/start", null],
   ["safety", "/safety", null],
   ["record", "/u/amina_stores", null],
+  [
+    "record, reporting a thing",
+    "/u/amina_stores",
+    null,
+    `document.querySelector("button[aria-expanded]").click(); await wait(300);`,
+  ],
+  ["record, private", "/u/no_wallet", null],
   ["pay from page", "/u/amina_stores/pay", null],
   ["join", "/join/amina_stores", null],
   ["unknown person", "/u/nobody_here", null],
@@ -35,6 +42,7 @@ const SCREENS = [
   ["signed out", "/receive", null],
   ["home", "/", "amina_stores"],
   ["home, new", "/", "new_pioneer"],
+  ["home, did it arrive", "@arrived", "demo_buyer_12"],
   ["receive", "/receive", "amina_stores"],
   ["scan", "/scan", "tunde_buys"],
   ["shield", "/shield", "tunde_buys"],
@@ -54,10 +62,13 @@ const SCREENS = [
   ["pro", "/pro", "amina_stores"],
   ["invite", "/invite", "amina_stores"],
   ["wallet", "/wallet", "no_wallet"],
+  ["wallet, typed", "/wallet", "kofi_typed"],
   ["share", "/share", "amina_stores"],
+  ["share, private", "/share", "no_wallet"],
   ["settings", "/settings", "amina_stores"],
   ["trade", "@trade", "amina_stores"],
   ["pay", "@pay", "tunde_buys"],
+  ["pay, typed address", "@pay-typed", "tunde_buys"],
   ["pay by hand", "@pay", "tunde_buys", `document.querySelector("main button.underline").click();`],
 ].filter(([name]) => name.includes(only));
 
@@ -149,10 +160,10 @@ async function newPhone(browserSend) {
 }
 
 /** Something to pay for, asked by the demo seller. */
-async function payRequest() {
+async function payRequest(seller = "amina_stores") {
   const response = await fetch(`${BASE}/api/intents`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-amanah-dev-persona": "amina_stores" },
+    headers: { "content-type": "application/json", "x-amanah-dev-persona": seller },
     body: JSON.stringify({ amount: "1", item: "Phone case" }),
   });
   return (await response.json()).id;
@@ -204,6 +215,16 @@ async function check({ run, open }, [name, address, who, before]) {
     await open(link);
   } else if (address === "@pay") {
     await open(`${prefix}/i/${await payRequest()}`);
+  } else if (address === "@pay-typed") {
+    await open(`${prefix}/i/${await payRequest("kofi_typed")}`);
+  } else if (address === "@arrived") {
+    // Something they paid for and haven't answered about.
+    await fetch(`${BASE}/api/dev/pay`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-amanah-dev-persona": who },
+      body: JSON.stringify({ id: await payRequest() }),
+    });
+    await open(`${prefix}/`);
   } else {
     await open(prefix + address);
   }

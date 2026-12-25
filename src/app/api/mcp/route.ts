@@ -39,9 +39,11 @@ function buildServer(request: Request): McpServer {
     {
       title: "Check a Pi seller",
       description:
-        "Get a Pi Network user's trust record before paying them. Built only from settled " +
-        "on-chain trades between verified people. independentCounterparties is the figure " +
-        "that is hardest to fake. A user with no record is unknown, not untrustworthy.",
+        "Get a Pi Network user's trust record before paying them. Built only from on-chain " +
+        "sales whose buyer said how it went. independentCounterparties counts different " +
+        "buyers with a linked wallet who say it arrived, and is hardest to fake. A user with " +
+        "no record is unknown, not untrustworthy. Records are private until their owner " +
+        "makes them public.",
       inputSchema: { username: usernameSchema },
       annotations: { readOnlyHint: true },
     },

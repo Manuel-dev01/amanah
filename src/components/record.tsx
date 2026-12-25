@@ -2,17 +2,16 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { PublicTrust } from "@/lib/trust/service";
-import { statusKey } from "@/lib/trust/status";
 import { Icon, ProblemSign } from "./icons";
 import { LineDrawing } from "./lines";
 import { Notice } from "./notice";
 import { Face, People } from "./people";
 
-/** "Verified Pioneer, Lagos" */
+/** "Wallet linked, Lagos" */
 export function useWho() {
   const t = useTranslations("Common");
   return (trust: PublicTrust) => {
-    const status = t(statusKey(trust.verified));
+    const status = t(trust.walletLinked ? "walletLinked" : "walletNotLinked");
     return trust.city ? t("cityLine", { status, city: trust.city }) : status;
   };
 }
@@ -41,16 +40,29 @@ export function TrustSentence({ trust }: { trust: PublicTrust }) {
   const t = useTranslations("Trust");
   const values = {
     trades: trust.settledTrades,
-    people: trust.independentCounterparties,
     cities: trust.cities,
     days: trust.daysActive,
   };
   return <>{trust.cities > 0 ? t("sentenceCities", values) : t("sentence", values)}</>;
 }
 
+/** What the big number leaves out, said beside it so nobody is misled. */
+export function RecordNotes({ trust, className }: { trust: PublicTrust; className?: string }) {
+  const t = useTranslations("Trust");
+  const { team, unlinkedCounterparties: unlinked, unconfirmed } = trust;
+  if (!team && !unlinked && !unconfirmed) return null;
+  return (
+    <div className={cn("text-soft flex flex-col gap-1 text-sm", className)}>
+      {team && <p className="font-semibold">{t("team")}</p>}
+      {unlinked > 0 && <p>{t("unlinked", { count: unlinked })}</p>}
+      {unconfirmed > 0 && <p>{t("unconfirmed", { count: unconfirmed })}</p>}
+    </div>
+  );
+}
+
 /**
- * How many different verified people paid this person, drawn and said. The
- * number leads, the drawing backs it up, and problems are never tucked away.
+ * How many different buyers say it arrived, drawn and said. The number leads,
+ * the drawing backs it up, and problems are never tucked away.
  */
 export function Record({
   trust,
@@ -69,6 +81,7 @@ export function Record({
         <People count={0} />
         <h1 className="text-3xl">{t("newTitle")}</h1>
         <p>{t("newBody")}</p>
+        <RecordNotes trust={trust} />
       </section>
     );
   }
@@ -81,6 +94,7 @@ export function Record({
       <p className="text-sm">
         <TrustSentence trust={trust} />
       </p>
+      <RecordNotes trust={trust} />
       <ProblemLine problems={trust.problems} onOpen={onProblem} />
     </section>
   );

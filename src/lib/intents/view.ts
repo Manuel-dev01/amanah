@@ -22,6 +22,8 @@ export interface IntentView {
   id: string;
   status: Intent["status"];
   amount: string;
+  /** What to send by hand: the amount with an uneven part that names this request. */
+  payAmount: string | null;
   item: string | null;
   memo: string;
   sellerWallet: string;
@@ -31,12 +33,16 @@ export interface IntentView {
   seller: PublicTrust;
   /** A buyer has this request open right now. Named only to the seller. */
   buyer: { stage: BuyerStage; name: string | null } | null;
+  /** Another signed-in buyer took this on, so the viewer mustn't pay it too. */
+  taken: boolean;
   /** Only for the two people in the trade. */
   trade: {
     id: string;
     buyer: string | null;
-    /** Both people were verified, so it can add to the seller's record. */
+    /** We know both people, so the buyer can say how it went. */
     counted: boolean;
+    /** The buyer's wallet is linked, so their word adds to the main number. */
+    linked: boolean;
     repeat: boolean;
   } | null;
 }
@@ -57,6 +63,7 @@ export async function viewIntent(
     id: intent.id,
     status: effectiveStatus(intent, now),
     amount: normalizeAmount(intent.amount),
+    payAmount: intent.payAmount && normalizeAmount(intent.payAmount),
     item: intent.item,
     memo: memoFor(intent.shortCode),
     sellerWallet: intent.sellerWallet,
@@ -69,6 +76,7 @@ export async function viewIntent(
           name: isSeller ? await usernameOf(db, intent.buyerId) : null,
         }
       : null,
+    taken: Boolean(viewer && !isSeller && intent.claimedBy && intent.claimedBy !== viewer.id),
     trade: intent.status === "paid" && viewer ? await tradeFor(db, intent, viewer) : null,
   };
 }
@@ -85,7 +93,8 @@ async function tradeFor(db: Db, intent: Intent, viewer: User): Promise<IntentVie
   return {
     id: trade.id,
     buyer: await usernameOf(db, trade.buyerId),
-    counted: trade.bothVerified,
+    counted: trade.buyerId !== null && trade.buyerId !== trade.sellerId,
+    linked: trade.buyerLinked,
     repeat: await paidBefore(db, trade),
   };
 }

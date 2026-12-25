@@ -31,8 +31,11 @@ const HANDLERS: Record<PaymentKind, Handler> = {
 /** Whether this deployment can take payments at all. */
 export const paymentsOpen = () => hasPiApiKey() || devPersonasEnabled();
 
-export const walletStatus = (user: Pick<User, "walletAddress">): WalletStatus => ({
+export const walletStatus = (
+  user: Pick<User, "walletAddress" | "payoutAddress">,
+): WalletStatus => ({
   address: user.walletAddress,
+  payout: user.walletAddress ? null : user.payoutAddress,
   open: paymentsOpen(),
 });
 

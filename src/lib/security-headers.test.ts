@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contentSecurityPolicy, securityHeaders } from "./security-headers";
 
 describe("embed headers", () => {
-  const csp = contentSecurityPolicy({ dev: false });
+  const csp = contentSecurityPolicy({ dev: false, piNetwork: "testnet" });
 
   it("allows exactly the Pi hosts to embed the app", () => {
     expect(csp).toContain("frame-ancestors 'self' https://*.pinet.com https://*.minepi.com;");
@@ -14,7 +14,9 @@ describe("embed headers", () => {
   });
 
   it("never sends X-Frame-Options", () => {
-    const keys = securityHeaders({ dev: false }).map((h) => h.key.toLowerCase());
+    const keys = securityHeaders({ dev: false, piNetwork: "testnet" }).map((h) =>
+      h.key.toLowerCase(),
+    );
     expect(keys).not.toContain("x-frame-options");
   });
 });

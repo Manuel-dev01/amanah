@@ -5,10 +5,11 @@ import { incomingPaymentsSince, type ChainPayment } from "@/lib/chain/horizon";
 import { matchPayment } from "@/lib/chain/match";
 import { schema, type Db } from "@/lib/db";
 import type { Intent, Trade, User } from "@/lib/db/schema";
-import { isPositiveAmount, normalizeAmount } from "@/lib/money";
+import { findBanned } from "@/lib/listings/banned";
+import { fromStroops, isPositiveAmount, normalizeAmount, toStroops } from "@/lib/money";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { problemState } from "@/lib/trust/problem";
-import { accountsOf, recomputeAround } from "@/lib/trust/service";
+import { accountsOf, payoutOf, recomputeAround, recomputeTrust } from "@/lib/trust/service";
 import { memoFor, newIntentId, newShortCode } from "./codes";
 
 const { intents, trades, users, notifications, ratings, disputes } = schema;
@@ -56,6 +57,44 @@ async function assertRoom(db: Db, seller: User, creator: User, via: "app" | "api
   }
 }
 
+/** One ten-thousandth of a Pi, the smallest step people are asked to type. */
+const STEP = 1000n;
+const STEPS = 99n;
+
+/**
+ * Adds up to 0.0099 Pi, so that no two requests to one wallet ask for the same
+ * sum while either can still be paid. Never lands on a round number, which
+ * someone might send for another reason.
+ */
+export function unevenAmount(
+  asked: string,
+  taken: ReadonlySet<string>,
+  random = Math.random,
+): string | null {
+  const free: string[] = [];
+  for (let step = 1n; step <= STEPS; step++) {
+    const sum = toStroops(asked) + step * STEP;
+    if ((sum / STEP) % 10n === 0n) continue;
+    const amount = fromStroops(sum);
+    if (!taken.has(amount)) free.push(amount);
+  }
+  return free[Math.floor(random() * free.length)] ?? null;
+}
+
+async function freeAmount(tx: Pick<Db, "select">, wallet: string, asked: string, now: Date) {
+  const rows = await tx
+    .select({ amount: intents.payAmount })
+    .from(intents)
+    .where(
+      and(
+        eq(intents.sellerWallet, wallet),
+        isNotNull(intents.payAmount),
+        gt(intents.expiresAt, new Date(now.getTime() - LATE_PAYMENT_GRACE_MS)),
+      ),
+    );
+  return unevenAmount(asked, new Set(rows.map(({ amount }) => normalizeAmount(amount!))));
+}
+
 export async function createIntent(
   db: Db,
   seller: User,
@@ -70,33 +109,47 @@ export async function createIntent(
 ): Promise<Intent> {
   const { creator = seller, via = "app" } = input;
   if (!isPositiveAmount(input.amount)) throw new ApiError("invalid_request", "invalid_amount");
-  if (!seller.walletAddress) {
+  const wallet = payoutOf(seller);
+  if (!wallet) {
     const own = via === "app" && creator.id === seller.id;
     throw new ApiError("conflict", own ? "buyer_wallet_missing" : "seller_wallet_missing");
   }
+  // Whoever asks someone for a payment shows them their record. Someone who
+  // keeps theirs to themselves has to be the one who asks.
+  if ((via === "api" || creator.id !== seller.id) && !seller.recordPublicAt) {
+    throw new ApiError("forbidden", "record_private");
+  }
+  if (input.item && findBanned(input.item)) throw new ApiError("invalid_request", "item_banned");
   await assertRoom(db, seller, creator, via, now);
 
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const [intent] = await db
-      .insert(intents)
-      .values({
-        id: newIntentId(),
-        shortCode: newShortCode(),
-        network: PI_NETWORK,
-        sellerId: seller.id,
-        sellerWallet: seller.walletAddress,
-        amount: normalizeAmount(input.amount),
-        item: input.item?.trim() || null,
-        createdVia: via,
-        creatorId: via === "app" ? creator.id : null,
-        createdAt: now,
-        expiresAt: new Date(now.getTime() + INTENT_TTL_MS),
-      })
-      .onConflictDoNothing()
-      .returning();
-    if (intent) return intent;
-  }
-  throw new Error("Could not allocate a unique payment code");
+  return db.transaction(async (tx) => {
+    // One at a time per wallet, or two requests could pick the same amount.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${wallet}))`);
+    const payAmount = await freeAmount(tx, wallet, input.amount, now);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const [intent] = await tx
+        .insert(intents)
+        .values({
+          id: newIntentId(),
+          shortCode: newShortCode(),
+          network: PI_NETWORK,
+          sellerId: seller.id,
+          sellerWallet: wallet,
+          amount: normalizeAmount(input.amount),
+          payAmount,
+          item: input.item?.trim() || null,
+          createdVia: via,
+          creatorId: via === "app" ? creator.id : null,
+          claimedBy: creator.id === seller.id ? null : creator.id,
+          createdAt: now,
+          expiresAt: new Date(now.getTime() + INTENT_TTL_MS),
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (intent) return intent;
+    }
+    throw new Error("Could not allocate a unique payment code");
+  });
 }
 
 /**
@@ -183,8 +236,10 @@ export function effectiveStatus(intent: Intent, now = new Date()): Intent["statu
  * Turns an on-chain payment into a trade. Safe to call twice for the same
  * payment: the intent row is locked, and tx_hash and intent_id are unique.
  *
- * The buyer is whoever's wallet paid according to the chain, never who the
- * client claims to be.
+ * The buyer is whoever's wallet paid according to the chain. When nobody has
+ * linked that wallet, it's the signed-in person who took the request on: they
+ * can speak for the sale, but it only adds to a record's main number once they
+ * show that the wallet is theirs.
  */
 export async function settleIntent(
   db: Db,
@@ -196,7 +251,15 @@ export async function settleIntent(
     if (!intent || intent.status === "paid") return null;
 
     const [seller] = await tx.select().from(users).where(eq(users.id, intent.sellerId));
-    const [buyer] = await tx.select().from(users).where(eq(users.walletAddress, payment.from));
+    const [owner] = await tx.select().from(users).where(eq(users.walletAddress, payment.from));
+    const [claimer] = intent.claimedBy
+      ? await tx
+          .select()
+          .from(users)
+          .where(and(eq(users.id, intent.claimedBy), isNull(users.deletedAt)))
+      : [];
+    const ownWallet = payment.from === payment.to || payment.from === seller.payoutAddress;
+    const buyer = ownWallet ? seller : (owner ?? claimer);
 
     const [created] = await tx
       .insert(trades)
@@ -211,7 +274,7 @@ export async function settleIntent(
         ledger: payment.ledger,
         memo: memoFor(intent.shortCode),
         settledAt: payment.createdAt,
-        bothVerified: Boolean(buyer?.verifiedAt && seller.verifiedAt && buyer.id !== seller.id),
+        buyerLinked: Boolean(owner?.verifiedAt && owner.id === buyer?.id && owner.id !== seller.id),
       })
       .onConflictDoNothing()
       .returning();
@@ -246,7 +309,10 @@ export type BuyerStage = NonNullable<Intent["buyerStage"]>;
 /** The buyer's screen repeats itself well within this, so silence means gone. */
 export const BUYER_STAGE_MS = 90_000;
 
-/** A buyer opened the request, or went to their wallet. Changes nothing else. */
+/**
+ * A buyer opened the request, or went to their wallet. The first signed-in
+ * person to go on to paying takes it on, so nobody else pays for the same thing.
+ */
 export async function noteBuyerStage(
   db: Db,
   intent: Intent,
@@ -259,6 +325,61 @@ export async function noteBuyerStage(
     .update(intents)
     .set({ buyerStage: stage, buyerStageAt: now, buyerId: buyer?.id ?? null })
     .where(and(eq(intents.id, intent.id), eq(intents.status, "open")));
+  if (buyer && stage === "paying") {
+    await db
+      .update(intents)
+      .set({ claimedBy: buyer.id })
+      .where(and(eq(intents.id, intent.id), eq(intents.status, "open"), isNull(intents.claimedBy)));
+  }
+}
+
+/** The buyer says which wallet they paid from, because we couldn't tell. */
+export async function namePayer(db: Db, intent: Intent, buyer: User, address: string) {
+  const [named] = await db
+    .update(intents)
+    .set({ payerAddress: address })
+    .where(
+      and(
+        eq(intents.id, intent.id),
+        eq(intents.claimedBy, buyer.id),
+        inArray(intents.status, ["open", "expired"]),
+      ),
+    )
+    .returning();
+  if (!named) throw new ApiError("conflict", "request_taken");
+  return named;
+}
+
+/**
+ * Someone linked a wallet they had already paid from. Those payments become
+ * theirs, so nobody loses credit for paying first and linking later. Returns the
+ * sellers whose records this can change.
+ */
+export async function creditEarlierPayments(
+  tx: Pick<Db, "update">,
+  user: Pick<User, "id">,
+  wallet: string,
+): Promise<string[]> {
+  const mine = await tx
+    .update(trades)
+    .set({ buyerId: user.id, buyerLinked: true })
+    .where(
+      and(
+        eq(trades.buyerWallet, wallet),
+        eq(trades.buyerLinked, false),
+        or(isNull(trades.buyerId), eq(trades.buyerId, user.id)),
+        ne(trades.sellerId, user.id),
+      ),
+    )
+    .returning({ sellerId: trades.sellerId });
+  return [...new Set(mine.map(({ sellerId }) => sellerId))];
+}
+
+/** Best effort: the daily job brings records up to date anyway. */
+export async function recomputeSellers(db: Db, sellerIds: readonly string[]) {
+  for (const id of sellerIds) {
+    await recomputeTrust(db, id).catch((error) => console.error("[trust]", error));
+  }
 }
 
 /** Whether this buyer had already joined the seller's record before this trade. */
@@ -273,13 +394,60 @@ export async function paidBefore(db: Db, trade: Trade): Promise<boolean> {
         eq(trades.network, trade.network),
         eq(trades.sellerId, trade.sellerId),
         inArray(trades.buyerId, buyer),
-        eq(trades.bothVerified, true),
         ne(trades.id, trade.id),
         lt(trades.settledAt, trade.settledAt),
       ),
     )
     .limit(1);
   return earlier !== undefined;
+}
+
+/**
+ * Which wallet each buyer pays from, for requests where that is enough to tell
+ * them apart: the buyer has nothing else open here for the same amount.
+ */
+async function knownPayers(db: Db, group: Intent[]): Promise<Map<string, string>> {
+  const claimers = [...new Set(group.flatMap((intent) => intent.claimedBy ?? []))];
+  if (claimers.length === 0) return new Map();
+  const oldest = Math.min(...group.map((intent) => intent.expiresAt.getTime()));
+  const rows = await db
+    .select({ intent: intents, wallet: users.walletAddress })
+    .from(intents)
+    .innerJoin(users, eq(users.id, intents.claimedBy))
+    .where(
+      and(
+        eq(intents.sellerWallet, group[0].sellerWallet),
+        inArray(intents.claimedBy, claimers),
+        inArray(intents.status, ["open", "expired"]),
+        gt(intents.expiresAt, new Date(oldest - LATE_PAYMENT_GRACE_MS)),
+      ),
+    );
+  const alike = Map.groupBy(
+    rows.flatMap(({ intent, wallet }) => {
+      const payer = intent.payerAddress ?? wallet;
+      return payer ? [{ id: intent.id, payer, amount: normalizeAmount(intent.amount) }] : [];
+    }),
+    ({ payer, amount }) => `${payer} ${amount}`,
+  );
+  return new Map(
+    [...alike.values()].flatMap((same) => (same.length === 1 ? [[same[0].id, same[0].payer]] : [])),
+  );
+}
+
+/** Payments that already paid for something. One payment never buys two things. */
+async function withoutUsed(db: Db, payments: ChainPayment[]): Promise<ChainPayment[]> {
+  if (payments.length === 0) return payments;
+  const used = await db
+    .select({ txHash: trades.txHash })
+    .from(trades)
+    .where(
+      inArray(
+        trades.txHash,
+        payments.map(({ txHash }) => txHash),
+      ),
+    );
+  const spent = new Set(used.map(({ txHash }) => txHash));
+  return payments.filter(({ txHash }) => !spent.has(txHash));
 }
 
 type FetchPayments = (account: string, since: Date) => Promise<ChainPayment[]>;
@@ -309,12 +477,23 @@ export async function checkIntents(
       failedWallets++;
       return;
     }
+    let payers: Map<string, string>;
+    try {
+      payments = await withoutUsed(db, payments);
+      payers = await knownPayers(db, group);
+    } catch (error) {
+      console.error("[watch] could not prepare the matching", error);
+      failedWallets++;
+      return;
+    }
     for (const intent of group) {
       try {
-        const match = matchPayment(intent, payments);
+        const match = matchPayment({ ...intent, payer: payers.get(intent.id) }, payments);
         if (match.kind === "settled") {
           const trade = await settleIntent(db, intent.id, match.payment);
           if (trade) settled.push(trade);
+          const { txHash } = match.payment;
+          payments = payments.filter((payment) => payment.txHash !== txHash);
         } else if (
           match.kind === "underpaid" &&
           (!intent.underpaidAmount || normalizeAmount(intent.underpaidAmount) !== match.received)
@@ -372,12 +551,15 @@ export interface TradeListItem {
   amount: string;
   item: string | null;
   settledAt: string;
-  /** "rate" while this person can still say how it went. Null when nothing's to say. */
-  status: "rate" | "good" | "problem" | null;
+  /**
+   * "rate" while this buyer can still say whether it arrived, and "waiting" while
+   * the seller waits for that. "good" once it arrived. Null when nothing's to say.
+   */
+  status: "rate" | "waiting" | "good" | "problem" | null;
 }
 
-/** Ratings and reports both close 72 hours after settlement. */
-export const FEEDBACK_WINDOW_MS = 72 * 60 * 60_000;
+/** Long, because things sent by post take weeks. */
+export const FEEDBACK_WINDOW_MS = 90 * 24 * 60 * 60_000;
 export const feedbackOpen = (settledAt: Date, now: Date) =>
   now.getTime() - settledAt.getTime() <= FEEDBACK_WINDOW_MS;
 
@@ -428,10 +610,9 @@ export async function recentTrades(
     const other = role === "seller" ? trade.buyerId : trade.sellerId;
     const buyerRating = ratingBy(trade.id, trade.buyerId);
     const problem = problemState({ buyerId: trade.buyerId, buyerRating, dispute }) !== null;
-    const mine = role === "buyer" ? buyerRating : ratingBy(trade.id, userId);
     const canRate = other !== null && other !== userId && feedbackOpen(trade.settledAt, now);
-    const said = mine ?? (role === "seller" ? buyerRating : null);
-    const status = problem ? "problem" : (said ?? (canRate ? "rate" : null));
+    const open = canRate ? (role === "buyer" ? "rate" : "waiting") : null;
+    const status = problem ? "problem" : (buyerRating ?? open);
     return {
       id: trade.id,
       role,

@@ -1,6 +1,6 @@
 # Amanah
 
-See who really trades honestly before you pay in Pi. Buyers pay sellers directly, wallet to wallet, and each different verified buyer becomes one more person on the seller's record. Amanah never holds anyone's Pi.
+See who really trades honestly before you pay in Pi. Buyers pay sellers directly, wallet to wallet, and when a buyer says it arrived, they become one more person on the seller's record. Amanah never holds anyone's Pi.
 
 Next.js 16, React 19, TypeScript, Tailwind 4, Postgres with Drizzle, and the DeepSeek API. What the code has to do is in `../docs/SPEC.md`.
 

@@ -18,7 +18,8 @@ const trade = (buyerId: string, sellerId: string, over: Partial<TrustTrade> = {}
   sellerId,
   amount: 10,
   settledAt: daysAgo(5),
-  bothVerified: true,
+  arrived: true,
+  buyerLinked: true,
   problem: false,
   ...over,
 });
@@ -60,15 +61,53 @@ describe("computeTrust", () => {
     expect(b.independentCounterparties).toBe(1);
   });
 
-  it("ignores unverified, unknown and self trades", () => {
+  it("counts a sale only once its buyer has said something", () => {
+    const paid = buyers(4).map((b, i) => trade(b, "s", { arrived: i === 0, problem: i === 1 }));
+    expect(computeTrust("s", paid, people(["s", ...buyers(4)]), NOW)).toMatchObject({
+      settledTrades: 2,
+      independentCounterparties: 1,
+      unconfirmed: 2,
+      problems: 1,
+    });
+  });
+
+  it("shows buyers without a linked wallet apart, and gives them no weight", () => {
+    const trades = [
+      trade("b0", "s"),
+      trade("b1", "s", { buyerLinked: false }),
+      trade("b2", "s", { buyerLinked: false, arrived: false, problem: true }),
+    ];
+    const ids = people(["s", ...buyers(3)]);
+    const clean = trades.slice(0, 2);
+    expect(computeTrust("s", trades, ids, NOW)).toMatchObject({
+      independentCounterparties: 1,
+      unlinkedCounterparties: 1,
+      settledTrades: 3,
+      problems: 1,
+    });
+    expect(computeTrust("s", clean, ids, NOW).score).toBe(
+      computeTrust("s", [trades[0]], ids, NOW).score,
+    );
+  });
+
+  it("sees one wallet behind two accounts as one buyer", () => {
+    const from = (b: string, buyerWallet: string) =>
+      trade(b, "s", { buyerLinked: false, buyerWallet });
+    const trades = [from("b0", "W"), from("b1", "W"), from("b2", "X")];
+    const result = computeTrust("s", trades, people(["s", ...buyers(3)]), NOW);
+    expect(result.unlinkedCounterparties).toBe(2);
+  });
+
+  it("leaves out Amanah's own people", () => {
+    const result = computeTrust("s", [trade("b0", "s", { team: true })], people(["s", "b0"]), NOW);
+    expect(result).toMatchObject({ settledTrades: 0, unconfirmed: 0 });
+  });
+
+  it("ignores unknown and self trades", () => {
     const result = computeTrust(
       "s",
-      [
-        trade("b0", "s", { bothVerified: false }),
-        trade("s", "s"),
-        { ...trade("b1", "s"), buyerId: null },
-      ],
-      people(["s", "b0", "b1"]),
+      [trade("s", "s"), { ...trade("b1", "s"), buyerId: null }],
+      people(["s", "b1"]),
       NOW,
     );
     expect(result).toMatchObject({ score: 0, settledTrades: 0, independentCounterparties: 0 });
@@ -217,25 +256,30 @@ describe("collusion defence", () => {
 
 describe("explain", () => {
   it("reads as one plain sentence", () => {
-    const base = { score: 1, purchases: 0, flags: [], problems: 0 };
+    const base = { score: 1, purchases: 0, flags: [], problems: 0, unconfirmed: 0 };
     expect(
       explain({
         ...base,
         settledTrades: 41,
+        unlinkedCounterparties: 2,
         independentCounterparties: 37,
         cities: 9,
         daysActive: 63,
       }),
-    ).toBe("41 trades with 37 different verified Pioneers in 9 cities over 63 days.");
+    ).toBe(
+      "41 sales confirmed by their buyers: 37 different buyers with a linked wallet in 9 cities " +
+        "over 63 days. 2 buyers have no linked wallet.",
+    );
     expect(
       explain({
         ...base,
         settledTrades: 1,
+        unlinkedCounterparties: 0,
         independentCounterparties: 1,
         cities: 0,
         daysActive: 1,
       }),
-    ).toBe("1 trade with 1 verified Pioneer over 1 day.");
+    ).toBe("1 sale confirmed by their buyers: 1 different buyer with a linked wallet over 1 day.");
   });
 });
 

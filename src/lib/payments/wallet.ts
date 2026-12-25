@@ -4,8 +4,10 @@ import { ApiError } from "@/lib/api/errors";
 import { walletFirstSeen } from "@/lib/chain/horizon";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
+import { creditEarlierPayments, recomputeSellers } from "@/lib/intents/service";
 import { rewardInvite } from "@/lib/invites/service";
-import { PI_NETWORK } from "@/lib/pi/network";
+import { StrKey } from "@stellar/stellar-sdk";
+import { network, PI_NETWORK } from "@/lib/pi/network";
 import type { PiPayment } from "@/lib/pi/payments";
 import type { Handler } from "./service";
 
@@ -42,6 +44,7 @@ async function settle(
     throw new ApiError("invalid_request", "payment_not_accepted");
   }
   try {
+    let sellers: string[] = [];
     const address = await db.transaction(async (tx) => {
       const [current] = await tx
         .select()
@@ -67,8 +70,10 @@ async function settle(
         .set({ txid, linkedAt: now })
         .where(eq(walletLinks.piPaymentId, id));
       await rewardInvite(tx, user.id, now);
+      sellers = await creditEarlierPayments(tx, user, wallet);
       return wallet;
     });
+    await recomputeSellers(db, sellers);
     return { kind: "connect_wallet" as const, address };
   } catch (error) {
     // Two accounts at the same moment: the database lets only one have it.
@@ -98,6 +103,38 @@ export const walletPayment: Handler = {
   },
   settle,
 };
+
+/**
+ * Lets someone be paid before they have linked a wallet. The address is only
+ * typed in, so buyers are told that. The address itself catches typing mistakes,
+ * and Pi's blockchain says whether it's in use.
+ */
+export async function setPayoutAddress(
+  db: Db,
+  user: User,
+  address: string | null,
+  seenOn: typeof walletFirstSeen = walletFirstSeen,
+): Promise<User> {
+  if (address !== null) {
+    if (!StrKey.isValidEd25519PublicKey(address) || address === network.appWallet) {
+      throw new ApiError("invalid_request", "invalid_address");
+    }
+    let seen: Date | null;
+    try {
+      seen = await seenOn(address);
+    } catch (error) {
+      console.warn("[wallet] address lookup failed", error);
+      throw new ApiError("upstream_unavailable", "chain_unavailable");
+    }
+    if (!seen) throw new ApiError("invalid_request", "address_unused");
+  }
+  const [saved] = await db
+    .update(users)
+    .set({ payoutAddress: address })
+    .where(eq(users.id, user.id))
+    .returning();
+  return saved;
+}
 
 /** Best effort: a wallet's age helps spot brand-new accounts. */
 export async function rememberWalletAge(db: Db, wallet: string) {

@@ -198,7 +198,7 @@ function Earned() {
             </People>
           </Way>
           <Way flip problem title={t("mark")} what={t("markWhat")} body={t("markBody")}>
-            <People count={5} perRow={5} width={420} problems={1} label={t("markAlt")} />
+            <People count={4} perRow={5} width={420} problems={1} label={t("markAlt")} />
           </Way>
         </ul>
       </div>

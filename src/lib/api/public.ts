@@ -8,6 +8,7 @@ import { PI_NETWORK } from "@/lib/pi/network";
 import { siteUrl } from "@/lib/site";
 import { proofOf } from "@/lib/trust/anchor";
 import {
+  findPublicUser,
   findUserByUsername,
   publicTrust,
   trustMonths,
@@ -33,8 +34,7 @@ export const createIntentSchema = z.object({
 });
 
 export async function getTrust(db: Db, username: string) {
-  const user = await findUserByUsername(db, username);
-  if (!user) throw new ApiError("not_found", "user_not_found");
+  const user = await findPublicUser(db, username);
   return {
     ...(await publicTrust(db, user)),
     network: PI_NETWORK,
@@ -45,7 +45,7 @@ export async function getTrust(db: Db, username: string) {
 /** Plain facts an agent can act on. Codes, so they never change with the wording. */
 export type ReportSignal =
   | "no_record"
-  | "wallet_not_confirmed"
+  | "wallet_not_linked"
   | "new_here"
   | "few_buyers"
   | "recent_problem"
@@ -58,7 +58,7 @@ const DAY_MS = 86_400_000;
 export function signalsOf(
   trust: Pick<
     PublicTrust,
-    | "verified"
+    | "walletLinked"
     | "memberSince"
     | "settledTrades"
     | "independentCounterparties"
@@ -72,7 +72,7 @@ export function signalsOf(
   const signals: ReportSignal[] = [];
   const { latestProblem: problem, independentCounterparties: people } = trust;
   if (trust.settledTrades === 0) signals.push("no_record");
-  if (!trust.verified) signals.push("wallet_not_confirmed");
+  if (!trust.walletLinked) signals.push("wallet_not_linked");
   if (age(trust.memberSince) < 30) signals.push("new_here");
   if (trust.settledTrades > 0 && people < 3) signals.push("few_buyers");
   if (problem && age(problem.at) < 90) signals.push("recent_problem");
@@ -86,8 +86,7 @@ export function signalsOf(
 
 /** The long version, for an agent about to spend someone's Pi. */
 export async function getReport(db: Db, username: string, now = new Date()) {
-  const user = await findUserByUsername(db, username);
-  if (!user) throw new ApiError("not_found", "user_not_found");
+  const user = await findPublicUser(db, username);
   const [trust, months, proof] = await Promise.all([
     publicTrust(db, user),
     trustMonths(db, user.id, now),
@@ -103,8 +102,8 @@ export async function getReport(db: Db, username: string, now = new Date()) {
 }
 
 export async function getProof(db: Db, username: string) {
-  const user = await findUserByUsername(db, username);
-  const proof = user && (await proofOf(db, user.id));
+  const user = await findPublicUser(db, username);
+  const proof = await proofOf(db, user.id);
   if (!proof) throw new ApiError("not_found", "proof_not_found");
   return proof;
 }
@@ -127,6 +126,7 @@ function publicIntent(view: Awaited<ReturnType<typeof viewIntent>>) {
     id: view.id,
     status: view.status,
     amount: view.amount,
+    pay_amount: view.payAmount,
     item: view.item,
     pay_to: view.sellerWallet,
     memo: view.memo,

@@ -166,4 +166,18 @@ describe("identifyPioneer", () => {
     answers({ "/me": [200, { uid: "u" }] });
     await expect(identifyPioneer("t")).rejects.toThrow("username_required");
   });
+
+  it("refuses a token that was made for another app", async () => {
+    vi.stubEnv("PI_APP_ID", "ours");
+    const me = (app_id?: string) =>
+      answers({ "/me": [200, { uid: "u", username: "Ada", app_id }] });
+    me("theirs");
+    await expect(identifyPioneer("t")).rejects.toThrow("pi_token_invalid");
+    me("ours");
+    expect((await identifyPioneer("t")).uid).toBe("u");
+    // Pi doesn't always say, and that alone is no reason to lock people out.
+    me();
+    expect((await identifyPioneer("t")).uid).toBe("u");
+    vi.unstubAllEnvs();
+  });
 });

@@ -1,6 +1,9 @@
 /**
- * Trust engine v1 (docs/SPEC.md, section 4). Pure functions: settled trades
- * in, an explainable score out.
+ * Trust engine (docs/SPEC.md, section 4). Pure functions: trades in, an
+ * explainable score out.
+ *
+ * A payment alone proves nothing about the seller. A sale joins their record
+ * only once its buyer says how it went.
  *
  * A trade is an edge buyer -> seller: the buyer put Pi behind this seller.
  * Only incoming edges build a seller's record. Purchases are reported
@@ -20,7 +23,13 @@ export interface TrustTrade {
   sellerId: string;
   amount: number;
   settledAt: Date;
-  bothVerified: boolean;
+  /** The buyer said it arrived. */
+  arrived: boolean;
+  /** The buyer paid from a wallet they had shown to be theirs. */
+  buyerLinked: boolean;
+  buyerWallet?: string | null;
+  /** Amanah's own people are on one side. */
+  team?: boolean;
   /** Whether this sale stands as a problem on the seller's record. */
   problem: boolean;
 }
@@ -44,9 +53,14 @@ export interface TrustFlag {
 
 export interface TrustResult {
   score: number;
-  /** Different verified people who paid this seller, excluding flagged rings. */
+  /** Different buyers with a linked wallet who said a sale arrived, without flagged rings. */
   independentCounterparties: number;
+  /** The same for buyers without one. Never added to the number above. */
+  unlinkedCounterparties: number;
+  /** Sales whose buyer said how it went. */
   settledTrades: number;
+  /** Paid, but the buyer hasn't said anything yet. */
+  unconfirmed: number;
   cities: number;
   daysActive: number;
   problems: number;
@@ -61,10 +75,33 @@ const FLAG_WEIGHT: Record<FlagCode, number> = {
   new_account_burst: 0.25,
 };
 
-type VerifiedTrade = TrustTrade & { buyerId: string };
+type KnownTrade = TrustTrade & { buyerId: string };
 
-export function countsForTrust(trade: TrustTrade): trade is VerifiedTrade {
-  return trade.bothVerified && trade.buyerId !== null && trade.buyerId !== trade.sellerId;
+/** Two different people we know, neither of them ours. */
+export function isBetweenPeople(trade: TrustTrade): trade is KnownTrade {
+  return !trade.team && trade.buyerId !== null && trade.buyerId !== trade.sellerId;
+}
+
+/** The buyer has spoken. Until then a sale is on nobody's record. */
+export const isAnswered = (trade: TrustTrade) => trade.arrived || trade.problem;
+
+/** What a score or a rank may be built on. */
+export function countsForTrust(trade: TrustTrade): trade is KnownTrade {
+  return isBetweenPeople(trade) && trade.buyerLinked && isAnswered(trade);
+}
+
+/** Someone paying from one wallet through two accounts is one buyer. */
+function joinWallets(trades: readonly TrustTrade[]): TrustTrade[] {
+  const first = new Map<string, string>();
+  return [...trades]
+    .sort((a, b) => a.settledAt.getTime() - b.settledAt.getTime())
+    .map((trade) => {
+      const { buyerId, buyerWallet } = trade;
+      if (!buyerId || !buyerWallet) return trade;
+      const known = first.get(buyerWallet);
+      if (!known) first.set(buyerWallet, buyerId);
+      return known ? { ...trade, buyerId: known } : trade;
+    });
 }
 
 export function recencyDecay(settledAt: Date, now: Date): number {
@@ -87,8 +124,8 @@ export function pairWeight(trades: readonly TrustTrade[], now: Date): number {
     }, 0);
 }
 
-function groupByBuyer(trades: readonly VerifiedTrade[]): Map<string, VerifiedTrade[]> {
-  const groups = new Map<string, VerifiedTrade[]>();
+function groupByBuyer(trades: readonly KnownTrade[]): Map<string, KnownTrade[]> {
+  const groups = new Map<string, KnownTrade[]>();
   for (const trade of trades) {
     const group = groups.get(trade.buyerId);
     if (group) group.push(trade);
@@ -134,7 +171,7 @@ const SIMILAR = 0.75;
 const similar = (a: number, b: number) => Math.min(a, b) / Math.max(a, b) >= SIMILAR;
 
 /** A pays B and B pays A in similar amounts: Pi going in a circle. */
-export function findReciprocal(userId: string, trades: readonly VerifiedTrade[]): TrustFlag | null {
+export function findReciprocal(userId: string, trades: readonly KnownTrade[]): TrustFlag | null {
   const inbound = new Map<string, number>();
   const outbound = new Map<string, number>();
   for (const t of trades) {
@@ -161,7 +198,7 @@ const MARKET_SIZE = 3;
  * A pays B, B pays C and C pays A, in similar amounts within a month: the same
  * Pi going round. Looks for circles of three and four people.
  */
-export function findCircle(userId: string, trades: readonly VerifiedTrade[]): TrustFlag | null {
+export function findCircle(userId: string, trades: readonly KnownTrade[]): TrustFlag | null {
   const paid = new Map<string, Map<string, { amount: number; last: number }>>();
   const neighbours = new Map<string, Set<string>>();
   const meet = (a: string, b: string) => {
@@ -218,7 +255,7 @@ export function findCircle(userId: string, trades: readonly VerifiedTrade[]): Tr
 /** A group that trades almost only with itself. */
 export function findIsolatedCluster(
   userId: string,
-  trades: readonly VerifiedTrade[],
+  trades: readonly KnownTrade[],
 ): TrustFlag | null {
   const neighbours = new Map<string, Set<string>>();
   const link = (a: string, b: string) => {
@@ -262,7 +299,7 @@ const NEW_ACCOUNT_MS = 7 * DAY_MS;
 /** Many trades in two days, all from accounts that barely existed. */
 export function findNewAccountBurst(
   userId: string,
-  trades: readonly VerifiedTrade[],
+  trades: readonly KnownTrade[],
   people: ReadonlyMap<string, TrustPerson>,
 ): TrustFlag | null {
   const fresh = trades
@@ -313,30 +350,36 @@ export function computeTrust(
   accounts: ReadonlyMap<string, TrustPerson>,
   now: Date,
 ): TrustResult {
-  const { trades, people } = joinAccounts(userId, allTrades, accounts);
-  const verified = trades.filter(countsForTrust);
-  const sales = verified.filter((t) => t.sellerId === userId);
-  const purchases = verified.filter((t) => t.buyerId === userId);
+  const { trades, people } = joinAccounts(userId, joinWallets(allTrades), accounts);
+  const known = trades.filter(isBetweenPeople);
+  const paid = known.filter((t) => t.sellerId === userId);
+  const sales = paid.filter(isAnswered);
+  const linked = sales.filter((t) => t.buyerLinked);
+  const purchases = known.filter((t) => t.buyerId === userId && isAnswered(t));
 
   const flags = [
-    findReciprocal(userId, verified),
-    findCircle(userId, verified),
-    findIsolatedCluster(userId, verified),
-    findNewAccountBurst(userId, verified, people),
+    // Pi going round in a circle shows in the payments, whatever anyone says of them.
+    findReciprocal(userId, known),
+    findCircle(userId, known),
+    findIsolatedCluster(userId, known),
+    findNewAccountBurst(userId, known, people),
   ].filter((flag): flag is TrustFlag => flag !== null);
   const multipliers = edgeMultipliers(flags);
 
-  const byBuyer = groupByBuyer(sales);
+  const byBuyer = groupByBuyer(linked);
   let weight = 0;
   for (const [buyerId, group] of byBuyer) {
     weight += pairWeight(group, now) * (multipliers.get(buyerId) ?? 1);
   }
 
-  // People inside a flagged ring aren't independent, so they don't headline.
+  // The headline is who says it arrived. A buyer who only had problems shows
+  // under problems. People inside a flagged ring aren't independent.
   const ring = new Set(
     flags.filter((f) => f.code !== "new_account_burst").flatMap((f) => f.counterparties),
   );
-  const independent = [...byBuyer.keys()].filter((buyerId) => !ring.has(buyerId));
+  const happy = sales.filter((t) => !t.problem && !ring.has(t.buyerId));
+  const independent = [...new Set(happy.filter((t) => t.buyerLinked).map((t) => t.buyerId))];
+  const unlinked = new Set(happy.map((t) => t.buyerId).filter((id) => !independent.includes(id)));
   const cities = new Set(
     independent
       .map((buyerId) => people.get(buyerId)?.city?.trim().toLowerCase())
@@ -354,7 +397,9 @@ export function computeTrust(
   return {
     score: Math.round(raw * 10) / 10,
     independentCounterparties: independent.length,
+    unlinkedCounterparties: unlinked.size,
     settledTrades: sales.length,
+    unconfirmed: paid.length - sales.length,
     cities: cities.size,
     daysActive: sales.length === 0 ? 0 : Math.max(1, Math.ceil((now.getTime() - first) / DAY_MS)),
     problems,
@@ -363,19 +408,27 @@ export function computeTrust(
   };
 }
 
+export const NO_RECORD = "No buyer has confirmed a sale yet.";
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** English sentence for APIs. The app renders its own localised version. */
 export function explain(r: TrustResult): string {
-  if (r.settledTrades === 0) return "No settled trades with verified Pioneers yet.";
+  if (r.settledTrades === 0) return NO_RECORD;
   const parts = [
-    plural(r.settledTrades, "trade", "trades"),
-    `with ${plural(r.independentCounterparties, "verified Pioneer", "different verified Pioneers")}`,
+    `${plural(r.settledTrades, "sale", "sales")} confirmed by their buyers`,
+    `${plural(r.independentCounterparties, "different buyer", "different buyers")} with a linked wallet`,
   ];
   if (r.cities > 0) parts.push(`in ${plural(r.cities, "city", "cities")}`);
   parts.push(`over ${plural(r.daysActive, "day", "days")}`);
-  const sentence = `${parts.join(" ")}.`;
-  return r.problems > 0
-    ? `${sentence} ${plural(r.problems, "trade was", "trades were")} reported as a problem.`
-    : sentence;
+  const sentences = [`${parts[0]}: ${parts.slice(1).join(" ")}.`];
+  if (r.unlinkedCounterparties > 0) {
+    sentences.push(
+      `${plural(r.unlinkedCounterparties, "buyer has", "buyers have")} no linked wallet.`,
+    );
+  }
+  if (r.problems > 0) {
+    sentences.push(`${plural(r.problems, "sale was", "sales were")} reported as a problem.`);
+  }
+  return sentences.join(" ");
 }

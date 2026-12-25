@@ -35,7 +35,10 @@ export interface Renewal {
 }
 
 export interface WalletStatus {
+  /** The wallet they showed to be theirs by paying from it. */
   address: string | null;
+  /** The address they typed in to be paid at, when they have no linked wallet. */
+  payout: string | null;
   /** False until this deployment has its Pi API key. */
   open: boolean;
 }

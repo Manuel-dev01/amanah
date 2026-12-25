@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
@@ -30,6 +30,8 @@ import { PiBrowserSteps } from "./pi-browser-steps";
 import { PersonHead, ProblemDetails, Record } from "./record";
 import { SignInToCount } from "./sign-in-gate";
 import { Button, buttonVariants } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 /**
  * Paying with a button, signed in Pi Wallet. On for Testnet, where spike S1 is
@@ -70,7 +72,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   const locale = useLocale();
 
   const reading = view === "review" || view === "problem";
-  const waiting = intent.status !== "paid" && isBuyer && viewer !== undefined;
+  const waiting = intent.status !== "paid" && isBuyer && viewer !== undefined && !intent.taken;
   useBuyerStage(intent.id, waiting ? (reading ? "seen" : "paying") : null);
 
   // Once more of it arrives that is news, and the amount still owed takes over.
@@ -113,10 +115,18 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     }
   }
 
-  if (intent.status === "paid") return <Sent intent={intent} before={initial} />;
+  if (intent.status === "paid") return <Sent intent={intent} />;
   if (viewer === seller.username) return <Own intent={intent} />;
   if (unseen) {
-    return <Unseen checking={checking} onCheck={lookNow} onNotSent={() => go("review")} />;
+    return (
+      <Unseen
+        id={intent.id}
+        signedIn={Boolean(viewer)}
+        checking={checking}
+        onCheck={lookNow}
+        onNotSent={() => go("review")}
+      />
+    );
   }
   if (intent.underpaidAmount) {
     return (
@@ -153,6 +163,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
       </Screen>
     );
   }
+  if (intent.taken) return <Taken name={seller.username} />;
   if (connecting) {
     const { status, next } = connecting;
     return (
@@ -262,6 +273,9 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     <Screen key="review" arrive={moved} title={t("isThis")} className="gap-2.5" actions={null}>
       <PersonHead trust={seller} />
       <Record trust={seller} onProblem={() => go("problem")} />
+      {!seller.walletLinked && (
+        <Notice tone="care">{t("typedAddress", { name: seller.username })}</Notice>
+      )}
       {/* Not fixed to the bottom: it's tall, and would cover the record it is about. */}
       <Actions className="border-line static -mx-4 mt-auto -mb-4 border-t-2 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -311,7 +325,28 @@ function Own({ intent }: { intent: IntentView }) {
   );
 }
 
-/** Amanah knows a buyer by their wallet. Without one the payment can't count. */
+/** Someone else took this on. Paying it too would be a second payment. */
+function Taken({ name }: { name: string }) {
+  const t = useTranslations("Pay");
+  return (
+    <Screen
+      arrive
+      title={t("title")}
+      className="justify-center"
+      actions={
+        <Link href="/scan" className={buttonVariants()}>
+          {t("scanAgain")}
+        </Link>
+      }
+    >
+      <LineDrawing shape="broken" />
+      <h1 className="text-3xl">{t("takenTitle")}</h1>
+      <p className="text-lg">{t("takenBody", { name })}</p>
+    </Screen>
+  );
+}
+
+/** A linked wallet is what puts a buyer in the main number. */
 function ConnectToCount({
   name,
   onStart,
@@ -326,7 +361,7 @@ function ConnectToCount({
     <Notice className="flex flex-col gap-2.5">
       <p>{t("countNote", { name })}</p>
       <Button size="sm" variant="outline" onClick={() => onStart(wallet)}>
-        {t("homeButton")}
+        {t("linkTitle")}
       </Button>
     </Notice>
   );
@@ -365,10 +400,13 @@ function CopyStep({ label, value, small }: { label: string; value: string; small
 function HandSteps({
   intent,
   amount,
+  needsMemo,
   outside,
 }: {
   intent: IntentView;
   amount: string;
+  /** False when the amount itself says which request this pays. */
+  needsMemo: boolean;
   /** Not in Pi Browser, where Pi Wallet's page doesn't open. */
   outside: boolean;
 }) {
@@ -385,9 +423,9 @@ function HandSteps({
         <HandStep number={1} text={t("handAddress", { name })}>
           <CopyStep label={t("stepAddress", { name })} value={intent.sellerWallet} small />
         </HandStep>
-        <HandStep number={2} text={t("handDetails")}>
+        <HandStep number={2} text={needsMemo ? t("handDetails") : t("handExact", { name })}>
           <CopyStep label={t("stepAmount")} value={`${amount} Pi`} />
-          <CopyStep label={t("stepMemo")} value={intent.memo} />
+          {needsMemo && <CopyStep label={t("stepMemo")} value={intent.memo} />}
         </HandStep>
         <HandStep number={3} text={t(outside ? "handOpenOutside" : "handOpen")}>
           {!outside && (
@@ -403,9 +441,21 @@ function HandSteps({
         </HandStep>
         <HandStep number={4} text={t("handBack")} />
       </ol>
-      <Notice tone="care">
-        <b>{t("memoTitle")}</b> {t("memoBody")}
-      </Notice>
+      {needsMemo ? (
+        <Notice tone="care">
+          <b>{t("memoTitle")}</b> {t("memoBody")}
+        </Notice>
+      ) : (
+        <details className="border-y">
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold">
+            {t("memoInstead")}
+          </summary>
+          <div className="flex flex-col gap-2.5 pb-3.5">
+            <p>{t("memoInsteadBody", { amount: intent.amount })}</p>
+            <CopyStep label={t("stepMemo")} value={intent.memo} />
+          </div>
+        </details>
+      )}
     </>
   );
 }
@@ -449,7 +499,6 @@ function ByHand({
   children: ReactNode;
 }) {
   const t = useTranslations("Pay");
-  const name = intent.seller.username;
   return (
     <Screen
       arrive
@@ -480,8 +529,13 @@ function ByHand({
       )}
       <p>{t("byHandIntro")}</p>
       {children}
-      {outside && <Notice>{t("countOutside", { name })}</Notice>}
-      <HandSteps intent={intent} amount={intent.amount} outside={outside} />
+      {outside && <Notice>{t("countOutside")}</Notice>}
+      <HandSteps
+        intent={intent}
+        amount={intent.payAmount ?? intent.amount}
+        needsMemo={!intent.payAmount}
+        outside={outside}
+      />
       <Final>{t("finalCheck")}</Final>
     </Screen>
   );
@@ -516,16 +570,20 @@ function Owe({
       <h1 className="text-3xl">{t("owe", { name, received, asked: intent.amount })}</h1>
       <ProgressLine at={Number(received) / Number(intent.amount)} />
       <p className="text-lg">{t("oweBody", { rest })}</p>
-      <HandSteps intent={intent} amount={rest} outside={outside} />
+      <HandSteps intent={intent} amount={rest} needsMemo outside={outside} />
     </Screen>
   );
 }
 
 function Unseen({
+  id,
+  signedIn,
   checking,
   onCheck,
   onNotSent,
 }: {
+  id: string;
+  signedIn: boolean;
   checking: boolean;
   onCheck: () => void;
   onNotSent: () => void;
@@ -554,41 +612,87 @@ function Unseen({
       <Notice tone="care">
         <b>{t("notTwice")}</b> {t("notTwiceBody")}
       </Notice>
+      {signedIn && <WhichWallet id={id} onNamed={onCheck} />}
     </Screen>
   );
 }
 
-function Sent({ intent, before }: { intent: IntentView; before: IntentView }) {
+/** For payments sent without the exact amount or the memo. */
+function WhichWallet({ id, onNamed }: { id: string; onNamed: () => void }) {
   const t = useTranslations("Pay");
-  const trust = useTranslations("Trust");
+  const errorText = useErrorText();
+  const [address, setAddress] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/intents/${id}/payer`, { method: "PUT", json: { address } });
+      onNamed();
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-2.5 border-t pt-4">
+      <Label htmlFor="payer">{t("whichWallet")}</Label>
+      <p id="payer-hint" className="text-sm">
+        {t("whichWalletBody")}
+      </p>
+      <Input
+        id="payer"
+        maxLength={100}
+        autoComplete="off"
+        value={address}
+        onChange={(event) => {
+          setError(null);
+          setAddress(event.target.value.replace(/\s/g, ""));
+        }}
+        aria-invalid={error !== null}
+        aria-describedby="payer-hint"
+        className="text-base"
+      />
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <Button type="submit" size="sm" variant="outline" disabled={busy || !address}>
+        {t("lookFor")}
+      </Button>
+    </form>
+  );
+}
+
+function Sent({ intent }: { intent: IntentView }) {
+  const t = useTranslations("Pay");
+  const words = useTranslations("Trade");
   const common = useTranslations("Common");
-  const name = intent.seller.username;
-  const count = intent.seller.independentCounterparties;
-  const mine = intent.trade !== null;
-  const joined = mine && count > before.seller.independentCounterparties;
+  const { seller, trade } = intent;
+  const name = seller.username;
+  const next = !trade
+    ? t("cantAnswer")
+    : seller.team
+      ? words("teamSale")
+      : trade.counted
+        ? t("after", { name })
+        : words("notCounted");
   return (
     <div className="flex flex-1 flex-col">
       <PaidBanner title={t("paid")} sum={t("paidTo", { amount: intent.amount, name })} />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-3 px-4 py-4">
-          <People count={count} problems={intent.seller.problems} fresh={joined} />
-          <h2 className="text-3xl">
-            {joined ? t("buyerNumber", { number: count }) : trust("people", { count })}
-          </h2>
-          <p>
-            {joined
-              ? t("joined", { name })
-              : t(intent.trade?.repeat ? "repeat" : "arrived", { name })}
-          </p>
-          {mine && <Notice>{t("after")}</Notice>}
+          <People count={seller.independentCounterparties} problems={seller.problems} />
+          <h2 className="text-3xl">{t(trade ? "waitGoods" : "arrived")}</h2>
+          <p className="text-lg">{next}</p>
         </div>
         <Actions>
           <Link href="/" className={buttonVariants()}>
             {common("done")}
           </Link>
-          {intent.trade && (
+          {trade && (
             <Link
-              href={`/trades/${intent.trade.id}`}
+              href={`/trades/${trade.id}`}
               className={buttonVariants({ variant: "link", size: "sm" })}
             >
               {t("seeTrade")}

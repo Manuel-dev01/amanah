@@ -1,6 +1,6 @@
 /**
- * The drawing behind every trust record: one person for each different verified
- * buyer, drawn with a single line that never lifts. Pure functions that return
+ * The drawing behind every trust record: one person for each different buyer
+ * who spoke for a sale, drawn with a single line that never lifts. Pure functions that return
  * SVG path data, so the app, the share card and the landing page all match.
  *
  * Nobody here is a portrait. People take turns through a fixed order, so

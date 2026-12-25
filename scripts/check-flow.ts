@@ -9,7 +9,7 @@ const base = process.argv[2] ?? "http://localhost:3111";
 if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) {
   throw new Error("This only runs against a local server.");
 }
-// Both verified, because only trades between verified people count.
+// Both have linked their wallets, so what the buyer says counts in full.
 const SELLER = "demo_buyer_3";
 const BUYER = "demo_buyer_7";
 
@@ -51,6 +51,49 @@ async function trade(item: string): Promise<string> {
   const [mine] = (await ok(BUYER, "GET", "/api/me")).trades;
   assert.equal(mine.item, item);
   return mine.id;
+}
+
+/** Paying without a memo, and what each word does to the record. */
+async function word(run: string) {
+  const record = () => ok(null, "GET", `/api/v1/trust/${SELLER}`);
+  const before = await record();
+  const item = `Hat ${run}`;
+  const request = await ok(SELLER, "POST", "/api/intents", { amount: "3", item });
+  assert.match(request.payAmount, /^3\.00\d\d$/);
+  const pay = (body: object) =>
+    ok(BUYER, "POST", "/api/dev/pay", { id: request.id, memo: false, ...body });
+  await ok(BUYER, "POST", `/api/intents/${request.id}/stage`, { stage: "paying" });
+  const other = await ok("demo_buyer_9", "GET", `/api/intents/${request.id}`);
+  assert.ok(other.taken);
+  step("a second buyer is told that someone else is paying");
+  assert.equal((await pay({ amount: request.payAmount })).settled, 1);
+  step("the uneven amount finds its request without a memo");
+  const paid = await record();
+  assert.deepEqual(
+    [paid.settledTrades, paid.unconfirmed],
+    [before.settledTrades, before.unconfirmed + 1],
+  );
+  const [mine] = (await ok(BUYER, "GET", "/api/me")).trades;
+  assert.deepEqual([mine.item, mine.status], [item, "rate"]);
+  await ok(BUYER, "PUT", `/api/trades/${mine.id}/rating`, { value: "good" });
+  const after = await record();
+  assert.deepEqual(
+    [after.settledTrades, after.unconfirmed],
+    [before.settledTrades + 1, before.unconfirmed],
+  );
+  step("the record grows when the buyer says it arrived, not when the Pi does");
+}
+
+/** A record is private until its owner says otherwise. */
+async function consent() {
+  const show = (recordPublic: boolean) => ok(SELLER, "PATCH", "/api/me", { recordPublic });
+  await show(false);
+  const hidden = await call(null, "GET", `/api/v1/trust/${SELLER}`);
+  assert.deepEqual([hidden.status, hidden.json.reason], [403, "record_private"]);
+  assert.equal((await fetch(`${base}/api/card/${SELLER}`)).status, 404);
+  await show(true);
+  await ok(null, "GET", `/api/v1/trust/${SELLER}`);
+  step("a private record is hidden from the page, the image and the API");
 }
 
 /** Pro that renews by itself, against a pretend subscription contract. */
@@ -114,10 +157,12 @@ async function main() {
   const run = Date.now().toString(36);
   const record = () => ok(null, "GET", `/api/v1/trust/${SELLER}`);
 
+  await consent();
+  await word(run);
   const good = await trade(`Cap ${run}`);
   step("request made, paid in two parts, settled");
   await ok(BUYER, "PUT", `/api/trades/${good}/rating`, { value: "good" });
-  step("buyer says it went well");
+  step("buyer says it arrived");
   assert.equal((await call(null, "GET", `/api/trades/${good}`)).status, 401);
   assert.ok((await call("demo_buyer_9", "GET", `/api/trades/${good}`)).status >= 400);
   step("strangers can't open the trade");
@@ -165,10 +210,13 @@ async function main() {
   const shield = await ok(BUYER, "POST", "/api/shield", {
     text: `I paid but it is on hold, ship it and the money will drop. Order ${run}`,
     locale: "en",
+    askAi: true,
   });
   assert.equal(shield.source, "ai");
   assert.equal(shield.verdict, "likely_scam");
-  step("Scam Shield uses the AI for signed-in people");
+  const basic = await ok(BUYER, "POST", "/api/shield", { text: `Is it new? ${run}`, locale: "en" });
+  assert.deepEqual([basic.source, basic.aiSkipped], ["rules", "not_asked"]);
+  step("Scam Shield asks the AI only when someone agreed to that");
 
   const draft = await ok(SELLER, "POST", "/api/listings/draft", {
     words: "brown leather wallet, three card slots",

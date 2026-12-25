@@ -57,12 +57,24 @@ export function ShieldForm() {
     }
   }
 
+  /**
+   * The phone has the basic answer already, so nobody waits for this. It only
+   * counts in the weekly totals, which take signed-in people. The words aren't saved.
+   */
+  function count(words: string) {
+    if (!viewer || !words.trim() || words.trim() === t("example")) return;
+    api("/api/shield", { method: "POST", json: { text: words, images: [], locale } }).catch(
+      (failure) => console.warn("[shield]", failure),
+    );
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     void check();
   }
 
-  async function check() {
+  /** The AI only reads it once someone has agreed to send it there. */
+  async function check(askAi = false) {
     if (text.trim() === "" && images.length === 0) return setError(t("empty"));
     setError(null);
     // Strip a pasted passphrase here, so it never leaves the phone.
@@ -79,22 +91,19 @@ export function ShieldForm() {
       redacted: clean.redacted,
     });
     if (verdict === "likely_scam") {
-      // The answer is clear, so nobody waits. It still counts in the weekly
-      // totals, which take signed-in people only. The words aren't saved.
-      if (viewer && text.trim() !== t("example")) {
-        api("/api/shield", {
-          method: "POST",
-          json: { text: clean.text, images: [], locale },
-        }).catch((failure) => console.warn("[shield]", failure));
-      }
+      count(clean.text);
       return setResult(local("clear_pattern"));
+    }
+    if (!askAi) {
+      count(clean.text);
+      return setResult(local(viewer ? "not_asked" : "signed_out"));
     }
 
     setBusy(true);
     try {
       const answer = await api<ShieldResult>("/api/shield", {
         method: "POST",
-        json: { text: clean.text, images, locale, counterparty: counterparty() },
+        json: { text: clean.text, images, locale, counterparty: counterparty(), askAi },
         timeout: 100_000,
       });
       setResult({ ...answer, redacted: answer.redacted || clean.redacted });
@@ -115,6 +124,7 @@ export function ShieldForm() {
         result={result}
         onBack={() => setResult(null)}
         onAgain={() => void check()}
+        onAskAi={() => void check(true)}
         onAnother={() => {
           setResult(null);
           setText("");
@@ -212,12 +222,14 @@ function Result({
   result,
   onBack,
   onAgain,
+  onAskAi,
   onAnother,
 }: {
   result: ShieldResult;
   onBack: () => void;
   /** Checks the same message once more. */
   onAgain: () => void;
+  onAskAi: () => void;
   onAnother: () => void;
 }) {
   const t = useTranslations("Shield");
@@ -229,6 +241,7 @@ function Result({
   const signIn = useSignIn();
   const { verdict, aiSkipped } = result;
   const signedOut = result.source === "rules" && aiSkipped === "signed_out";
+  const canAsk = aiSkipped === "not_asked";
   const { shape, band } = LOOK[verdict];
   const scam = verdict === "likely_scam";
   const reasons =
@@ -251,6 +264,8 @@ function Result({
     <Button onClick={() => signIn.start().then((done) => done && onAgain())} disabled={signIn.busy}>
       {signIn.busy ? signInText("busy") : signInText("button")}
     </Button>
+  ) : verdict === "unchecked" && canAsk ? (
+    <Button onClick={onAskAi}>{t("askButton")}</Button>
   ) : verdict === "unchecked" ? (
     <Button onClick={onBack}>{common("retry")}</Button>
   ) : counterparty() ? (
@@ -286,16 +301,26 @@ function Result({
       <div className={cn("-mx-4 flex flex-col gap-2 px-4 pt-3.5 pb-4", band)}>
         <LineDrawing shape={shape} className="w-31" />
         <h1 className={cn("text-3xl", scam && "text-problem")}>
-          {t(verdict === "unchecked" && signedOut ? "pictureSignedOut" : verdict)}
+          {t(
+            verdict !== "unchecked"
+              ? verdict
+              : signedOut
+                ? "pictureSignedOut"
+                : canAsk
+                  ? "pictureAsk"
+                  : "unchecked",
+          )}
         </h1>
         <p>
           {verdict !== "unchecked"
             ? t(`${verdict}Body`)
             : signedOut
               ? t("pictureSignedOutBody")
-              : aiSkipped === "daily_limit"
-                ? t("pictureLimitBody")
-                : t("uncheckedBody")}
+              : canAsk
+                ? t("pictureAskBody")
+                : aiSkipped === "daily_limit"
+                  ? t("pictureLimitBody")
+                  : t("uncheckedBody")}
         </p>
       </div>
       {result.redacted && (
@@ -319,10 +344,23 @@ function Result({
           ))}
         </ul>
       )}
-      <Notice>
-        <h2 className="text-soft font-sans text-sm font-bold tracking-normal">{t("next")}</h2>
-        <p className="text-lg font-semibold">{result.nextStep ?? t(`nextStep.${verdict}`)}</p>
-      </Notice>
+      {!(verdict === "unchecked" && canAsk) && (
+        <Notice>
+          <h2 className="text-soft font-sans text-sm font-bold tracking-normal">{t("next")}</h2>
+          <p className="text-lg font-semibold">{result.nextStep ?? t(`nextStep.${verdict}`)}</p>
+        </Notice>
+      )}
+      {canAsk && (
+        <section className="flex flex-col gap-2.5 border-t pt-4">
+          {verdict !== "unchecked" && <h2 className="text-xl">{t("askTitle")}</h2>}
+          <p className="text-sm">{t("askBody")}</p>
+          {verdict !== "unchecked" && (
+            <Button variant="outline" size="sm" onClick={onAskAi}>
+              {t("askButton")}
+            </Button>
+          )}
+        </section>
+      )}
       {result.source === "rules" && aiSkipped !== "clear_pattern" && verdict !== "unchecked" && (
         <p className="text-soft text-sm">
           {aiSkipped === "daily_limit" ? t("dailyLimit") : t("basicOnly")}

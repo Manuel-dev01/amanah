@@ -16,7 +16,8 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
       <h1>Trust API for developers</h1>
       <p>
         Check a Pi seller&apos;s record from your own app or AI agent before anyone pays. Records
-        come only from settled on-chain trades between verified people.
+        come only from on-chain sales whose buyer said how it went, and only from people who made
+        their record public.
       </p>
 
       <h2>Get a trust record</h2>
@@ -25,29 +26,33 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
 
 {
   "username": "amina_stores",
-  "verified": true,
+  "walletLinked": true,
   "canBePaid": true,
   "memberSince": "2026-11-14T09:12:00.000Z",
   "city": "Lagos",
   "independentCounterparties": 23,
-  "settledTrades": 28,
+  "unlinkedCounterparties": 2,
+  "settledTrades": 30,
+  "unconfirmed": 1,
   "cities": 6,
   "daysActive": 41,
   "problems": 0,
   "latestProblem": null,
   "score": 86.1,
-  "explanation": "28 trades with 23 different verified Pioneers in 6 cities over 41 days.",
+  "explanation": "30 sales confirmed by their buyers: 23 different buyers with a linked wallet in 6 cities over 41 days. 2 buyers have no linked wallet.",
   "network": "${PI_NETWORK}",
   "url": "${siteUrl()}/u/amina_stores"
 }`}</code>
       </pre>
       <p>
-        No key needed. Limit: 60 requests a minute. <code>independentCounterparties</code> is the
-        number that is hardest to fake, so show that one first. When <code>network</code> is{" "}
-        <code>testnet</code>, the record comes from Test Pi and proves nothing about anyone. Someone
-        with no trades is unknown, not untrustworthy. <code>canBePaid</code> is false until the
-        person connects a wallet. After a reported problem, <code>latestProblem</code> has{" "}
-        <code>at</code>, <code>reason</code> and <code>state</code>.
+        No key needed. Limit: 60 requests a minute. <code>independentCounterparties</code> counts
+        different buyers with a linked wallet who say it arrived. It is the hardest to fake, so show
+        that one first. <code>unconfirmed</code> sales are paid, but the buyer hasn&apos;t said
+        anything yet. When <code>network</code> is <code>testnet</code>, the record comes from Test
+        Pi and proves nothing about anyone. Someone with no trades is unknown, not untrustworthy.{" "}
+        <code>canBePaid</code> is false until the person adds a wallet. Someone who keeps their
+        record private gives <code>record_private</code>. After a reported problem,{" "}
+        <code>latestProblem</code> has <code>at</code>, <code>reason</code> and <code>state</code>.
       </p>
 
       {terms && (
@@ -82,7 +87,7 @@ PAYMENT-REQUIRED: eyJ4NDAyVmVyc2lvbiI6Miwi...
           <p>
             The report has the trust record, the last 12 months, a proof to check it with, and{" "}
             <code>signals</code>: <code>well_known</code>, <code>no_record</code>,{" "}
-            <code>wallet_not_confirmed</code>, <code>new_here</code>, <code>few_buyers</code>,{" "}
+            <code>wallet_not_linked</code>, <code>new_here</code>, <code>few_buyers</code>,{" "}
             <code>recent_problem</code>, <code>unanswered_problem</code> and{" "}
             <code>quiet_lately</code>. You pay nothing for a name that doesn&apos;t exist.
           </p>
@@ -92,7 +97,7 @@ PAYMENT-REQUIRED: eyJ4NDAyVmVyc2lvbiI6Miwi...
             <code>{`GET ${base}/api/v1/proof/{username}
 
 {
-  "record": "{\\"v\\":1,\\"network\\":\\"testnet\\",...}",
+  "record": "{\\"v\\":2,\\"network\\":\\"testnet\\",...}",
   "salt": "9f2c...",
   "path": ["41d0...", "c77a..."],
   "root": "5be1...",
@@ -118,10 +123,11 @@ Authorization: Bearer amn_...
 { "seller": "amina_stores", "amount": "12.5", "item": "Brown shoes" }`}</code>
       </pre>
       <p>
-        Returns a <code>pay_url</code> to open in Pi Browser. This moves no money: a person approves
-        the payment in their own wallet. Amounts are text, with up to 7 decimals. A request can be
-        paid for an hour, and a seller can have 50 open at once from the API. We give out API keys
-        by hand for now.
+        Returns a <code>pay_url</code> to open in Pi Browser, and a <code>pay_amount</code> for
+        paying by hand: a little more than you asked, so the payment can be recognised without a
+        memo. This moves no money: a person approves the payment in their own wallet. Amounts are
+        text, with up to 7 decimals. A request can be paid for an hour, and a seller can have 50
+        open at once from the API. We give out API keys by hand for now.
       </p>
 
       <h2>MCP server for AI agents</h2>
@@ -148,8 +154,8 @@ Authorization: Bearer amn_...
 
       <h2>Errors</h2>
       <p>
-        Errors are JSON with a stable <code>reason</code>, such as <code>user_not_found</code> or{" "}
-        <code>rate_limited</code>.
+        Errors are JSON with a stable <code>reason</code>, such as <code>user_not_found</code>,{" "}
+        <code>record_private</code> or <code>rate_limited</code>.
       </p>
     </Prose>
   );

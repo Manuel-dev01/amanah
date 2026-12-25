@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { Address, hash, Operation, StrKey, xdr, type Keypair } from "@stellar/stellar-sdk";
-import { desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { ContractCallError, rpcServer, sendOperation } from "@/lib/chain/soroban";
 import { schema, type Db } from "@/lib/db";
 import { network as currentNetwork, type NetworkConfig } from "@/lib/pi/network";
@@ -21,10 +21,10 @@ const SALT = hash(Buffer.from("amanah trust anchor 1"));
 
 /** Exactly what gets fingerprinted, so keep the order and the names. */
 export interface AnchoredRecord {
-  v: 1;
+  v: 2;
   network: string;
   username: string;
-  verified: boolean;
+  walletLinked: boolean;
   people: number;
   trades: number;
   problems: number;
@@ -96,15 +96,15 @@ async function currentRecords(db: Db, net: NetworkConfig) {
     .select({ user: users, score: trustScores })
     .from(trustScores)
     .innerJoin(users, eq(users.id, trustScores.userId))
-    .where(isNull(users.deletedAt))
+    .where(and(isNull(users.deletedAt), isNotNull(users.recordPublicAt)))
     .orderBy(users.id);
   return rows.map(({ user, score }) => ({
     userId: user.id,
     record: JSON.stringify({
-      v: 1,
+      v: 2,
       network: net.id,
       username: user.username,
-      verified: user.verifiedAt !== null,
+      walletLinked: user.walletAddress !== null && user.verifiedAt !== null,
       people: score.independentCounterparties,
       trades: score.settledTrades,
       problems: score.problems,

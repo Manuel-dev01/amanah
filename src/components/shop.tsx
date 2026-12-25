@@ -11,7 +11,7 @@ import { useWallet } from "@/lib/client/use-wallet";
 import type { ListingDraft } from "@/lib/listings/copilot";
 import type { ListingView, MyListings } from "@/lib/listings/service";
 import { isPositiveAmount } from "@/lib/money";
-import { ConnectFirst } from "./connect-wallet";
+import { AddWalletFirst } from "./connect-wallet";
 import { Screen, TabScreen, TabTitle } from "./frame";
 import { Icon } from "./icons";
 import { ListingPhoto } from "./listing-photo";
@@ -114,6 +114,9 @@ function MyThings({
                 <div className="min-w-0 flex-1 basis-24">
                   <p className="font-bold break-words">{item.title}</p>
                   <p className="display text-xl">{common("pi", { amount: item.price })}</p>
+                  {item.hidden && (
+                    <p className="text-problem text-sm font-semibold">{t("hidden")}</p>
+                  )}
                 </div>
                 <Button
                   size="icon"
@@ -150,7 +153,7 @@ function MyThings({
         </ul>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}
-      {items.length > 0 && wallet && !wallet.address && wallet.open && <ConnectFirst />}
+      {items.length > 0 && wallet && !wallet.address && !wallet.payout && <AddWalletFirst />}
       <Button onClick={onAdd} disabled={full}>
         <Icon name="plus" />
         {t("add")}
@@ -413,6 +416,9 @@ function AddThing({
             {t("priceHint")}
           </p>
         </div>
+        <Link href="/terms" className="text-soft self-start py-3 text-sm underline">
+          {t("rules")}
+        </Link>
       </Screen>
     </form>
   );

@@ -18,6 +18,15 @@ export class ApiFailure extends Error {
 const READ_MS = 20_000;
 const WRITE_MS = 45_000;
 
+/** Who is asking. For the few requests that don't bring back JSON. */
+export function credentials(headers = new Headers()): Headers {
+  const persona = getPersona();
+  const session = getSession();
+  if (persona) headers.set(DEV_PERSONA_HEADER, persona);
+  else if (session) headers.set("authorization", `Bearer ${session.token}`);
+  return headers;
+}
+
 /**
  * Every call to our API goes through here, so credentials are attached in one
  * place. A bearer token, never a cookie: iOS blocks those inside the Pi Browser
@@ -27,11 +36,8 @@ export async function api<T>(
   path: string,
   { json, timeout, signal, ...init }: RequestInit & { json?: unknown; timeout?: number } = {},
 ): Promise<T> {
-  const headers = new Headers(init.headers);
-  const persona = getPersona();
+  const headers = credentials(new Headers(init.headers));
   const session = getSession();
-  if (persona) headers.set(DEV_PERSONA_HEADER, persona);
-  else if (session) headers.set("authorization", `Bearer ${session.token}`);
   if (json !== undefined) headers.set("content-type", "application/json");
 
   // By hand, because AbortSignal.any is missing in older phone browsers.

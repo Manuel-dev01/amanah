@@ -18,23 +18,31 @@ const paid = new Map<string, ChainPayment[]>();
 export const POST = handle(async (request: Request) => {
   if (!devPersonasEnabled()) throw new ApiError("not_found");
   const viewer = await requireViewer(request);
-  const { id, amount } = await readJson(
+  const { id, amount, memo, wallet } = await readJson(
     request,
-    z.object({ id: z.string(), amount: z.string().optional() }),
+    z.object({
+      id: z.string(),
+      amount: z.string().optional(),
+      /** False for someone who left the memo out. */
+      memo: z.boolean().default(true),
+      /** For people who haven't linked one. */
+      wallet: z.string().optional(),
+    }),
   );
+  const from = viewer.walletAddress ?? wallet;
   const db = await getDb();
   const intent = await getIntent(db, id);
-  if (!intent || !viewer.walletAddress) throw new ApiError("not_found");
+  if (!intent || !from) throw new ApiError("not_found");
   if (intent.sellerId === viewer.id) throw new ApiError("conflict", "own_request");
   const payments = [
     ...(paid.get(id) ?? []),
     {
       id: `dev-${randomBytes(6).toString("hex")}`,
       txHash: `dev${randomBytes(30).toString("hex")}`,
-      from: viewer.walletAddress,
+      from,
       to: intent.sellerWallet,
       amount: amount ?? intent.amount,
-      memo: memoFor(intent.shortCode),
+      memo: memo ? memoFor(intent.shortCode) : null,
       ledger: null,
       createdAt: new Date(),
     },

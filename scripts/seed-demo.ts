@@ -42,6 +42,7 @@ async function main() {
         walletAddress: wallet(username),
         verifiedAt: new Date(now - 90 * DAY),
         createdAt: new Date(now - 90 * DAY),
+        recordPublicAt: new Date(now - 80 * DAY),
         ...over,
       })
       .returning();
@@ -55,6 +56,8 @@ async function main() {
     daysAgo: number,
     amount: string,
     n: number,
+    /** Most buyers say that it arrived. Some haven't answered yet. */
+    arrived = true,
   ) => {
     const shortCode = newShortCode();
     const settledAt = new Date(now - daysAgo * DAY);
@@ -77,15 +80,20 @@ async function main() {
         intentId: id,
         network: "testnet",
         buyerId: buyer.id,
-        buyerWallet: buyer.walletAddress!,
+        buyerWallet: buyer.walletAddress ?? wallet(buyer.username),
         sellerId: seller.id,
         amount,
         txHash: sha(id).toString("hex"),
         memo: memoFor(shortCode),
         settledAt,
-        bothVerified: Boolean(buyer.verifiedAt && seller.verifiedAt),
+        buyerLinked: buyer.walletAddress !== null,
       })
       .returning();
+    if (arrived) {
+      await db
+        .insert(schema.ratings)
+        .values({ tradeId: created.id, raterId: buyer.id, value: "good" });
+    }
     return created;
   };
 
@@ -99,8 +107,18 @@ async function main() {
   await addUser("no_wallet", {
     walletAddress: null,
     verifiedAt: null,
+    recordPublicAt: null,
     createdAt: new Date(now),
   });
+  // Gets paid at an address they typed in, and keeps their record private.
+  const typed = await addUser("kofi_typed", {
+    walletAddress: null,
+    verifiedAt: null,
+    payoutAddress: wallet("kofi_typed"),
+    recordPublicAt: null,
+    city: "Accra",
+  });
+  const team = await addUser("amanah_team", { isTeam: true });
   const buyers = [tunde];
   for (let i = 1; i <= 22; i++) {
     buyers.push(
@@ -112,12 +130,8 @@ async function main() {
   }
 
   for (const [i, buyer] of buyers.entries()) {
-    const sale = await trade(buyer, amina, 1 + i * 1.8, `${5 + ((i * 7) % 20)}`, i);
-    if (i % 3 === 0) {
-      await db
-        .insert(schema.ratings)
-        .values({ tradeId: sale.id, raterId: buyer.id, value: "good" });
-    }
+    const arrived = i !== 1 && i % 6 !== 0;
+    const sale = await trade(buyer, amina, 1 + i * 1.8, `${5 + ((i * 7) % 20)}`, i, arrived);
     if (i === 1) {
       await db.insert(schema.disputes).values({
         tradeId: sale.id,
@@ -128,6 +142,10 @@ async function main() {
         createdAt: new Date(sale.settledAt.getTime() + DAY),
       });
     }
+  }
+  for (let i = 1; i <= 2; i++) {
+    const guest = await addUser(`demo_guest_${i}`, { walletAddress: null, verifiedAt: null });
+    await trade(guest, amina, 4 + i, "6", i);
   }
   for (let i = 0; i < 5; i++) await trade(buyers[i], amina, 3 + i * 5, "8", i + 2);
   for (let i = 5; i < 11; i++) await trade(buyers[i], linh, 2 + i, "12.5", i);
@@ -145,6 +163,12 @@ async function main() {
     price: "18.5",
   });
 
+  await createListing(db, team, {
+    title: "A thank-you from the team",
+    description: "For trying out Amanah. It never counts on a record.",
+    price: "0.1",
+  });
+
   const tricks = [["passphrase", "urgency"], ["guaranteed_return"], ["fake_proof"], ["passphrase"]];
   for (let i = 0; i < 34; i++) {
     const verdict = i % 3 === 0 ? "safe" : i % 5 === 0 ? "caution" : "likely_scam";
@@ -160,7 +184,7 @@ async function main() {
     });
   }
 
-  for (const user of [amina, linh, ...buyers]) await recomputeTrust(db, user.id);
+  for (const user of [amina, linh, typed, ...buyers]) await recomputeTrust(db, user.id);
   // A pretend fingerprint, so the check shows up. It says "doesn't match", because
   // the real blockchain knows nothing about these people.
   await anchorRecords(db, null, new Date(), undefined, async () => ({
@@ -168,7 +192,9 @@ async function main() {
     number: 0,
     txid: "demo",
   }));
-  console.log("Seeded. Test users: amina_stores, tunde_buys, linh_shop, new_pioneer, no_wallet");
+  console.log(
+    "Seeded. Test users: amina_stores, tunde_buys, linh_shop, new_pioneer, no_wallet, kofi_typed",
+  );
 }
 
 main().then(

@@ -19,7 +19,7 @@ const STYLE: Record<Exclude<Locale, "en">, string> = {
   tl: "Filipino (Tagalog) the way people in the Philippines really text and shop: natural Taglish (puwede, huwag, message), not deep or literary words. Keep these English words: wallet, passphrase, seller, buyer, record, trade, scam, link, code, invite, screenshot. Use mo/ka, friendly but respectful.",
   ko: "Korean in the friendly 해요 style. passphrase = 비밀구절. wallet = 지갑. Pioneer = 파이오니어. Scam Shield = 스캠 실드. trading record = 거래 기록. trade = 거래. seller = 판매자. buyer = 구매자. Never use 당신; leave out the subject instead. Instructions to the reader end in -세요, short button labels in -하기 or a noun. Add particles that work after any name, such as {name}님.",
   hi: "Hindi in Devanagari, simple spoken Hindi using आप, with the English loanwords people really use written in Devanagari: वॉलेट, पासफ़्रेज़, पेमेंट, स्कैन, लिंक, कोड, स्कैम, रिकॉर्ड. Avoid heavy Sanskrit words. seller = सेलर, buyer = खरीदार. Avoid gendered verb forms for the reader where possible.",
-  pcm: "Nigerian Pidgin (Naijá) as people in Lagos and Accra write it on WhatsApp: simple spelling without accents (this, the, that, dey, when, their), warm and clear. Keep these English words: wallet, passphrase, seller, buyer, record, trade, scam, link, code, invite, verified. Don't overdo it: it must read easily and stay respectful.",
+  pcm: "Nigerian Pidgin (Naijá) as people in Lagos and Accra write it on WhatsApp: simple spelling without accents (this, the, that, dey, when, their), warm and clear. Keep these English words: wallet, passphrase, seller, buyer, record, trade, scam, link, code, invite, linked. Don't overdo it: it must read easily and stay respectful.",
 };
 
 const RULES = `You translate the texts of Amanah, a phone app where people who buy and sell with the Pi cryptocurrency check each other's trading record before they pay.
@@ -31,6 +31,8 @@ Rules:
 - Placeholders such as {name} stay exactly as they are. In ICU messages such as {count, plural, =0 {...} one {# sale} other {# sales}} keep the name, the word "plural", the # signs and every =0 branch, translate only the words inside branches, write =1 instead of one, and leave =1 out if the language doesn't need it ("other" is always required).
 - An apostrophe followed by a brace breaks the format, so never write '{.
 - Keys tell you where a text appears. "Shield.example" is a made-up scam message: it must still promise 20 Pi back for 10 Pi and ask for the wallet passphrase.
+- "It arrived" and "say it arrived" are about the goods the buyer paid for, never about the money.
+- "Wallet linked" only means that someone paid from that wallet once. Never translate it as verified, confirmed or trusted.
 - Use the same word for the same thing everywhere.`;
 
 const flatten = (tree: Tree, prefix = ""): Flat =>
@@ -126,8 +128,8 @@ async function main() {
   const english = flatten(shape);
   const known = existsSync(file) ? flatten(JSON.parse(readFileSync(file, "utf8")) as Tree) : {};
   const missing = Object.keys(english).filter((key) => !(key in known));
-  const chunks = Array.from({ length: Math.ceil(missing.length / 35) }, (_, i) =>
-    missing.slice(i * 35, i * 35 + 35),
+  const chunks = Array.from({ length: Math.ceil(missing.length / 18) }, (_, i) =>
+    missing.slice(i * 18, i * 18 + 18),
   );
   const drafted = Object.assign(
     {},

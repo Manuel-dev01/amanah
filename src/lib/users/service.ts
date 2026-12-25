@@ -3,19 +3,28 @@ import { randomBytes } from "node:crypto";
 import { and, eq, or } from "drizzle-orm";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
+import { GONE } from "@/lib/users/gone";
 import { retireAddresses } from "@/lib/shops/service";
 
 const { users, intents, trades, ratings, disputes, trustScores, scamChecks, notifications } =
   schema;
-/** Stands in for text and addresses that someone deleted. */
-export const GONE = "deleted";
 
 export async function updateSettings(
   db: Db,
   user: User,
-  changes: Partial<Pick<User, "city" | "notifyPayments" | "notifyProblems">>,
+  changes: Partial<
+    Pick<User, "city" | "notifyPayments" | "notifyProblems" | "payoutAddress" | "recordPublicAt">
+  >,
 ) {
   await db.update(users).set(changes).where(eq(users.id, user.id));
+}
+
+/** Remembers that someone was here today. Only the day, never what they did. */
+export async function noteVisit(db: Db, user: User, now = new Date()) {
+  await db
+    .insert(schema.visits)
+    .values({ userId: user.id, day: now.toISOString().slice(0, 10) })
+    .onConflictDoNothing();
 }
 
 /**
@@ -47,6 +56,12 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
       .set({ sellerWallet: GONE, item: null })
       .where(eq(intents.sellerId, user.id));
     await tx.update(intents).set({ buyerId: null }).where(eq(intents.buyerId, user.id));
+    await tx
+      .update(intents)
+      .set({ claimedBy: null, payerAddress: null })
+      .where(eq(intents.claimedBy, user.id));
+    await tx.delete(schema.visits).where(eq(schema.visits.userId, user.id));
+    await tx.delete(schema.listingReports).where(eq(schema.listingReports.reporterId, user.id));
     await tx.update(intents).set({ creatorId: null }).where(eq(intents.creatorId, user.id));
     await tx.update(trades).set({ buyerWallet: GONE }).where(eq(trades.buyerId, user.id));
     await tx.update(ratings).set({ note: null }).where(eq(ratings.raterId, user.id));
@@ -76,6 +91,8 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
         piUid: anonymous,
         username: anonymous,
         walletAddress: null,
+        payoutAddress: null,
+        recordPublicAt: null,
         locale: null,
         city: null,
         proUntil: null,

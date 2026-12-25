@@ -6,25 +6,29 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { checkIntents, openRequests, recentTrades, watchableIntents } from "@/lib/intents/service";
+import { teamItem } from "@/lib/listings/service";
 import { notificationsEnabled, notifySoon } from "@/lib/notifications";
 import { renewalOf } from "@/lib/payments/renewal";
 import { publicTrust } from "@/lib/trust/service";
-import { deleteUser, updateSettings } from "@/lib/users/service";
+import { deleteUser, noteVisit, updateSettings } from "@/lib/users/service";
 import { walletStatus } from "@/lib/payments/service";
 
 export interface MySettings {
   city: string | null;
   /** Null while this deployment doesn't send any. */
   notify: { payments: boolean; problems: boolean } | null;
+  /** Anyone may see their record, not only people they ask for a payment. */
+  recordPublic: boolean;
 }
 
 const settingsOf = (
-  user: Pick<User, "city" | "notifyPayments" | "notifyProblems">,
+  user: Pick<User, "city" | "notifyPayments" | "notifyProblems" | "recordPublicAt">,
 ): MySettings => ({
   city: user.city,
   notify: notificationsEnabled()
     ? { payments: user.notifyPayments, problems: user.notifyProblems }
     : null,
+  recordPublic: user.recordPublicAt !== null,
 });
 
 /** How long the home page waits for the blockchain before showing what we know. */
@@ -33,6 +37,7 @@ const CHAIN_WAIT_MS = 2500;
 export const GET = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
   const db = await getDb();
+  after(() => noteVisit(db, viewer).catch((error) => console.warn("[me]", error)));
   // Catches payments that arrived after the seller closed the QR screen.
   if (await withinLimit(`me-watch:${viewer.id}`, 1, 10)) {
     const check = watchableIntents(db, { sellerId: viewer.id })
@@ -48,9 +53,12 @@ export const GET = handle(async (request: Request) => {
     recentTrades(db, viewer.id),
     openRequests(db, viewer),
   ]);
+  // Only until they have traded once themselves.
+  const tryItem = trades.length === 0 && !viewer.isTeam ? await teamItem(db) : null;
   return Response.json({
     trust,
     trades,
+    tryItem,
     open,
     settings: settingsOf(viewer),
     wallet: walletStatus(viewer),
@@ -66,11 +74,18 @@ const Changes = z.object({
     .optional(),
   notifyPayments: z.boolean().optional(),
   notifyProblems: z.boolean().optional(),
+  recordPublic: z.boolean().optional(),
 });
 
 export const PATCH = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
-  const changes = await readJson(request, Changes);
+  const { recordPublic, ...rest } = await readJson(request, Changes);
+  const changes = {
+    ...rest,
+    ...(recordPublic !== undefined && {
+      recordPublicAt: recordPublic ? (viewer.recordPublicAt ?? new Date()) : null,
+    }),
+  };
   if (Object.values(changes).some((value) => value !== undefined)) {
     await updateSettings(await getDb(), viewer, changes);
   }

@@ -19,19 +19,24 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
           count as a new buyer. It doesn&apos;t contain your name.
         </li>
         <li>
-          Your Pi wallet address, so payments can be matched to you. It comes from the 0.01 Pi you
-          pay when you connect your wallet. We also keep the IDs of payments you make to Amanah, and
-          when Pro that renews by itself is paid next.
+          Your Pi wallet address, if you give us one. You type it in so that buyers can pay you, or
+          you pay us 0.01 Pi from it, which shows that it&apos;s yours. If you tell us which wallet
+          you paid from, we use it to find that payment. We also keep the IDs of payments you make
+          to Amanah, and when Pro that renews by itself is paid next.
         </li>
         <li>
-          Whether you&apos;re verified. Pi checks people&apos;s identity before they can use a
-          Mainnet wallet, so paying from one gives you the badge. We never see that check.
+          The days on which you opened Amanah while signed in, so we know whether people come back.
+          Not what you did.
         </li>
         <li>Your language, and your city if you choose to add it.</li>
         <li>
-          Your trades made through Amanah: the amount, the item text, the time and the other person.
+          Your trades made through Amanah: the amount, the item text, the time, the wallets and the
+          other person.
         </li>
-        <li>Listings you publish, and ratings and problem reports you write.</li>
+        <li>
+          Listings you publish, whether you said that something arrived, and reports you make about
+          a trade or a listing.
+        </li>
         <li>
           Who brought you to Amanah, if you joined through someone&apos;s invite, shop page or
           payment request. They see how many people joined, not who.
@@ -50,18 +55,21 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
 
       <h2>What other people can see</h2>
       <p>
-        Your trust page is public. It shows your username, whether you&apos;re verified, your city
-        if you added one, when you joined, what you sell, and totals such as how many different
-        verified people have paid you. If a buyer reports a problem, it shows the date, the kind of
-        problem and where it stands, but not who reported it or what they wrote. It doesn&apos;t
-        list your trades or who you traded with. Apps and AI agents can get the same facts, and how
-        many trades, buyers and problems you had in each month.
+        Your record is private until you make it public, when you share it or in Settings. Until
+        then only people who open one of your payment requests see it. Once it&apos;s public, anyone
+        can see your username, whether your wallet is linked, your city if you added one, when you
+        joined, what you sell, and totals such as how many different buyers said that something
+        arrived. You can switch it off again. If a buyer reports a problem, it shows the date, the
+        kind of problem and where it stands, but not who reported it or what they wrote. It
+        doesn&apos;t list your trades or who you traded with. Apps and AI agents can get the same
+        facts about a public record, and how many trades, buyers and problems there were in each
+        month.
       </p>
       <p>
-        We can save one fingerprint of all records together on Pi&apos;s blockchain, so anyone can
-        check that we didn&apos;t change one afterwards. A record that can be checked this way says
-        so on its page. The fingerprint contains no names, and nobody can turn it back into a
-        record.
+        We can save one fingerprint of all public records together on Pi&apos;s blockchain, so
+        anyone can check that we didn&apos;t change one afterwards. A record that can be checked
+        this way says so on its page. The fingerprint contains no names, and nobody can turn it back
+        into a record.
       </p>
       <p>
         When someone opens your payment code, you see their username and whether they are reading or
@@ -71,11 +79,13 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
 
       <h2>AI features</h2>
       <p>
-        Scam Shield, the listing helper and suggestions on reported problems use an AI model from
-        DeepSeek, a company in China. When you use one, the text and pictures you give it are sent
-        to DeepSeek and processed there. DeepSeek may keep them and use them to improve its models,
-        so hide names, numbers and anything private first. If you paste something that looks like a
-        wallet passphrase, we remove it before anything is sent.
+        Scam Shield checks for known tricks without AI. Only if you then tap the button that asks
+        the AI is your message sent anywhere. That button, the listing helper and suggestions on
+        reported problems use an AI model from DeepSeek, a company in China. When you use one, the
+        text and pictures you give it are sent to DeepSeek and processed there. DeepSeek may keep
+        them and use them to improve its models, so hide names, numbers and anything private first.
+        If you paste something that looks like a wallet passphrase, we remove it before anything is
+        sent.
       </p>
       <p>
         Amanah doesn&apos;t save what you check with Scam Shield. We keep a fingerprint that

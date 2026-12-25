@@ -54,7 +54,7 @@ async function sale(
       txHash: `hash${made}`,
       memo: id,
       settledAt,
-      bothVerified: true,
+      buyerLinked: true,
     })
     .returning();
   return trade;

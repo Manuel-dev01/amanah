@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Keypair } from "@stellar/stellar-sdk";
 import { eq, sql } from "drizzle-orm";
 import { startSession } from "@/lib/auth/session";
 import { createPgliteDb, schema, type Db } from "@/lib/db";
@@ -6,8 +7,9 @@ import type { User } from "@/lib/db/schema";
 import { isPro } from "@/lib/payments/pro";
 import { repairPayments } from "@/lib/payments/repair";
 import { approvePayment, completePayment, resumePayment } from "@/lib/payments/service";
+import { setPayoutAddress } from "@/lib/payments/wallet";
+import { NETWORKS } from "@/lib/pi/network";
 import { piPayments, type PiPayment } from "@/lib/pi/payments";
-import { statusKey } from "@/lib/trust/status";
 import { deleteUser } from "@/lib/users/service";
 
 const NOW = new Date("2026-12-24T10:00:00Z");
@@ -308,10 +310,29 @@ describe("Pi's payment server", () => {
   });
 });
 
-it("never calls someone verified on Test Pi", () => {
-  expect(statusKey(true, "testnet")).toBe("testAccount");
-  expect(statusKey(true, "mainnet")).toBe("verified");
-  expect(statusKey(false, "mainnet")).toBe("unverified");
+describe("an address typed in to be paid at", () => {
+  const W = Keypair.random().publicKey();
+  const seen = async () => NOW;
+  it("must be a real wallet that is in use, and isn't Amanah's own", async () => {
+    const set = (address: string, on = seen as () => Promise<Date | null>) =>
+      setPayoutAddress(db, ada, address, on);
+    await expect(set(W.slice(0, -1))).rejects.toThrow("invalid_address");
+    await expect(set(NETWORKS.testnet.appWallet!)).rejects.toThrow("invalid_address");
+    await expect(set(W, async () => null)).rejects.toThrow("address_unused");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const down = async () => Promise.reject(new Error("down"));
+    await expect(set(W, down)).rejects.toThrow("chain_unavailable");
+    expect(await set(W)).toMatchObject({ payoutAddress: W, walletAddress: null, verifiedAt: null });
+  });
+
+  it("never stops the wallet's real owner from linking it", async () => {
+    const eve = await addUser("eve");
+    await db.update(schema.users).set({ payoutAddress: A }).where(eq(schema.users.id, eve.id));
+    const pi = fakePi(payment());
+    await approvePayment(db, ada, "pay-1", pi);
+    await completePayment(db, ada, "pay-1", "tx-1", pi, NOW);
+    expect((await load(ada)).walletAddress).toBe(A);
+  });
 });
 
 describe("Amanah Pro", () => {

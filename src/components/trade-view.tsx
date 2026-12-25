@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
+import { publicOrigin, shareText } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
-import { PI_NETWORK } from "@/lib/pi/network";
 import type { TradeDetail } from "@/lib/trades/service";
+import { useToast } from "./copy-button";
 import { rowClass, Screen } from "./frame";
 import { Icon, ProblemSign } from "./icons";
 import { ErrorLine, Notice } from "./notice";
@@ -15,7 +17,7 @@ import { Missing } from "./missing";
 import { PiAmount } from "./pi-amount";
 import { Facts } from "./record";
 import { Failed, Loading } from "./states";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 
 type View = "trade" | "report" | "problem";
 export type Send = (path: string, init: { method: string; json?: unknown }) => Promise<boolean>;
@@ -124,7 +126,10 @@ function Payment({
   const format = useFormatter();
   const name = trade.counterparty ?? common("someone");
   const rate = (value: "good" | "problem") => send("/rating", { method: "PUT", json: { value } });
-  const other = trade.role === "buyer" ? t("seller") : t("buyer");
+  const isBuyer = trade.role === "buyer";
+  const wallet = useTranslations("Wallet");
+  const until = format.dateTime(new Date(trade.feedbackUntil), { dateStyle: "long" });
+  const other = isBuyer ? t("seller") : t("buyer");
   const canAnswer = trade.counterparty !== null && trade.feedbackOpen;
 
   return (
@@ -136,12 +141,7 @@ function Payment({
       <Facts
         rows={[
           ...(trade.item ? [[t("item"), trade.item] as [string, string]] : []),
-          [
-            other,
-            trade.counterpartyVerified && PI_NETWORK === "mainnet"
-              ? t("verifiedName", { name })
-              : name,
-          ],
+          [other, name],
           [
             t("when"),
             format.dateTime(new Date(trade.settledAt), { dateStyle: "long", timeStyle: "short" }),
@@ -155,7 +155,26 @@ function Payment({
           ],
         ]}
       />
-      {!trade.bothVerified && <Notice>{t(trade.paidSelf ? "paidSelf" : "notCounted")}</Notice>}
+      {!trade.counts ? (
+        <Notice>{t(trade.paidSelf ? "paidSelf" : trade.team ? "teamSale" : "notCounted")}</Notice>
+      ) : (
+        !trade.buyerLinked && (
+          <Notice className="flex flex-col items-start gap-1">
+            {isBuyer ? t("linkBuyer") : t("linkSeller", { name })}
+            {isBuyer && (
+              <Link
+                href="/wallet"
+                className={buttonVariants({ variant: "link", size: "sm", className: "px-0" })}
+              >
+                {wallet("linkTitle")}
+              </Link>
+            )}
+          </Notice>
+        )
+      )}
+      {!isBuyer && trade.counts && !reported(trade) && (
+        <SellerWaits trade={trade} name={name} canAsk={canAnswer} />
+      )}
       {reported(trade) ? (
         <button
           type="button"
@@ -168,11 +187,11 @@ function Payment({
         </button>
       ) : trade.myRating === null && canAnswer ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-2xl">{t("rateTitle")}</h2>
+          <h2 className="text-2xl">{t(isBuyer ? "arrivedTitle" : "rateTitle")}</h2>
           <div className="pair">
             <Button variant="outline" disabled={busy} onClick={() => rate("good")}>
               <Icon name="check" />
-              {t("good")}
+              {t(isBuyer ? "arrived" : "good")}
             </Button>
             <Button variant="outline" disabled={busy} onClick={() => onOpen("report")}>
               <Icon name="warning" />
@@ -180,7 +199,7 @@ function Payment({
             </Button>
           </div>
           <p className="text-soft text-sm">
-            {trade.role === "buyer" ? t("hintBuyer") : t("hintSeller")}
+            {t(isBuyer ? "hintBuyer" : "hintSeller", { date: until })}
           </p>
         </section>
       ) : trade.myRating !== null ? (
@@ -192,9 +211,14 @@ function Payment({
               <ProblemSign className="size-8.5" />
             )}
             <h2 className="text-2xl">
-              {trade.myRating === "good" ? t("saidGood") : t("saidProblem")}
+              {trade.myRating === "problem"
+                ? t("saidProblem")
+                : t(isBuyer ? "saidArrived" : "saidGood")}
             </h2>
           </div>
+          {isBuyer && trade.myRating === "good" && trade.counts && trade.buyerLinked && (
+            <p>{t("joined", { name })}</p>
+          )}
           {trade.feedbackOpen && (
             <div className="flex flex-col items-start">
               <Button
@@ -213,7 +237,7 @@ function Payment({
                   disabled={busy}
                   onClick={() => rate("good")}
                 >
-                  {t("wellAfterAll")}
+                  {t(isBuyer ? "arrivedAfterAll" : "wellAfterAll")}
                 </Button>
               )}
             </div>
@@ -225,5 +249,49 @@ function Payment({
       )}
       {error && <ErrorLine>{error}</ErrorLine>}
     </Screen>
+  );
+}
+
+/** Whether the buyer has spoken yet, and a way to ask them. */
+function SellerWaits({
+  trade,
+  name,
+  canAsk,
+}: {
+  trade: TradeDetail;
+  name: string;
+  canAsk: boolean;
+}) {
+  const t = useTranslations("Trade");
+  const receive = useTranslations("Receive");
+  const common = useTranslations("Common");
+  const [toast, say] = useToast();
+  if (trade.buyerSaid === "good") {
+    return (
+      <div className="flex items-center gap-3">
+        <Icon name="check" className="size-8.5" />
+        <p className="min-w-0 text-lg font-bold break-words">{t("sellerHas", { name })}</p>
+      </div>
+    );
+  }
+  if (trade.buyerSaid !== null || !canAsk) return null;
+  const url = `${publicOrigin()}/trades/${trade.id}`;
+  return (
+    <Notice className="flex flex-col gap-2.5">
+      <p>{t("sellerWaits", { name })}</p>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() =>
+          shareText(t("title"), receive("remindText", { url })).then(
+            (how) => how === "copied" && say(common("linkCopied")),
+            () => say(common("copyFailed")),
+          )
+        }
+      >
+        <span className="min-w-0 break-words">{receive("remind", { name })}</span>
+      </Button>
+      {toast}
+    </Notice>
   );
 }

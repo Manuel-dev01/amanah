@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { api } from "@/lib/client/api";
+import { api, ApiFailure } from "@/lib/client/api";
 import { useErrorText } from "@/lib/client/use-error-text";
 import type { IntentView } from "@/lib/intents/view";
 import { isPositiveAmount } from "@/lib/money";
@@ -30,10 +30,12 @@ export function PaySellerForm({
   const [amount, setAmount] = useState(preset?.amount ?? "");
   const [item, setItem] = useState(preset?.item ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [wrongItem, setWrongItem] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    setWrongItem(false);
     if (!amount.trim()) return setError(receive("amountFirst"));
     if (!isPositiveAmount(amount)) return setError(receive("invalidAmount"));
     setBusy(true);
@@ -45,6 +47,7 @@ export function PaySellerForm({
       });
       router.push(`/i/${id}`);
     } catch (failure) {
+      setWrongItem(failure instanceof ApiFailure && failure.reason === "item_banned");
       setError(errorText(failure));
       setBusy(false);
     }
@@ -77,10 +80,17 @@ export function PaySellerForm({
             setError(null);
             setAmount(value);
           }}
-          error={error}
+          error={wrongItem ? null : error}
         />
         <div className="flex flex-col gap-2">
-          <ItemField value={item} onChange={setItem} />
+          <ItemField
+            value={item}
+            onChange={(value) => {
+              setError(null);
+              setItem(value);
+            }}
+            error={wrongItem ? error : null}
+          />
         </div>
       </Screen>
     </form>

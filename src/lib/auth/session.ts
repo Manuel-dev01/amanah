@@ -4,6 +4,7 @@ import { and, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
+import { creditEarlierPayments, recomputeSellers } from "@/lib/intents/service";
 import { noteInvite } from "@/lib/invites/service";
 import { PI_NETWORK, type PiNetwork } from "@/lib/pi/network";
 import type { PiIdentity } from "@/lib/pi/identity";
@@ -60,7 +61,8 @@ export async function startSession(
   /** Pi name of whoever brought them. Only counts for a new person. */
   invitedBy?: string,
 ): Promise<{ token: string; user: User }> {
-  return db.transaction(async (tx) => {
+  let sellers: string[] = [];
+  const started = await db.transaction(async (tx) => {
     // Pi's uid is the identity. The same username under another uid can be a
     // token issued to a different app, so it must never open this account.
     const [taken] = await tx
@@ -110,6 +112,9 @@ export async function startSession(
       .values({ piUid: identity.uid, ...values })
       .onConflictDoUpdate({ target: users.piUid, set: values })
       .returning();
+    if (walletChanged && walletAddress && verifiedAt) {
+      sellers = await creditEarlierPayments(tx, user, walletAddress);
+    }
 
     if (!existing && invitedBy) {
       const [before] = await tx
@@ -130,6 +135,8 @@ export async function startSession(
     });
     return { token, user };
   });
+  await recomputeSellers(db, sellers);
+  return started;
 }
 
 export async function sessionUser(db: Db, token: string, now = new Date()): Promise<User | null> {

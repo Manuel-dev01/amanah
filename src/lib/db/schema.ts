@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -55,11 +56,20 @@ export const users = pgTable(
     username: text("username").notNull(),
     verifiedAt: ts("verified_at"),
     walletAddress: text("wallet_address").unique(),
+    /**
+     * Where to send Pi, typed in by its owner. Not proven to be theirs, so it is
+     * kept apart from `walletAddress` and may be the same for two people.
+     */
+    payoutAddress: text("payout_address"),
     /** First on-chain activity of the wallet, used to spot brand-new accounts. */
     walletFirstSeenAt: ts("wallet_first_seen_at"),
     locale: text("locale"),
     city: text("city"),
     proUntil: ts("pro_until"),
+    /** When they chose to show their record to everyone. Null means they haven't. */
+    recordPublicAt: ts("record_public_at"),
+    /** Amanah's own people. Labelled, and never counted on any record. */
+    isTeam: boolean("is_team").notNull().default(false),
     /** What to send through Pi's notifications. */
     notifyPayments: boolean("notify_payments").notNull().default(true),
     notifyProblems: boolean("notify_problems").notNull().default(true),
@@ -71,6 +81,18 @@ export const users = pgTable(
     uniqueIndex("users_username_lower").on(sql`lower(${t.username})`),
     index("users_person").on(t.personKey),
   ],
+);
+
+/** One row per person and day, to see whether people come back. Nothing else. */
+export const visits = pgTable(
+  "visits",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
 /** Who brought whom. One inviter per person, set at their first sign-in. */
@@ -134,6 +156,16 @@ export const intents = pgTable(
     /** Snapshot, so a later wallet change can't redirect or orphan a payment. */
     sellerWallet: text("seller_wallet").notNull(),
     amount: piAmount("amount").notNull(),
+    /**
+     * The same with a small uneven part, different for every request to this
+     * wallet, so a payment without a memo still says what it is for. Null when
+     * all the uneven parts were taken.
+     */
+    payAmount: piAmount("pay_amount"),
+    /** The signed-in buyer who took this request on. The first one keeps it. */
+    claimedBy: uuid("claimed_by").references(() => users.id),
+    /** Where that buyer says they paid from, when nothing else matched. */
+    payerAddress: text("payer_address"),
     item: text("item"),
     status: intentStatus("status").notNull().default("open"),
     path: payPath("path"),
@@ -151,6 +183,7 @@ export const intents = pgTable(
   },
   (t) => [
     index("intents_seller").on(t.sellerId, t.createdAt),
+    index("intents_wallet").on(t.sellerWallet, t.expiresAt),
     index("intents_status").on(t.status, t.expiresAt),
     index("intents_creator").on(t.creatorId, t.status),
   ],
@@ -165,7 +198,7 @@ export const trades = pgTable(
       .unique()
       .references(() => intents.id),
     network: networkEnum("network").notNull(),
-    /** Null when the paying wallet doesn't belong to an Amanah user. */
+    /** Whoever owns the paying wallet, or else whoever took the request on. */
     buyerId: uuid("buyer_id").references(() => users.id),
     buyerWallet: text("buyer_wallet").notNull(),
     sellerId: uuid("seller_id")
@@ -176,12 +209,13 @@ export const trades = pgTable(
     ledger: integer("ledger"),
     memo: text("memo").notNull(),
     settledAt: ts("settled_at").notNull(),
-    /** Both sides verified, and distinct people, at settlement time. */
-    bothVerified: boolean("both_verified").notNull(),
+    /** Paid from the buyer's own linked wallet. Also set when they link it later. */
+    buyerLinked: boolean("both_verified").notNull(),
   },
   (t) => [
     index("trades_seller").on(t.sellerId, t.settledAt),
     index("trades_buyer").on(t.buyerId, t.settledAt),
+    index("trades_buyer_wallet").on(t.buyerWallet),
   ],
 );
 
@@ -234,7 +268,12 @@ export const trustScores = pgTable("trust_scores", {
     .references(() => users.id),
   score: real("score").notNull(),
   independentCounterparties: integer("independent_counterparties").notNull(),
+  /** Buyers who said it arrived, but haven't linked the wallet they paid from. */
+  unlinkedCounterparties: integer("unlinked_counterparties").notNull().default(0),
+  /** Sales whose buyer has said how they went. */
   settledTrades: integer("settled_trades").notNull(),
+  /** Paid, and the buyer hasn't said yet whether it arrived. */
+  unconfirmed: integer("unconfirmed").notNull().default(0),
   cities: integer("cities").notNull(),
   daysActive: integer("days_active").notNull(),
   problems: integer("problems").notNull(),
@@ -399,9 +438,33 @@ export const listings = pgTable(
     price: piAmount("price").notNull(),
     /** A small JPEG, base64. Kept here to avoid a second storage service. */
     photo: text("photo"),
+    /** Taken off the public page after several reports, until someone has looked. */
+    hiddenAt: ts("hidden_at"),
     createdAt: createdAt(),
   },
   (t) => [index("listings_seller").on(t.sellerId, t.createdAt)],
+);
+
+export const listingReportReason = pgEnum("listing_report_reason", [
+  "banned",
+  "scam",
+  "misleading",
+  "offensive",
+]);
+
+export const listingReports = pgTable(
+  "listing_reports",
+  {
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: listingReportReason("reason").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.listingId, t.reporterId] })],
 );
 
 export const apiKeys = pgTable("api_keys", {

@@ -35,7 +35,7 @@ const addUser = async (username: string, over: Partial<User> = {}) =>
   (
     await db
       .insert(users)
-      .values({ piUid: `uid-${username}`, username, ...over })
+      .values({ piUid: `uid-${username}`, username, recordPublicAt: NOW, ...over })
       .returning()
   )[0];
 const addScore = (userId: string, people: number) =>
@@ -119,7 +119,7 @@ describe("saving records on the blockchain", () => {
     await deleteUser(db, ada, NOW);
     expect(await db.select().from(trustProofs)).toEqual([]);
     expect(await anchor(later(1))).toBe(0);
-    await expect(getProof(db, "ada")).rejects.toMatchObject({ reason: "proof_not_found" });
+    await expect(getProof(db, "ada")).rejects.toMatchObject({ reason: "user_not_found" });
   });
 
   it("does nothing without a wallet to sign with, or on Mainnet", async () => {
@@ -313,7 +313,7 @@ describe("a payment from an agent", () => {
 
 describe("the report an agent buys", () => {
   const trust = {
-    verified: true,
+    walletLinked: true,
     memberSince: later(-200).toISOString(),
     settledTrades: 30,
     independentCounterparties: 20,
@@ -333,7 +333,7 @@ describe("the report an agent buys", () => {
       signalsOf(
         {
           ...trust,
-          verified: false,
+          walletLinked: false,
           memberSince: NOW.toISOString(),
           settledTrades: 0,
           independentCounterparties: 0,
@@ -341,10 +341,12 @@ describe("the report an agent buys", () => {
         [],
         NOW,
       ),
-    ).toEqual(["no_record", "wallet_not_confirmed", "new_here"]);
+    ).toEqual(["no_record", "wallet_not_linked", "new_here"]);
   });
   it("exists only for people on Amanah", async () => {
     await addUser("ada");
+    await addUser("shy", { recordPublicAt: null });
+    await expect(getReport(db, "shy", NOW)).rejects.toMatchObject({ reason: "record_private" });
     expect(await getReport(db, "ada", NOW)).toMatchObject({ months: [], proof: null });
     await expect(getReport(db, "nobody", NOW)).rejects.toMatchObject({ reason: "user_not_found" });
   });

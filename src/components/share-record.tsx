@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import type { MySettings } from "@/app/api/me/route";
 import { getPathname } from "@/i18n/navigation";
+import { api, credentials } from "@/lib/client/api";
 import { useViewer } from "@/lib/client/session";
 import { copyText, publicOrigin, wasDismissed } from "@/lib/client/share";
-import { useWallet } from "@/lib/client/use-wallet";
+import { useErrorText } from "@/lib/client/use-error-text";
+import type { WalletStatus } from "@/lib/payments/terms";
 import { insidePiHost, piReady } from "@/lib/pi/sdk";
-import { ConnectFirst } from "./connect-wallet";
+import { AddWalletFirst } from "./connect-wallet";
 import { Screen } from "./frame";
 import { Icon } from "./icons";
 import { BusyLine } from "./lines";
@@ -19,7 +22,10 @@ export function ShareRecord() {
   return username ? <ShareCard username={username} /> : null;
 }
 
-/** Shows the real card image, then shares that same file. */
+/**
+ * Shows the real card image, then shares that same file. A record is private
+ * until its owner says otherwise, so the first time this asks them.
+ */
 function ShareCard({ username }: { username: string }) {
   const t = useTranslations("Trust");
   const common = useTranslations("Common");
@@ -28,7 +34,15 @@ function ShareCard({ username }: { username: string }) {
   const [note, setNote] = useState<"copied" | "copyFailed" | "failed" | null>(null);
   const [busy, setBusy] = useState(false);
   const [noImage, setNoImage] = useState(false);
-  const { wallet } = useWallet();
+  const errorText = useErrorText();
+  const [me, setMe] = useState<{ settings: MySettings; wallet: WalletStatus } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const loadMe = useCallback(
+    () =>
+      api<NonNullable<typeof me>>("/api/me").then(setMe, (failure) => setError(errorText(failure))),
+    [errorText],
+  );
+  useEffect(() => void loadMe(), [loadMe]);
   const url = publicOrigin() + getPathname({ locale, href: `/u/${username}` });
 
   useEffect(() => {
@@ -39,6 +53,7 @@ function ShareCard({ username }: { username: string }) {
     // Loaded ahead: phones only open the share sheet right after a tap.
     fetch(`/api/card/${encodeURIComponent(username)}?locale=${locale}`, {
       signal: controller.signal,
+      headers: credentials(),
     })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Card ${response.status}`);
@@ -87,6 +102,21 @@ function ShareCard({ username }: { username: string }) {
       setBusy(false);
     }
   }
+  async function makePublic() {
+    setBusy(true);
+    setError(null);
+    try {
+      const settings = await api<MySettings>("/api/me", {
+        method: "PATCH",
+        json: { recordPublic: true },
+      });
+      setMe((old) => old && { ...old, settings });
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
   const copy = () =>
     copyText(url).then(
       () => setNote("copied"),
@@ -99,16 +129,36 @@ function ShareCard({ username }: { username: string }) {
       title={t("shareTitle")}
       actions={
         <>
-          <Button onClick={share} disabled={!card || busy}>
-            <Icon name="share" />
-            {t("shareImage")}
-          </Button>
-          <Button variant="outline" onClick={copy}>
-            <Icon name="link" />
-            <span aria-live="polite">
-              {note === "copied" ? common("linkCopied") : t("copyLink")}
-            </span>
-          </Button>
+          {error && <ErrorLine>{error}</ErrorLine>}
+          {!me ? (
+            error && (
+              <Button
+                onClick={() => {
+                  setError(null);
+                  void loadMe();
+                }}
+              >
+                {common("retry")}
+              </Button>
+            )
+          ) : me.settings.recordPublic ? (
+            <>
+              <Button onClick={share} disabled={!card || busy}>
+                <Icon name="share" />
+                {t("shareImage")}
+              </Button>
+              <Button variant="outline" onClick={copy}>
+                <Icon name="link" />
+                <span aria-live="polite">
+                  {note === "copied" ? common("linkCopied") : t("copyLink")}
+                </span>
+              </Button>
+            </>
+          ) : (
+            <Button onClick={makePublic} disabled={busy}>
+              {t("publicButton")}
+            </Button>
+          )}
         </>
       }
     >
@@ -130,7 +180,12 @@ function ShareCard({ username }: { username: string }) {
           <p className="pt-1.5 font-bold break-all select-all">{url}</p>
         </div>
       )}
-      {wallet && !wallet.address && wallet.open && <ConnectFirst />}
+      {me && !me.settings.recordPublic && (
+        <Notice className="text-base">
+          <b className="block">{t("publicTitle")}</b> {t("publicBody")}
+        </Notice>
+      )}
+      {me && !me.wallet.address && !me.wallet.payout && <AddWalletFirst />}
       <Notice>
         <b>{t("cardHonest")}</b> {t("cardHonestBody")}
       </Notice>

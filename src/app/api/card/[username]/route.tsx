@@ -6,11 +6,11 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { ApiError, handle } from "@/lib/api/errors";
 import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
+import { getViewer } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { drawFace, drawPeople, INK, peopleSvg, type PeopleDrawing } from "@/lib/people";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
-import { statusKey } from "@/lib/trust/status";
 
 const SIZE = 1080;
 const EDGE = 60;
@@ -59,8 +59,9 @@ function Drawing({ drawing, width }: { drawing: PeopleDrawing; width: number }) 
 function crowd(count: number, problems: number) {
   const width = SIZE - 2 * 44;
   const height = 480;
-  for (let perRow = Math.min(8, Math.max(count, 3)); ; perRow++) {
-    const drawing = drawPeople(count, { perRow, width, problems, maxRadius: 58 });
+  const all = count + problems;
+  for (let perRow = Math.min(8, Math.max(all, 3)); ; perRow++) {
+    const drawing = drawPeople(all, { perRow, width, problems, maxRadius: 58 });
     if (drawing.height <= height || perRow >= 14)
       return <Drawing drawing={drawing} width={width} />;
   }
@@ -77,7 +78,9 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
 
   const db = await getDb();
   const user = await findUserByUsername(db, username);
-  if (!user) throw new ApiError("not_found", "user_not_found");
+  // The owner sees it before they decide to show it. Nobody else does.
+  const own = user !== null && (await getViewer(request))?.id === user.id;
+  if (!user || (!user.recordPublicAt && !own)) throw new ApiError("not_found", "user_not_found");
   const trust = await publicTrust(db, user);
   const [t, common, format] = await Promise.all([
     getTranslations({ locale, namespace: "Trust" }),
@@ -86,9 +89,9 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
   ]);
   const count = trust.independentCounterparties;
   const fresh = trust.settledTrades === 0;
-  const status = common(statusKey(trust.verified));
+  const status = common(trust.walletLinked ? "walletLinked" : "walletNotLinked");
   const headline = fresh ? t("newTitle") : t("people", { count });
-  const figures = { trades: trust.settledTrades, people: count, days: trust.daysActive };
+  const figures = { trades: trust.settledTrades, days: trust.daysActive };
   const row = { display: "flex", alignItems: "center" } as const;
 
   return new ImageResponse(
@@ -193,7 +196,10 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
       width: SIZE,
       height: SIZE,
       fonts: await fonts,
-      headers: { "cache-control": "public, max-age=60, s-maxage=300" },
+      // A record can be switched off, so no copy may outlive that for long.
+      headers: {
+        "cache-control": user.recordPublicAt ? "public, max-age=60, s-maxage=60" : "no-store",
+      },
     },
   );
 });

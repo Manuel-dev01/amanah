@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withCn } from "cn/next";
+import { PI_NETWORK } from "./src/lib/pi/network";
 import { securityHeaders } from "./src/lib/security-headers";
+
+// Left out it means Testnet, which a second site for Mainnet must never do quietly.
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+if (host && host !== "getamanah.vercel.app") {
+  for (const name of ["NEXT_PUBLIC_PI_NETWORK", "NEXT_PUBLIC_SITE_URL", "PI_APP_ID"]) {
+    if (!process.env[name]) throw new Error(`${name} must be set for ${host}`);
+  }
+}
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -17,7 +26,10 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: securityHeaders({ dev: process.env.NODE_ENV === "development" }),
+        headers: securityHeaders({
+          dev: process.env.NODE_ENV === "development",
+          piNetwork: PI_NETWORK,
+        }),
       },
     ];
   },

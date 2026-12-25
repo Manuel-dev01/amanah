@@ -128,7 +128,13 @@ function Account({
           <RowLink
             icon="wallet"
             label={walletText("row")}
-            value={wallet.address ? shortAddress(wallet.address) : walletText("notConnected")}
+            value={
+              wallet.address
+                ? shortAddress(wallet.address)
+                : wallet.payout
+                  ? walletText("notLinked", { address: shortAddress(wallet.payout) })
+                  : walletText("notConnected")
+            }
             href="/wallet"
           />
         )}
@@ -144,6 +150,14 @@ function Account({
         </div>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}
+      {settings && (
+        <Switch
+          label={t("showRecord")}
+          hint={t("showRecordHint")}
+          on={settings.recordPublic}
+          onChange={(on) => save({ recordPublic: on })}
+        />
+      )}
       {settings?.notify && (
         <section>
           <h2 className="pb-1.5 text-xl">{t("tellMe")}</h2>
@@ -235,9 +249,9 @@ function Switch({
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={rowClass("min-h-16 text-base")}
+      className={rowClass("min-h-16 flex-wrap justify-end text-base")}
     >
-      <span className="flex-1">
+      <span className="min-w-0 flex-1 basis-40 break-words">
         <span className="block font-semibold">{label}</span>
         {hint && <span className="text-soft block text-sm">{hint}</span>}
       </span>

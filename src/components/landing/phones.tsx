@@ -22,7 +22,7 @@ export function Phones() {
           <AskScreen />
         </Step>
         <Step title={`2. ${t("joins")}`} body={t("joinsBody")}>
-          <PaidScreen />
+          <ArrivedScreen />
         </Step>
         <Step title={`3. ${t("card")}`} body={t("cardBody")}>
           <CardScreen />
@@ -91,8 +91,10 @@ function AskScreen() {
   );
 }
 
-function PaidScreen() {
+function ArrivedScreen() {
   const t = useTranslations("Receive");
+  const words = useTranslations("Trade");
+  const landing = useTranslations("Landing");
   const trust = useTranslations("Trust");
   const common = useTranslations("Common");
   return (
@@ -100,17 +102,15 @@ function PaidScreen() {
       <div className="bg-line px-4 pt-6 pb-5 text-white">
         <p className="flex items-center gap-3.5">
           <DrawnTick />
-          <span className="display text-6xl">{t("paid")}</span>
+          <span className="display text-5xl">{words("arrived")}</span>
         </p>
-        <p className="mt-2 text-xl font-semibold">
-          {t("paidFrom", { amount: "14.5", name: "Tunde" })}
-        </p>
+        <p className="mt-2 text-xl font-semibold">{landing("fabric")}, 14.5 Pi</p>
       </div>
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4">
         <People count={24} />
         <p className="display text-3xl">{trust("people", { count: 24 })}</p>
         <p className="text-lg">
-          {t("joined", { name: "Tunde" })} {t("inWallet")}
+          {landing("says", { name: "Tunde" })} {t("inWallet")}
         </p>
       </div>
       <div className="flex flex-col gap-2 px-4 py-3.5">
@@ -134,7 +134,7 @@ function CardScreen() {
             <Face name="Amina" className="size-11" />
             <p className="text-xs">
               <span className="display block text-xl">Amina</span>
-              {common("cityLine", { status: common("verified"), city: "Lagos" })}
+              {common("cityLine", { status: common("walletLinked"), city: "Lagos" })}
             </p>
           </div>
           <p className="display text-2xl">{t("people", { count: 23 })}</p>

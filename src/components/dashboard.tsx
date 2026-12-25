@@ -4,16 +4,19 @@ import { useCallback, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
+import { useErrorText } from "@/lib/client/use-error-text";
 import { useRefresh } from "@/lib/client/use-refresh";
 import type { OpenRequest, TradeListItem } from "@/lib/intents/service";
+import type { TeamItem } from "@/lib/listings/service";
 import type { PublicTrust } from "@/lib/trust/service";
 import type { WalletStatus } from "@/lib/payments/terms";
-import { ConnectFirst } from "./connect-wallet";
-import { rowClass, TabScreen } from "./frame";
+import { AddWalletFirst } from "./connect-wallet";
+import { rowClass, Screen, TabScreen } from "./frame";
 import { Icon, ProblemSign } from "./icons";
 import { BusyLine, LineDrawing } from "./lines";
+import { ErrorLine } from "./notice";
 import { Face, People } from "./people";
-import { Record, useWho } from "./record";
+import { ProblemDetails, Record, RecordNotes, useWho } from "./record";
 import { Button, buttonVariants } from "./ui/button";
 
 interface Me {
@@ -21,6 +24,8 @@ interface Me {
   trades: TradeListItem[];
   open: OpenRequest[];
   wallet: WalletStatus;
+  /** Something small from the Amanah team, for people who haven't traded yet. */
+  tryItem: TeamItem | null;
 }
 
 const FIRST = 3;
@@ -33,6 +38,7 @@ export function Dashboard({ username }: { username: string }) {
   const who = useWho();
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
+  const [showProblem, setShowProblem] = useState(false);
   const load = useCallback(
     () =>
       api<Me>("/api/me").then(
@@ -102,10 +108,18 @@ export function Dashboard({ username }: { username: string }) {
       </TabScreen>
     );
   }
+  if (showProblem) {
+    return (
+      <Screen arrive title={trust("aboutProblem")} onBack={() => setShowProblem(false)}>
+        <ProblemDetails trust={me.trust} />
+      </Screen>
+    );
+  }
   return (
     <TabScreen header={header}>
-      <MyRecord me={me} />
-      {!me.wallet.address && me.wallet.open && <ConnectFirst />}
+      <DidItArrive trades={me.trades} onAnswered={load} />
+      <MyRecord me={me} onProblem={() => setShowProblem(true)} />
+      {!me.wallet.address && !me.wallet.payout && <AddWalletFirst />}
       <div className="pair">
         <Link href="/receive" className={buttonVariants()}>
           {t("getPaid")}
@@ -114,6 +128,7 @@ export function Dashboard({ username }: { username: string }) {
           {t("scanToPay")}
         </Link>
       </div>
+      {me.tryItem && <TryIt item={me.tryItem} />}
       {me.open.length > 0 && <Waiting requests={me.open} />}
       {me.trades.length > 0 && <Trades trades={me.trades} />}
       <Link href="/invite" className={rowClass("border-b font-semibold")}>
@@ -125,7 +140,68 @@ export function Dashboard({ username }: { username: string }) {
   );
 }
 
-function MyRecord({ me }: { me: Me }) {
+/**
+ * The question everything else rests on, so it comes first. One at a time, and
+ * the oldest first, since that one has most likely come by now.
+ */
+function DidItArrive({
+  trades,
+  onAnswered,
+}: {
+  trades: TradeListItem[];
+  onAnswered: () => Promise<unknown>;
+}) {
+  const t = useTranslations("Home");
+  const words = useTranslations("Trade");
+  const common = useTranslations("Common");
+  const errorText = useErrorText();
+  /** Put off until they next open the app. */
+  const [later, setLater] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const open = trades.filter(({ id, status }) => status === "rate" && !later.includes(id));
+  const trade = open[open.length - 1];
+  if (!trade) return null;
+  const name = trade.counterparty ?? common("someone");
+  const { id, amount, item } = trade;
+
+  async function arrived() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/trades/${id}/rating`, { method: "PUT", json: { value: "good" } });
+      await onAnswered();
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="border-line flex flex-col gap-2.5 rounded-2xl border-3 p-3.5">
+      <h2 className="text-2xl">{t("arrivedTitle")}</h2>
+      <p className="font-semibold break-words">
+        {item ? t("arrivedItem", { item, amount, name }) : t("arrivedPlain", { amount, name })}
+      </p>
+      <p className="text-sm">{t("arrivedWhy", { name })}</p>
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <Button onClick={arrived} disabled={busy}>
+        <Icon name="check" />
+        {words("arrived")}
+      </Button>
+      <div className="pair">
+        <Button variant="link" size="sm" onClick={() => setLater((ids) => [...ids, id])}>
+          {t("arrivedLater")}
+        </Button>
+        <Link href={`/trades/${id}`} className={buttonVariants({ variant: "link", size: "sm" })}>
+          {words("problem")}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function MyRecord({ me, onProblem }: { me: Me; onProblem: () => void }) {
   const t = useTranslations("Home");
   const router = useRouter();
   if (me.trust.settledTrades === 0) {
@@ -134,6 +210,7 @@ function MyRecord({ me }: { me: Me }) {
         <People count={0} />
         <h1 className="text-3xl">{t("newTitle")}</h1>
         <p className="text-lg">{t("newBody")}</p>
+        <RecordNotes trust={me.trust} />
       </section>
     );
   }
@@ -142,8 +219,25 @@ function MyRecord({ me }: { me: Me }) {
     <Record
       drawingFirst
       trust={me.trust}
-      onProblem={() => router.push(reported ? `/trades/${reported.id}` : `/u/${me.trust.username}`)}
+      onProblem={reported ? () => router.push(`/trades/${reported.id}`) : onProblem}
     />
+  );
+}
+
+/** One real, tiny purchase, so nobody needs a friend to see how this works. */
+function TryIt({ item: { id, seller, title, price } }: { item: TeamItem }) {
+  const t = useTranslations("Home");
+  return (
+    <section className="bg-wash flex flex-col gap-2.5 rounded-2xl p-3.5">
+      <h2 className="text-xl">{t("tryTitle")}</h2>
+      <p className="text-sm break-words">{t("tryBody", { title, amount: price })}</p>
+      <Link
+        href={`/u/${seller}/pay?listing=${id}`}
+        className={buttonVariants({ size: "sm", variant: "outline" })}
+      >
+        {t("tryButton")}
+      </Link>
+    </section>
   );
 }
 
@@ -174,6 +268,13 @@ function Waiting({ requests }: { requests: OpenRequest[] }) {
   );
 }
 
+const SAID = {
+  rate: "askArrived",
+  waiting: "waitingWord",
+  good: "arrived",
+  problem: "problem",
+} as const;
+
 function Trades({ trades }: { trades: TradeListItem[] }) {
   const t = useTranslations("Home");
   const common = useTranslations("Common");
@@ -196,7 +297,7 @@ function Trades({ trades }: { trades: TradeListItem[] }) {
                     {trade.role === "buyer" ? t("bought", { name }) : t("sold", { name })}
                   </b>
                   <span className="block break-words">
-                    {trade.status ? `${date}. ${t(trade.status)}` : date}
+                    {trade.status ? `${date}. ${t(SAID[trade.status])}` : date}
                   </span>
                 </span>
                 <b className="min-w-0 break-words">{common("pi", { amount: trade.amount })}</b>

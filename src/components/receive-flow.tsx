@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
-import { shareText } from "@/lib/client/share";
+import { publicOrigin, shareText } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useIntent } from "@/lib/client/use-intent";
 import { useWallet } from "@/lib/client/use-wallet";
@@ -15,7 +15,7 @@ import type { IntentView } from "@/lib/intents/view";
 import type { ListingView, MyListings } from "@/lib/listings/service";
 import { fromStroops, isPositiveAmount, toStroops } from "@/lib/money";
 import { AmountField, ItemField } from "./amount-fields";
-import { ConnectWallet } from "./connect-wallet";
+import { AddWallet } from "./connect-wallet";
 import { useToast } from "./copy-button";
 import { Actions, Screen } from "./frame";
 import { LineDrawing, ProgressLine } from "./lines";
@@ -45,8 +45,9 @@ export function ReceiveFlow() {
   const [draft, setDraft] = useState<Draft>({ amount: "", item: "" });
   const [intent, setIntent] = useState<IntentView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [wrongItem, setWrongItem] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { wallet, connected } = useWallet();
+  const { wallet, setWallet } = useWallet();
   // Not from `window`, which still has the old address while this page opens.
   const asked = useSearchParams().get("id");
   const [wanted, setWanted] = useState(asked);
@@ -81,11 +82,13 @@ export function ReceiveFlow() {
   async function create() {
     setBusy(true);
     setError(null);
+    setWrongItem(false);
     try {
       const made = await api<IntentView>("/api/intents", { method: "POST", json: draft });
       rememberOpen(made.id);
       setIntent(made);
     } catch (failure) {
+      setWrongItem(failure instanceof ApiFailure && failure.reason === "item_banned");
       setError(errorText(failure));
     } finally {
       setBusy(false);
@@ -96,8 +99,8 @@ export function ReceiveFlow() {
     if (failed) return <Failed error={failed} retry={() => setFailed(null)} />;
     return <Loading />;
   }
-  if (!intent && wallet && !wallet.address) {
-    return <ConnectWallet status={wallet} onDone={connected} />;
+  if (!intent && wallet && !wallet.address && !wallet.payout) {
+    return <AddWallet status={wallet} onDone={setWallet} />;
   }
   if (!intent) {
     return (
@@ -107,7 +110,11 @@ export function ReceiveFlow() {
         onAsk={create}
         busy={busy}
         error={error}
-        onError={setError}
+        wrongItem={wrongItem}
+        onError={(text) => {
+          setWrongItem(false);
+          setError(text);
+        }}
       />
     );
   }
@@ -129,6 +136,7 @@ function Ask({
   onAsk,
   busy,
   error,
+  wrongItem,
   onError,
 }: {
   draft: Draft;
@@ -136,6 +144,8 @@ function Ask({
   onAsk: () => void;
   busy: boolean;
   error: string | null;
+  /** What they typed is the problem, not the amount. */
+  wrongItem: boolean;
   onError: (text: string | null) => void;
 }) {
   const t = useTranslations("Receive");
@@ -172,9 +182,17 @@ function Ask({
           </Button>
         }
       >
-        <AmountField value={draft.amount} onChange={(amount) => change({ amount })} error={error} />
+        <AmountField
+          value={draft.amount}
+          onChange={(amount) => change({ amount })}
+          error={wrongItem ? null : error}
+        />
         <div className="flex flex-col gap-2">
-          <ItemField value={draft.item} onChange={(item) => change({ item })} />
+          <ItemField
+            value={draft.item}
+            onChange={(item) => change({ item })}
+            error={wrongItem ? error : null}
+          />
           {things.length > 0 && <p className="text-soft text-sm">{t("pick")}</p>}
           {things.map((thing) => {
             const picked = draft.item === thing.title && draft.amount === thing.price;
@@ -195,6 +213,7 @@ function Ask({
             );
           })}
         </div>
+        <p className="text-soft text-sm">{t("seesRecord")}</p>
       </Screen>
     </form>
   );
@@ -218,7 +237,7 @@ function ShowCode({
   const { intent, lost } = useIntent(initial);
   const [showAnyway, setShowAnyway] = useState<string | null>(null);
 
-  if (intent.status === "paid") return <Got intent={intent} before={initial} />;
+  if (intent.status === "paid") return <Got intent={intent} />;
 
   const received = intent.underpaidAmount;
   const open = intent.status === "open";
@@ -280,7 +299,7 @@ function Code({
   const router = useRouter();
   const [closing, setClosing] = useState(false);
   const [toast, say] = useToast();
-  const url = `${process.env.NEXT_PUBLIC_SITE_URL || window.location.origin}/i/${intent.id}`;
+  const url = `${publicOrigin()}/i/${intent.id}`;
   const stage = online ? (intent.buyer?.stage ?? "waiting") : "cantSee";
   const name = intent.buyer?.name ?? t("aBuyer");
 
@@ -391,40 +410,52 @@ function Short({
   );
 }
 
-function Got({ intent, before }: { intent: IntentView; before: IntentView }) {
+function Got({ intent }: { intent: IntentView }) {
   const t = useTranslations("Receive");
   const trust = useTranslations("Trust");
   const common = useTranslations("Common");
-  const trade = useTranslations("Trade");
-  const count = intent.seller.independentCounterparties;
-  // Only what really happened to the record since this code went up.
-  const joined = count > before.seller.independentCounterparties;
-  const name = intent.trade?.buyer ?? common("someone");
-  const why = joined
-    ? t(count === 1 ? "first" : "joined", { name })
-    : intent.trade?.repeat
-      ? t("repeat", { name })
-      : intent.trade && !intent.trade.counted
-        ? trade(intent.trade.buyer === intent.seller.username ? "paidSelf" : "notCounted")
-        : t("inWallet");
+  const words = useTranslations("Trade");
+  const { seller, trade } = intent;
+  const count = seller.independentCounterparties;
+  const name = trade?.buyer ?? common("someone");
+  const [toast, say] = useToast();
+  // The record grows once the buyer says it arrived, so nothing joins it yet.
+  const counts = trade?.counted && !seller.team;
+  const why = counts
+    ? t("waitWord", { name })
+    : seller.team
+      ? words("teamSale")
+      : words(trade?.buyer === seller.username ? "paidSelf" : "notCounted");
+  const remind = () =>
+    shareText(t("title"), t("remindText", { url: `${publicOrigin()}/trades/${trade?.id}` })).then(
+      (how) => how === "copied" && say(common("linkCopied")),
+      () => say(common("copyFailed")),
+    );
 
   return (
     <div className="flex flex-1 flex-col">
       <PaidBanner title={t("paid")} sum={t("paidFrom", { amount: intent.amount, name })} />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-3 px-4 py-4">
-          <People count={count} problems={intent.seller.problems} fresh={joined} />
-          <h2 className="text-3xl">{trust("people", { count })}</h2>
+          <p className="text-lg font-semibold">{t("inWallet")}</p>
+          <People count={count} problems={seller.problems} />
+          <h2 className="text-2xl">
+            {seller.settledTrades > 0 ? trust("people", { count }) : trust("newTitle")}
+          </h2>
           <p className="text-lg break-words">{why}</p>
+          {counts && trade.repeat && <p>{t("repeat", { name })}</p>}
         </div>
         <Actions>
-          <Link href="/share" className={buttonVariants()}>
-            {t("shareRecord")}
-          </Link>
-          <Link href="/" className={buttonVariants({ variant: "link", size: "sm" })}>
+          <Link href="/" className={buttonVariants()}>
             {common("done")}
           </Link>
+          {counts && (
+            <Button variant="link" size="sm" onClick={remind}>
+              <span className="min-w-0 break-words">{t("remind", { name })}</span>
+            </Button>
+          )}
         </Actions>
+        {toast}
       </div>
     </div>
   );

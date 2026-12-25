@@ -64,7 +64,11 @@ export async function identifyPioneer(accessToken: string): Promise<PiIdentity> 
   const { uid, app_id, username, preferred_language, wallet_address, credentials } = parsed.data;
   // A token from another app would name the same person under another uid.
   const ours = process.env.PI_APP_ID;
-  if (ours && app_id !== ours) console.warn(`[pi] token issued to app ${app_id ?? "unknown"}`);
+  if (ours && app_id !== ours) {
+    console.warn(`[pi] token issued to app ${app_id ?? "unknown"}`);
+    // Pi may leave the field out. Naming another app is a borrowed token.
+    if (app_id) throw new ApiError("unauthorized", "pi_token_invalid");
+  }
   if (!username) throw new ApiError("invalid_request", "username_required");
 
   const [wallets, migratedWallets] = await Promise.all([
