@@ -29,8 +29,8 @@ const HANDLERS: Record<PaymentKind, Handler> = {
 };
 
 /**
- * Whether people can pay Amanah here. On Mainnet Pi has to approve our wallet
- * first, so it stays closed until PAYMENTS_OPEN is "1".
+ * Whether people can pay Amanah here. On Mainnet the app needs an incoming
+ * wallet in Pi's console first, so it stays closed until PAYMENTS_OPEN is "1".
  */
 export function paymentsOpen(): boolean {
   if (PI_NETWORK === "mainnet" && process.env.PAYMENTS_OPEN !== "1") return false;
