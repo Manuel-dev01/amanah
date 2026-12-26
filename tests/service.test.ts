@@ -399,6 +399,30 @@ describe("payments without a memo", () => {
     });
   });
 
+  it("counts a signed-in buyer who pays the exact amount from a wallet nobody linked", async () => {
+    const guest = await addUser("guest", { walletAddress: null, verifiedAt: null });
+    const claimed = async () => {
+      const one = await createIntent(db, seller, { amount: "10" }, NOW);
+      await noteBuyerStage(db, one, guest, "paying", NOW);
+      return (await getIntent(db, one.id))!;
+    };
+    const exact = await claimed();
+    const { settled } = await checkIntents(db, [exact], async () => [pay(exact, { from: "GNEW" })]);
+    expect(settled).toMatchObject([{ buyerId: guest.id, buyerLinked: true }]);
+    // It says who paid this time. It doesn't make the wallet theirs for good.
+    expect((await findUserByUsername(db, "guest"))!.walletAddress).toBeNull();
+
+    // Someone else's linked wallet is still theirs, whoever took the request on.
+    const other = await claimed();
+    const byOwner = await checkIntents(db, [other], async () => [pay(other)]);
+    expect(byOwner.settled).toMatchObject([{ buyerId: buyer.id, buyerLinked: true }]);
+
+    // Paid without signing in: nobody can say it was them.
+    const open = await createIntent(db, seller, { amount: "10" }, NOW);
+    const nobody = await checkIntents(db, [open], async () => [pay(open, { from: "GNEW" })]);
+    expect(nobody.settled).toMatchObject([{ buyerId: null, buyerLinked: false }]);
+  });
+
   it("works for a seller who only typed in an address", async () => {
     const typed = await addUser("typed", {
       walletAddress: null,

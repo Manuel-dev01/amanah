@@ -267,8 +267,8 @@ describe("explain", () => {
         daysActive: 63,
       }),
     ).toBe(
-      "41 sales confirmed by their buyers: 37 different buyers with a linked wallet in 9 cities " +
-        "over 63 days. 2 buyers have no linked wallet.",
+      "41 sales confirmed by their buyers: 37 different buyers paying from their own wallet in 9 cities " +
+        "over 63 days. 2 more buyers say it arrived, but not whose wallet paid.",
     );
     expect(
       explain({
@@ -279,7 +279,9 @@ describe("explain", () => {
         cities: 0,
         daysActive: 1,
       }),
-    ).toBe("1 sale confirmed by their buyers: 1 different buyer with a linked wallet over 1 day.");
+    ).toBe(
+      "1 sale confirmed by their buyers: 1 different buyer paying from their own wallet over 1 day.",
+    );
   });
 });
 

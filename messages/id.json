@@ -98,11 +98,10 @@
     "homeTitle": "Tambahkan dompet kamu",
     "homeBody": "Pembeli perlu tahu ke mana mengirim Pi untukmu. Ini gratis.",
     "homeButton": "Tambah dompet",
-    "countNote": "Tautkan dompet kamu sebelum membayar, dan kamu akan dihitung dalam angka utama {name}. Tanpa itu, jawabanmu tampil terpisah.",
     "noTestPi": "Belum punya Test Pi?",
     "noTestPiBody": "Di Pi Browser, buka wallet.pinet.com dan buat dompet. Ubah ke Testnet, lalu pakai faucet di sana untuk dapat Test Pi gratis.",
     "notLinked": "{address}, tidak tertaut",
-    "linkWhy": "Halamanmu lalu bertuliskan Dompet tertaut. Dan saat kamu bilang barangnya sudah sampai, kamu dihitung dalam angka utama penjual.",
+    "linkWhy": "Halamanmu lalu bertuliskan Dompet tertaut.",
     "linkTitle": "Tautkan dompet kamu",
     "linkButton": "Tautkan dengan {amount} Pi",
     "whereTitle": "Ke mana Pi kamu harus dikirim?",
@@ -113,7 +112,8 @@
     "useAddress": "Pakai alamat ini",
     "orLink": "Atau tautkan dompet kamu untuk {amount} Pi. Lalu halaman kamu menunjukkan bahwa dompet itu benar-benar milik kamu.",
     "payoutTitle": "Pembeli membayar ke alamat ini.",
-    "payoutBody": "Kamu mengetiknya sendiri, jadi kami beri tahu pembeli bahwa kami tidak bisa memastikan itu milik kamu. Tautkan dompet kamu untuk mengubahnya.",
+    "payoutBody": "Kamu mengetiknya sendiri, jadi kami beri tahu pembeli bahwa kami tidak bisa memastikan itu milik kamu.",
+    "payoutLink": "Tautkan dompet kamu untuk mengubahnya.",
     "changeAddress": "Ganti alamat"
   },
   "Pro": {
@@ -181,7 +181,7 @@
     "onlyPi3": "Tempel alamatnya lalu ketuk Gabung Amanah."
   },
   "Trust": {
-    "people": "{count, plural, =0 {Belum ada orang dengan dompet tertaut yang bilang barangnya sudah sampai} other {# pembeli yang berbeda bilang barangnya sudah sampai}}",
+    "people": "{count, plural, =0 {Belum ada pembeli yang bisa kami pastikan} other {# pembeli yang berbeda bilang barangnya sudah sampai}}",
     "sentence": "Pembeli sudah menjawab untuk {trades, plural, other {# penjualan}} selama {days, plural, other {# hari}}.",
     "sentenceCities": "Pembeli dari {cities, plural, other {# kota}} sudah menjawab untuk {trades, plural, other {# penjualan}} selama {days, plural, other {# hari}}.",
     "problems": "{count, plural, =0 {Tidak ada masalah yang dilaporkan} other {# transaksi dilaporkan bermasalah}}",
@@ -249,7 +249,7 @@
     "checkDiffers": "Ini tidak cocok dengan yang disimpan di blockchain Pi. Jangan mengandalkan catatan ini.",
     "checkFailed": "Blockchain Pi tidak menjawab. Coba lagi dalam satu menit.",
     "cantPayYet": "{name} belum bisa dibayar di sini, karena belum menambahkan dompet.",
-    "unlinked": "{count, plural, other {# pembeli tanpa dompet tertaut bilang barangnya sudah sampai. Kami tidak bisa memastikan siapa orangnya atau apakah itu orang yang sama atau berbeda.}}",
+    "unlinked": "{count, plural, other {# pembeli bilang barangnya sudah sampai, tetapi kami tidak bisa memastikan siapa yang membayar atau apakah itu orang yang berbeda.}}",
     "unconfirmed": "{count, plural, other {# penjualan yang sudah dibayar masih menunggu jawaban pembeli.}}",
     "team": "Bagian dari tim Amanah. Penjualan ini tidak pernah dihitung.",
     "privateTitle": "{name} menjaga catatannya tetap privat.",

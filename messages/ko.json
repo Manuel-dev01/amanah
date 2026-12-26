@@ -98,11 +98,10 @@
     "homeTitle": "지갑 추가하기",
     "homeBody": "구매자는 Pi를 어디로 보내야 하는지 알아야 해요. 무료예요.",
     "homeButton": "지갑 추가",
-    "countNote": "결제하기 전에 지갑을 연결하면 {name}님의 메인 숫자에 포함돼요. 연결하지 않으면 답변은 따로 표시돼요.",
     "noTestPi": "아직 Test Pi가 없나요?",
     "noTestPiBody": "Pi Browser에서 wallet.pinet.com을 열고 지갑을 만드세요. Testnet으로 전환한 뒤, 그곳의 faucet을 이용해 무료 Test Pi를 받으세요.",
     "notLinked": "{address}, 연결 안 됨",
-    "linkWhy": "그러면 페이지에 지갑 연결됨이라고 표시돼요. 그리고 도착했다고 말하면 판매자의 메인 숫자에 포함돼요.",
+    "linkWhy": "그러면 페이지에 지갑 연결됨이라고 표시돼요.",
     "linkTitle": "지갑 연결하기",
     "linkButton": "{amount} Pi 내고 연결하기",
     "whereTitle": "Pi가 어디로 가야 하나요?",
@@ -113,7 +112,8 @@
     "useAddress": "이 주소 사용하기",
     "orLink": "또는 {amount} Pi로 지갑을 연결하세요. 그러면 내 페이지에 정말 내 것이라고 표시돼요.",
     "payoutTitle": "구매자는 이 주소로 결제해요.",
-    "payoutBody": "직접 입력한 주소라서 구매자에게 내 주소인지 확실하지 않다고 알려요. 바꾸려면 지갑을 연결하세요.",
+    "payoutBody": "직접 입력한 주소라서 구매자에게 내 주소인지 확실하지 않다고 알려요.",
+    "payoutLink": "바꾸려면 지갑을 연결하세요.",
     "changeAddress": "주소 바꾸기"
   },
   "Pro": {
@@ -181,7 +181,7 @@
     "onlyPi3": "주소를 붙여넣고 Amanah 가입하기를 누르세요."
   },
   "Trust": {
-    "people": "{count, plural, =0 {지갑을 연결한 사람 중 아직 도착했다고 말한 사람이 없어요} =1 {구매자 #명이 도착했다고 말해요} other {서로 다른 구매자 #명이 도착했다고 말해요}}",
+    "people": "{count, plural, =0 {아직 확인된 구매자가 없어요} =1 {구매자 #명이 도착했다고 말해요} other {서로 다른 구매자 #명이 도착했다고 말해요}}",
     "sentence": "구매자들이 {days, plural, other {#일}} 동안 {trades, plural, other {#건의 판매}}에 대해 답했어요.",
     "sentenceCities": "{cities, plural, other {#개 도시}}에서 온 구매자들이 {days, plural, other {#일}} 동안 {trades, plural, other {#건의 판매}}에 대해 답했어요.",
     "problems": "{count, plural, =0 {신고된 문제가 없어요} other {문제로 신고된 거래 #건}}",
@@ -249,7 +249,7 @@
     "checkDiffers": "Pi 블록체인에 저장된 것과 일치하지 않아요. 이 거래 기록에 의지하지 마세요.",
     "checkFailed": "Pi 블록체인이 응답하지 않았어요. 1분 뒤에 다시 해보세요.",
     "cantPayYet": "아직 {name}님에게는 여기서 결제할 수 없어요. 지갑을 아직 추가하지 않았기 때문이에요.",
-    "unlinked": "{count, plural, =1 {지갑을 연결하지 않은 구매자 #명이 도착했다고 말해요. 그 사람이 누구인지 확실하지 않아요.} other {지갑을 연결하지 않은 구매자 #명이 도착했다고 말해요. 서로 다른 사람인지 확실하지 않아요.}}",
+    "unlinked": "{count, plural, =1 {구매자 #명이 도착했다고 말하지만, 누가 결제했는지 확실하지 않아요.} other {구매자 #명이 도착했다고 말하지만, 서로 다른 사람인지 확실하지 않아요.}}",
     "unconfirmed": "{count, plural, other {결제된 판매 #건이 아직 구매자의 답을 기다리고 있어요.}}",
     "team": "Amanah 팀 소속이에요. 이 판매는 절대 세지 않아요.",
     "privateTitle": "{name}님은 거래 기록을 비공개로 유지해요.",

@@ -25,7 +25,7 @@ export interface TrustTrade {
   settledAt: Date;
   /** The buyer said it arrived. */
   arrived: boolean;
-  /** The buyer paid from a wallet they had shown to be theirs. */
+  /** The buyer showed that the paying wallet is theirs. */
   buyerLinked: boolean;
   buyerWallet?: string | null;
   /** Amanah's own people are on one side. */
@@ -53,7 +53,7 @@ export interface TrustFlag {
 
 export interface TrustResult {
   score: number;
-  /** Different buyers with a linked wallet who said a sale arrived, without flagged rings. */
+  /** Different buyers who paid from their own wallet and said it arrived, without flagged rings. */
   independentCounterparties: number;
   /** The same for buyers without one. Never added to the number above. */
   unlinkedCounterparties: number;
@@ -417,14 +417,14 @@ export function explain(r: TrustResult): string {
   if (r.settledTrades === 0) return NO_RECORD;
   const parts = [
     `${plural(r.settledTrades, "sale", "sales")} confirmed by their buyers`,
-    `${plural(r.independentCounterparties, "different buyer", "different buyers")} with a linked wallet`,
+    `${plural(r.independentCounterparties, "different buyer", "different buyers")} paying from their own wallet`,
   ];
   if (r.cities > 0) parts.push(`in ${plural(r.cities, "city", "cities")}`);
   parts.push(`over ${plural(r.daysActive, "day", "days")}`);
   const sentences = [`${parts[0]}: ${parts.slice(1).join(" ")}.`];
   if (r.unlinkedCounterparties > 0) {
     sentences.push(
-      `${plural(r.unlinkedCounterparties, "buyer has", "buyers have")} no linked wallet.`,
+      `${plural(r.unlinkedCounterparties, "more buyer says", "more buyers say")} it arrived, but not whose wallet paid.`,
     );
   }
   if (r.problems > 0) {

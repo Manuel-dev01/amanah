@@ -274,7 +274,10 @@ export function WalletView() {
       }
     >
       <h1 className="text-3xl">{t(address ? "connected" : "payoutTitle")}</h1>
-      <p className="text-lg">{t(address ? "connectedBody" : "payoutBody")}</p>
+      <p className="text-lg">
+        {t(address ? "connectedBody" : "payoutBody")}
+        {!address && wallet.open && ` ${t("payoutLink")}`}
+      </p>
       <p className="font-bold break-all">{address ?? payout}</p>
     </Screen>
   );

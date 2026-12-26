@@ -77,8 +77,9 @@ let remembered: { plan: RenewalPlan | null; until: number } | null = null;
 export async function renewalPlan(
   net: NetworkConfig = currentNetwork,
 ): Promise<RenewalPlan | null> {
+  if (!net.rpcUrl) return null;
   if (devPersonasEnabled()) return { serviceId: "0", months: 5 };
-  if (!net.rpcUrl || !net.appWallet) return null;
+  if (!net.appWallet) return null;
   if (remembered && remembered.until > Date.now()) return remembered.plan;
   try {
     const services = await readContract(

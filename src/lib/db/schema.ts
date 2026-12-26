@@ -209,7 +209,7 @@ export const trades = pgTable(
     ledger: integer("ledger"),
     memo: text("memo").notNull(),
     settledAt: ts("settled_at").notNull(),
-    /** Paid from the buyer's own linked wallet. Also set when they link it later. */
+    /** The buyer showed that the paying wallet is theirs. Also set when they link it later. */
     buyerLinked: boolean("both_verified").notNull(),
   },
   (t) => [

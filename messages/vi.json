@@ -98,11 +98,10 @@
     "homeTitle": "Thêm ví của bạn",
     "homeBody": "Người mua cần biết gửi Pi cho bạn vào đâu. Việc này miễn phí.",
     "homeButton": "Thêm ví",
-    "countNote": "Liên kết ví trước khi bạn trả tiền thì bạn được tính vào con số chính của {name}. Nếu không liên kết, câu trả lời của bạn sẽ hiện riêng.",
     "noTestPi": "Chưa có Test Pi?",
     "noTestPiBody": "Trong Pi Browser, hãy mở wallet.pinet.com và tạo một ví. Chuyển ví sang Testnet, rồi dùng faucet ở đó để nhận Test Pi miễn phí.",
     "notLinked": "{address}, chưa liên kết",
-    "linkWhy": "Khi đó trang của bạn ghi Ví đã liên kết. Và khi bạn nói đã nhận được hàng, bạn được tính vào con số chính của người bán.",
+    "linkWhy": "Khi đó trang của bạn ghi Ví đã liên kết.",
     "linkTitle": "Liên kết ví của bạn",
     "linkButton": "Liên kết với giá {amount} Pi",
     "whereTitle": "Pi của bạn nên được gửi đến đâu?",
@@ -113,7 +112,8 @@
     "useAddress": "Dùng địa chỉ này",
     "orLink": "Hoặc liên kết ví của bạn với {amount} Pi. Sau đó trang của bạn sẽ hiển thị rằng ví đó thực sự là của bạn.",
     "payoutTitle": "Người mua trả tiền đến địa chỉ này.",
-    "payoutBody": "Bạn đã nhập địa chỉ này, nên chúng tôi báo cho người mua rằng chúng tôi không thể chắc địa chỉ đó là của bạn. Hãy liên kết ví của bạn để thay đổi điều đó.",
+    "payoutBody": "Bạn đã nhập địa chỉ này, nên chúng tôi báo cho người mua rằng chúng tôi không thể chắc địa chỉ đó là của bạn.",
+    "payoutLink": "Hãy liên kết ví của bạn để thay đổi điều đó.",
     "changeAddress": "Đổi địa chỉ"
   },
   "Pro": {
@@ -181,7 +181,7 @@
     "onlyPi3": "Dán địa chỉ rồi chạm Tham gia Amanah."
   },
   "Trust": {
-    "people": "{count, plural, =0 {Chưa có ai có ví đã liên kết nói hàng đã đến} =1 {# người mua nói hàng đã đến} other {# người mua khác nhau nói hàng đã đến}}",
+    "people": "{count, plural, =0 {Chúng tôi chưa xác nhận được người mua nào} =1 {# người mua nói hàng đã đến} other {# người mua khác nhau nói hàng đã đến}}",
     "sentence": "Người mua đã trả lời về {trades, plural, other {# lần bán}} trong {days, plural, other {# ngày}}.",
     "sentenceCities": "Người mua từ {cities, plural, other {# thành phố}} đã trả lời về {trades, plural, other {# lần bán}} trong {days, plural, other {# ngày}}.",
     "problems": "{count, plural, =0 {Chưa có vấn đề nào được báo} other {# giao dịch bị báo có vấn đề}}",
@@ -249,7 +249,7 @@
     "checkDiffers": "Hồ sơ này không khớp với những gì đã được lưu trên blockchain của Pi. Đừng dựa vào hồ sơ này.",
     "checkFailed": "Chuỗi khối của Pi không phản hồi. Hãy thử lại sau một phút.",
     "cantPayYet": "Chưa thể trả tiền cho {name} ở đây, vì {name} chưa thêm ví.",
-    "unlinked": "{count, plural, =1 {# người mua không có ví đã liên kết nói hàng đã đến. Chúng tôi không thể chắc đó là ai.} other {# người mua không có ví đã liên kết nói hàng đã đến. Chúng tôi không thể chắc họ là những người khác nhau.}}",
+    "unlinked": "{count, plural, =1 {# người mua nói hàng đã đến, nhưng chúng tôi không thể chắc ai đã trả.} other {# người mua nói hàng đã đến, nhưng chúng tôi không thể chắc họ là những người khác nhau.}}",
     "unconfirmed": "{count, plural, other {# lượt bán đã thanh toán vẫn đang chờ câu trả lời của người mua.}}",
     "team": "Thuộc nhóm Amanah. Các lượt bán này không bao giờ được tính.",
     "privateTitle": "{name} giữ kín hồ sơ của mình.",

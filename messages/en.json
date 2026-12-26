@@ -98,11 +98,10 @@
     "homeTitle": "Add your wallet",
     "homeBody": "Buyers need to know where to send your Pi. It's free.",
     "homeButton": "Add wallet",
-    "countNote": "Link your wallet before you pay, and you count in {name}'s main number. Without it, your answer shows separately.",
     "noTestPi": "No Test Pi yet?",
     "noTestPiBody": "In Pi Browser, open wallet.pinet.com and make a wallet. Switch it to Testnet, then use the faucet there to get free Test Pi.",
     "notLinked": "{address}, not linked",
-    "linkWhy": "Your page then says Wallet linked. And when you say something arrived, you count in the seller's main number.",
+    "linkWhy": "Your page then says Wallet linked.",
     "linkTitle": "Link your wallet",
     "linkButton": "Link it for {amount} Pi",
     "whereTitle": "Where should your Pi go?",
@@ -113,7 +112,8 @@
     "useAddress": "Use this address",
     "orLink": "Or link your wallet for {amount} Pi. Then your page shows that it's really yours.",
     "payoutTitle": "Buyers pay to this address.",
-    "payoutBody": "You typed it in, so we tell buyers that we can't be sure it's yours. Link your wallet to change that.",
+    "payoutBody": "You typed it in, so we tell buyers that we can't be sure it's yours.",
+    "payoutLink": "Link your wallet to change that.",
     "changeAddress": "Change the address"
   },
   "Pro": {
@@ -181,7 +181,7 @@
     "onlyPi3": "Paste the address and tap Join Amanah."
   },
   "Trust": {
-    "people": "{count, plural, =0 {Nobody with a linked wallet has said it arrived yet} one {# buyer says it arrived} other {# different buyers say it arrived}}",
+    "people": "{count, plural, =0 {We can't confirm any buyers yet} one {# buyer says it arrived} other {# different buyers say it arrived}}",
     "sentence": "Buyers have answered for {trades, plural, one {# sale} other {# sales}} over {days, plural, one {# day} other {# days}}.",
     "sentenceCities": "Buyers from {cities, plural, one {# city} other {# cities}} have answered for {trades, plural, one {# sale} other {# sales}} over {days, plural, one {# day} other {# days}}.",
     "problems": "{count, plural, =0 {No problems reported} one {# trade reported as a problem} other {# trades reported as a problem}}",
@@ -249,7 +249,7 @@
     "checkDiffers": "This doesn't match what was saved on Pi's blockchain. Don't rely on this record.",
     "checkFailed": "Pi's blockchain didn't answer. Try again in a minute.",
     "cantPayYet": "{name} can't be paid here yet, because they haven't added a wallet.",
-    "unlinked": "{count, plural, one {# buyer without a linked wallet says it arrived. We can't be sure who that is.} other {# buyers without a linked wallet say it arrived. We can't be sure they are different people.}}",
+    "unlinked": "{count, plural, one {# buyer says it arrived, but we can't be sure who paid.} other {# buyers say it arrived, but we can't be sure they are different people.}}",
     "unconfirmed": "{count, plural, one {# paid sale is still waiting for the buyer's answer.} other {# paid sales are still waiting for the buyer's answer.}}",
     "team": "Part of the Amanah team. These sales never count.",
     "privateTitle": "{name} keeps their record private.",

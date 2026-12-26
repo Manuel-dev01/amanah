@@ -10,7 +10,7 @@ import { fromStroops, isPositiveAmount, normalizeAmount, toStroops } from "@/lib
 import { PI_NETWORK } from "@/lib/pi/network";
 import { problemState } from "@/lib/trust/problem";
 import { accountsOf, payoutOf, recomputeAround, recomputeTrust } from "@/lib/trust/service";
-import { memoFor, newIntentId, newShortCode } from "./codes";
+import { memoFor, newIntentId, newShortCode, shortCodeFromMemo } from "./codes";
 
 const { intents, trades, users, notifications, ratings, disputes } = schema;
 
@@ -237,9 +237,11 @@ export function effectiveStatus(intent: Intent, now = new Date()): Intent["statu
  * payment: the intent row is locked, and tx_hash and intent_id are unique.
  *
  * The buyer is whoever's wallet paid according to the chain. When nobody has
- * linked that wallet, it's the signed-in person who took the request on: they
- * can speak for the sale, but it only adds to a record's main number once they
- * show that the wallet is theirs.
+ * linked that wallet, it's the signed-in person who took the request on. Only
+ * they were told its uneven amount and memo, so a payment with either shows
+ * the wallet is theirs, and it counts. Otherwise they can speak for the sale,
+ * but it counts only once they link the wallet. The wallet itself is never
+ * linked from here: it could be an exchange's, which many people pay from.
  */
 export async function settleIntent(
   db: Db,
@@ -260,6 +262,10 @@ export async function settleIntent(
       : [];
     const ownWallet = payment.from === payment.to || payment.from === seller.payoutAddress;
     const buyer = ownWallet ? seller : (owner ?? claimer);
+    const askedOnlyThem =
+      shortCodeFromMemo(payment.memo) === intent.shortCode ||
+      (intent.payAmount !== null && toStroops(payment.amount) === toStroops(intent.payAmount));
+    const isTheirs = owner ? owner.verifiedAt !== null : askedOnlyThem;
 
     const [created] = await tx
       .insert(trades)
@@ -274,7 +280,7 @@ export async function settleIntent(
         ledger: payment.ledger,
         memo: memoFor(intent.shortCode),
         settledAt: payment.createdAt,
-        buyerLinked: Boolean(owner?.verifiedAt && owner.id === buyer?.id && owner.id !== seller.id),
+        buyerLinked: buyer !== undefined && buyer.id !== seller.id && isTheirs,
       })
       .onConflictDoNothing()
       .returning();

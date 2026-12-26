@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { devPersonasEnabled } from "@/lib/auth/dev-persona";
 import type { Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
-import { network } from "@/lib/pi/network";
+import { network, PI_NETWORK } from "@/lib/pi/network";
 import { piPayments, type PiPayment, type PiPayments } from "@/lib/pi/payments";
 import { hasPiApiKey } from "@/lib/pi/platform";
 import { proPayment } from "./pro";
@@ -28,8 +28,14 @@ const HANDLERS: Record<PaymentKind, Handler> = {
   pro_month: proPayment,
 };
 
-/** Whether this deployment can take payments at all. */
-export const paymentsOpen = () => hasPiApiKey() || devPersonasEnabled();
+/**
+ * Whether people can pay Amanah here. On Mainnet Pi has to approve our wallet
+ * first, so it stays closed until PAYMENTS_OPEN is "1".
+ */
+export function paymentsOpen(): boolean {
+  if (PI_NETWORK === "mainnet" && process.env.PAYMENTS_OPEN !== "1") return false;
+  return hasPiApiKey() || devPersonasEnabled();
+}
 
 export const walletStatus = (
   user: Pick<User, "walletAddress" | "payoutAddress">,

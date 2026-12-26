@@ -39,20 +39,26 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
   "problems": 0,
   "latestProblem": null,
   "score": 86.1,
-  "explanation": "30 sales confirmed by their buyers: 23 different buyers with a linked wallet in 6 cities over 41 days. 2 buyers have no linked wallet.",
+  "explanation": "30 sales confirmed by their buyers: 23 different buyers paying from their own wallet in 6 cities over 41 days. 2 more buyers say it arrived, but not whose wallet paid.",
   "network": "${PI_NETWORK}",
   "url": "${siteUrl()}/u/amina_stores"
 }`}</code>
       </pre>
       <p>
         No key needed. Limit: 60 requests a minute. <code>independentCounterparties</code> counts
-        different buyers with a linked wallet who say it arrived. It is the hardest to fake, so show
-        that one first. <code>unconfirmed</code> sales are paid, but the buyer hasn&apos;t said
-        anything yet. When <code>network</code> is <code>testnet</code>, the record comes from Test
-        Pi and proves nothing about anyone. Someone with no trades is unknown, not untrustworthy.{" "}
-        <code>canBePaid</code> is false until the person adds a wallet. Someone who keeps their
-        record private gives <code>record_private</code>. After a reported problem,{" "}
-        <code>latestProblem</code> has <code>at</code>, <code>reason</code> and <code>state</code>.
+        different buyers who paid from their own wallet and say it arrived. It is the hardest to
+        fake, so show that one first. <code>unconfirmed</code> sales are paid, but the buyer
+        hasn&apos;t said anything yet.{" "}
+        {PI_NETWORK === "testnet" && (
+          <>
+            When <code>network</code> is <code>testnet</code>, the record comes from Test Pi and
+            proves nothing about anyone.{" "}
+          </>
+        )}
+        Someone with no trades is unknown, not untrustworthy. <code>canBePaid</code> is false until
+        the person adds a wallet. Someone who keeps their record private gives{" "}
+        <code>record_private</code>. After a reported problem, <code>latestProblem</code> has{" "}
+        <code>at</code>, <code>reason</code> and <code>state</code>.
       </p>
 
       {terms && (

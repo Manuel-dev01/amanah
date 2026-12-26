@@ -98,11 +98,10 @@
     "homeTitle": "Idagdag ang wallet mo",
     "homeBody": "Kailangan ng mga buyer na malaman kung saan nila ipapadala ang Pi mo. Libre ito.",
     "homeButton": "Idagdag ang wallet",
-    "countNote": "I-link ang wallet mo bago ka magbayad, at mabibilang ka sa main number ni {name}. Kapag wala ito, hiwalay na lalabas ang sagot mo.",
     "noTestPi": "Wala ka pang Test Pi?",
     "noTestPiBody": "Sa Pi Browser, buksan ang wallet.pinet.com at gumawa ng wallet. I-switch ito sa Testnet, tapos gamitin ang faucet doon para makakuha ng libreng Test Pi.",
     "notLinked": "{address}, hindi naka-link",
-    "linkWhy": "Pagkatapos, sasabihin ng page mo na Naka-link ang wallet. At kapag sinabi mong may dumating na, mabibilang ka sa main number ng seller.",
+    "linkWhy": "Pagkatapos, sasabihin ng page mo na Naka-link ang wallet.",
     "linkTitle": "I-link ang wallet mo",
     "linkButton": "I-link ito sa {amount} Pi",
     "whereTitle": "Saan dapat mapunta ang Pi mo?",
@@ -113,7 +112,8 @@
     "useAddress": "Gamitin ang address na ito",
     "orLink": "O i-link ang wallet mo para sa {amount} Pi. Tapos ipapakita ng page mo na talagang sa iyo ito.",
     "payoutTitle": "Sa address na ito nagbabayad ang mga buyer.",
-    "payoutBody": "Ikaw ang nag-type nito, kaya sinasabi namin sa mga buyer na hindi kami makakasigurado na sa iyo ito. I-link ang wallet mo para mabago iyon.",
+    "payoutBody": "Ikaw ang nag-type nito, kaya sinasabi namin sa mga buyer na hindi kami makakasigurado na sa iyo ito.",
+    "payoutLink": "I-link ang wallet mo para mabago iyon.",
     "changeAddress": "Palitan ang address"
   },
   "Pro": {
@@ -181,7 +181,7 @@
     "onlyPi3": "I-paste ang address at i-tap ang Sumali sa Amanah."
   },
   "Trust": {
-    "people": "{count, plural, =0 {Wala pang taong may naka-link na wallet na nagsabing dumating na ito} =1 {# buyer ang nagsabing dumating na ito} other {# iba't ibang buyer ang nagsabing dumating na ito}}",
+    "people": "{count, plural, =0 {Wala pa kaming nakukumpirmang buyer} =1 {# buyer ang nagsabing dumating na ito} other {# iba't ibang buyer ang nagsabing dumating na ito}}",
     "sentence": "Nakasagot na ang mga buyer para sa {trades, plural, other {# sale}} sa loob ng {days, plural, other {# araw}}.",
     "sentenceCities": "Nakasagot na ang mga buyer mula sa {cities, plural, other {# city}} para sa {trades, plural, other {# sale}} sa loob ng {days, plural, other {# araw}}.",
     "problems": "{count, plural, =0 {Walang na-report na problema} other {# trade na ni-report bilang problema}}",
@@ -249,7 +249,7 @@
     "checkDiffers": "Hindi ito tugma sa naka-save sa blockchain ng Pi. Huwag kang umasa sa record na ito.",
     "checkFailed": "Hindi sumagot ang blockchain ng Pi. Subukan mo ulit pagkatapos ng isang minuto.",
     "cantPayYet": "Hindi pa puwedeng bayaran dito si {name}, dahil wala pa siyang naidagdag na wallet.",
-    "unlinked": "{count, plural, =1 {May # buyer na walang naka-link na wallet na nagsabing dumating na ito. Hindi kami sigurado kung sino iyon.} other {May # buyer na walang naka-link na wallet na nagsabing dumating na ito. Hindi kami sigurado kung iba't ibang tao sila.}}",
+    "unlinked": "{count, plural, =1 {May # buyer na nagsabing dumating na ito, pero hindi kami sigurado kung sino ang nagbayad.} other {May # buyer na nagsabing dumating na ito, pero hindi kami sigurado kung iba't ibang tao sila.}}",
     "unconfirmed": "{count, plural, other {May # bayad na sale na naghihintay pa ng sagot ng buyer.}}",
     "team": "Bahagi ng team ng Amanah. Hindi kailanman binibilang ang mga sale na ito.",
     "privateTitle": "Pribado ang record ni {name}.",

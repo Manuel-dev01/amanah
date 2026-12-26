@@ -15,12 +15,13 @@ import { QrCode } from "./qr-code";
 import { Facts } from "./record";
 import { Button } from "./ui/button";
 
-export function InviteView() {
+/** `rewards`: whether anyone can link a wallet yet, which is what earns the days of Pro. */
+export function InviteView({ rewards }: { rewards: boolean }) {
   const username = useViewer();
-  return username ? <Invite username={username} /> : null;
+  return username ? <Invite username={username} rewards={rewards} /> : null;
 }
 
-function Invite({ username }: { username: string }) {
+function Invite({ username, rewards }: { username: string; rewards: boolean }) {
   const t = useTranslations("Invite");
   const trust = useTranslations("Trust");
   const common = useTranslations("Common");
@@ -62,7 +63,7 @@ function Invite({ username }: { username: string }) {
       }
     >
       <h1 className="text-3xl">{t("heading")}</h1>
-      <p className="text-lg">{t("body", { days: INVITE_DAYS })}</p>
+      <p className="text-lg">{rewards ? t("body", { days: INVITE_DAYS }) : t("joinBody")}</p>
       <div className="border-line rounded-2xl border-3 p-3">
         <QrCode value={url} label={t("qr")} />
         <p className="text-center text-sm">{t("qrHint")}</p>
@@ -71,13 +72,13 @@ function Invite({ username }: { username: string }) {
         <Facts
           rows={[
             [t("joined"), status.joined],
-            [t("connected"), status.connected],
-            [t("earned"), t("days", { count: status.days })],
+            rewards && [t("connected"), status.connected],
+            rewards && [t("earned"), t("days", { count: status.days })],
           ]}
         />
       )}
       <Notice>
-        <b>{t("fairTitle")}</b> {t("fairBody", { people: MAX_REWARDS })}
+        <b>{t("fairTitle")}</b> {rewards && t("fairBody", { people: MAX_REWARDS })}
       </Notice>
       {toast}
     </Screen>

@@ -36,9 +36,9 @@ export interface PublicTrust {
   /** False until we know where to send them Pi. */
   canBePaid: boolean;
   score: number;
-  /** Different buyers with a linked wallet who said how a sale went. */
+  /** Different buyers who paid from their own wallet and said it arrived. */
   independentCounterparties: number;
-  /** More buyers who did, without a linked wallet. */
+  /** More buyers who did, but whose wallet it was isn't known. */
   unlinkedCounterparties: number;
   /** Sales whose buyer said how it went. A payment alone isn't one. */
   settledTrades: number;

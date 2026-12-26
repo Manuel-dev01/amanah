@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { InviteView } from "@/components/invite";
 import { SignInGate } from "@/components/sign-in-gate";
 import { pageLocale } from "@/i18n/page";
+import { paymentsOpen } from "@/lib/payments/service";
 
 export async function generateMetadata({
   params,
@@ -16,7 +17,7 @@ export default async function Page({ params }: PageProps<"/[locale]/invite">) {
   await pageLocale(params);
   return (
     <SignInGate>
-      <InviteView />
+      <InviteView rewards={paymentsOpen()} />
     </SignInGate>
   );
 }

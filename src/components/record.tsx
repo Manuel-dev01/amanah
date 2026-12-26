@@ -142,15 +142,19 @@ export function ProblemLine({
 }
 
 /** Label and value pairs, one per line. */
-export function Facts({ rows }: { rows: [label: string, value: ReactNode][] }) {
+type Fact = [label: string, value: ReactNode];
+
+export function Facts({ rows }: { rows: (Fact | false)[] }) {
   return (
     <dl className="border-t text-sm">
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex gap-3 border-b py-2.5">
-          <dt className="text-soft w-26 shrink-0">{label}</dt>
-          <dd className="min-w-0 flex-1 font-semibold break-words">{value}</dd>
-        </div>
-      ))}
+      {rows
+        .filter((row) => row !== false)
+        .map(([label, value]) => (
+          <div key={label} className="flex gap-3 border-b py-2.5">
+            <dt className="text-soft w-26 shrink-0">{label}</dt>
+            <dd className="min-w-0 flex-1 font-semibold break-words">{value}</dd>
+          </div>
+        ))}
     </dl>
   );
 }

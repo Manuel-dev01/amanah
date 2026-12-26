@@ -9,6 +9,7 @@ import { loadTrust } from "@/components/trust-page";
 import { getPathname, Link } from "@/i18n/navigation";
 import { pageLocale } from "@/i18n/page";
 import { INVITE_DAYS } from "@/lib/invites/terms";
+import { paymentsOpen } from "@/lib/payments/service";
 import { siteUrl } from "@/lib/site";
 
 /** Where an invite link leads. Works signed out, in any browser. */
@@ -84,7 +85,7 @@ export default async function JoinPage({ params }: Props) {
           </li>
         ))}
       </ul>
-      <p className="font-semibold">{t("gift", { days: INVITE_DAYS, name })}</p>
+      {paymentsOpen() && <p className="font-semibold">{t("gift", { days: INVITE_DAYS, name })}</p>}
       <p className="text-soft text-sm">{signIn("independent")}</p>
     </article>
   );

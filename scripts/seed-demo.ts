@@ -3,6 +3,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { memoFor, newIntentId, newShortCode } from "@/lib/intents/codes";
+import { PI_NETWORK } from "@/lib/pi/network";
 import { createListing } from "@/lib/listings/service";
 import { anchorContract, anchorRecords } from "@/lib/trust/anchor";
 import { recomputeTrust } from "@/lib/trust/service";
@@ -65,7 +66,7 @@ async function main() {
     await db.insert(schema.intents).values({
       id,
       shortCode,
-      network: "testnet",
+      network: PI_NETWORK,
       sellerId: seller.id,
       sellerWallet: seller.walletAddress!,
       amount,
@@ -78,7 +79,7 @@ async function main() {
       .insert(schema.trades)
       .values({
         intentId: id,
-        network: "testnet",
+        network: PI_NETWORK,
         buyerId: buyer.id,
         buyerWallet: buyer.walletAddress ?? wallet(buyer.username),
         sellerId: seller.id,

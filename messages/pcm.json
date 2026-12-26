@@ -98,11 +98,10 @@
     "homeTitle": "Add your wallet",
     "homeBody": "Buyers need to know where dem go send your Pi. E free.",
     "homeButton": "Add wallet",
-    "countNote": "Link your wallet before you pay, and you go count inside {name} main number. If you no link am, your answer go show separately.",
     "noTestPi": "You no get Test Pi yet?",
     "noTestPiBody": "Inside Pi Browser, open wallet.pinet.com and make a wallet. Switch am to Testnet, then use the faucet wey dey there to get free Test Pi.",
     "notLinked": "{address}, not linked",
-    "linkWhy": "Your page go then talk say Wallet linked. And when you talk say something arrive, you go count inside seller main number.",
+    "linkWhy": "Your page go then talk say Wallet linked.",
     "linkTitle": "Link your wallet",
     "linkButton": "Link am for {amount} Pi",
     "whereTitle": "Where your Pi suppose go?",
@@ -113,7 +112,8 @@
     "useAddress": "Use this address",
     "orLink": "Or link your wallet for {amount} Pi. Then your page go show say na really your own.",
     "payoutTitle": "Buyers dey pay to this address.",
-    "payoutBody": "You type am in, so we tell buyers say we no fit be sure say na your own. Link your wallet to change that.",
+    "payoutBody": "You type am in, so we tell buyers say we no fit be sure say na your own.",
+    "payoutLink": "Link your wallet to change that.",
     "changeAddress": "Change the address"
   },
   "Pro": {
@@ -181,7 +181,7 @@
     "onlyPi3": "Paste the address, then tap Join Amanah."
   },
   "Trust": {
-    "people": "{count, plural, =0 {Nobody wey get linked wallet don talk say e arrive yet} =1 {# buyer talk say e arrive} other {# different buyers talk say e arrive}}",
+    "people": "{count, plural, =0 {We never fit confirm any buyer} =1 {# buyer talk say e arrive} other {# different buyers talk say e arrive}}",
     "sentence": "Buyers don answer for {trades, plural, =1 {# sale} other {# sales}} over {days, plural, =1 {# day} other {# days}}.",
     "sentenceCities": "Buyers from {cities, plural, =1 {# city} other {# cities}} don answer for {trades, plural, =1 {# sale} other {# sales}} over {days, plural, =1 {# day} other {# days}}.",
     "problems": "{count, plural, =0 {Dem never report any problem} other {# trade wey dem report say e get problem}}",
@@ -249,7 +249,7 @@
     "checkDiffers": "This no match wetin dem save on Pi's blockchain. Make you no rely on this record.",
     "checkFailed": "Pi's blockchain no answer. Try again after one minute.",
     "cantPayYet": "Dem no fit pay {name} here yet, because {name} never add wallet.",
-    "unlinked": "{count, plural, =1 {# buyer wey no get linked wallet talk say e arrive. We no fit be sure who that be.} other {# buyers wey no get linked wallet talk say e arrive. We no fit be sure say dem be different people.}}",
+    "unlinked": "{count, plural, =1 {# buyer talk say e arrive, but we no fit be sure who pay.} other {# buyers talk say e arrive, but we no fit be sure say dem be different people.}}",
     "unconfirmed": "{count, plural, =1 {# sale wey dem don pay still dey wait for answer from buyer.} other {# sales wey dem don pay still dey wait for answer from buyer.}}",
     "team": "Na part of Amanah team. These sales never dey count.",
     "privateTitle": "{name} dey keep their record private.",

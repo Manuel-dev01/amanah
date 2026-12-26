@@ -11,7 +11,6 @@ import { getSession, useViewer } from "@/lib/client/session";
 import { publicOrigin } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useBuyerStage, useIntent } from "@/lib/client/use-intent";
-import { useWallet } from "@/lib/client/use-wallet";
 import type { IntentView } from "@/lib/intents/view";
 import { fromStroops, toStroops } from "@/lib/money";
 import { PI_NETWORK } from "@/lib/pi/network";
@@ -251,18 +250,6 @@ export function PayFlow({ initial }: { initial: IntentView }) {
       </Screen>
     );
   }
-  const toCount = (next: View) => (
-    <>
-      <SignInToCount name={seller.username} />
-      {viewer && isBuyer && (
-        <ConnectToCount
-          key={viewer}
-          name={seller.username}
-          onStart={(status) => setConnecting({ status, next })}
-        />
-      )}
-    </>
-  );
   if (view === "filled" && filledLink && intent.payAmount) {
     return (
       <Filled
@@ -274,7 +261,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         onSent={lookNow}
         onHand={() => go("hand")}
       >
-        {toCount("filled")}
+        <SignInToCount name={seller.username} />
       </Filled>
     );
   }
@@ -288,7 +275,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         onSent={lookNow}
         onWallet={canUseWallet ? payWithWallet : filledLink ? () => go("filled") : null}
       >
-        {toCount("hand")}
+        <SignInToCount name={seller.username} />
       </ByHand>
     );
   }
@@ -435,27 +422,6 @@ function Taken({ name }: { name: string }) {
       <h1 className="text-3xl">{t("takenTitle")}</h1>
       <p className="text-lg">{t("takenBody", { name })}</p>
     </Screen>
-  );
-}
-
-/** A linked wallet is what puts a buyer in the main number. */
-function ConnectToCount({
-  name,
-  onStart,
-}: {
-  name: string;
-  onStart: (status: WalletStatus) => void;
-}) {
-  const t = useTranslations("Wallet");
-  const { wallet } = useWallet();
-  if (!wallet || wallet.address || !wallet.open) return null;
-  return (
-    <Notice className="flex flex-col gap-2.5">
-      <p>{t("countNote", { name })}</p>
-      <Button size="sm" variant="outline" onClick={() => onStart(wallet)}>
-        {t("linkTitle")}
-      </Button>
-    </Notice>
   );
 }
 
