@@ -4,12 +4,14 @@ import { useCallback, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
+import { askLater, putOff } from "@/lib/client/later";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useRefresh } from "@/lib/client/use-refresh";
 import type { OpenRequest, TradeListItem } from "@/lib/intents/service";
 import type { TeamItem } from "@/lib/listings/service";
 import type { PublicTrust } from "@/lib/trust/service";
 import type { WalletStatus } from "@/lib/payments/terms";
+import { AskBuyer } from "./ask-buyer";
 import { AddWalletFirst } from "./connect-wallet";
 import { rowClass, Screen, TabScreen } from "./frame";
 import { Icon, ProblemSign } from "./icons";
@@ -35,6 +37,7 @@ export function Dashboard({ username }: { username: string }) {
   const trust = useTranslations("Trust");
   const common = useTranslations("Common");
   const invite = useTranslations("Invite");
+  const examples = useTranslations("Examples");
   const who = useWho();
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -131,6 +134,13 @@ export function Dashboard({ username }: { username: string }) {
       {me.tryItem && <TryIt item={me.tryItem} />}
       {me.open.length > 0 && <Waiting requests={me.open} />}
       {me.trades.length > 0 && <Trades trades={me.trades} />}
+      {me.trust.settledTrades === 0 && (
+        <Link href="/examples" className={rowClass("font-semibold")}>
+          <Icon name="list" />
+          <span className="flex-1">{examples("title")}</span>
+          <Icon name="next" className="size-5" />
+        </Link>
+      )}
       <Link href="/invite" className={rowClass("border-b font-semibold")}>
         <Icon name="invite" />
         <span className="flex-1">{invite("row")}</span>
@@ -155,8 +165,7 @@ function DidItArrive({
   const words = useTranslations("Trade");
   const common = useTranslations("Common");
   const errorText = useErrorText();
-  /** Put off until they next open the app. */
-  const [later, setLater] = useState<string[]>([]);
+  const [later, setLater] = useState(putOff);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = trades.filter(({ id, status }) => status === "rate" && !later.includes(id));
@@ -190,7 +199,14 @@ function DidItArrive({
         {words("arrived")}
       </Button>
       <div className="pair">
-        <Button variant="link" size="sm" onClick={() => setLater((ids) => [...ids, id])}>
+        <Button
+          variant="link"
+          size="sm"
+          onClick={() => {
+            askLater(id);
+            setLater(putOff().concat(id));
+          }}
+        >
           {t("arrivedLater")}
         </Button>
         <Link href={`/trades/${id}`} className={buttonVariants({ variant: "link", size: "sm" })}>
@@ -303,6 +319,14 @@ function Trades({ trades }: { trades: TradeListItem[] }) {
                 <b className="min-w-0 break-words">{common("pi", { amount: trade.amount })}</b>
                 <Icon name="next" className="size-5" />
               </Link>
+              {trade.status === "waiting" && (
+                <AskBuyer
+                  code={trade.shortCode}
+                  name={name}
+                  variant="link"
+                  className="mb-2 h-auto min-h-12 justify-start px-0 text-left"
+                />
+              )}
             </li>
           );
         })}

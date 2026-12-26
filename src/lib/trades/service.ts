@@ -3,7 +3,7 @@ import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
 import type { DisputeReason, User } from "@/lib/db/schema";
-import { FEEDBACK_WINDOW_MS, feedbackOpen } from "@/lib/intents/service";
+import { FEEDBACK_WINDOW_MS, feedbackOpen, getIntentByShortCode } from "@/lib/intents/service";
 import { normalizeAmount } from "@/lib/money";
 import { isPro } from "@/lib/payments/pro";
 import { problemState } from "@/lib/trust/problem";
@@ -19,6 +19,8 @@ interface Statement {
 
 export interface TradeDetail {
   id: string;
+  /** Short enough for a link in a chat. */
+  shortCode: string;
   role: "buyer" | "seller";
   counterparty: string | null;
   counterpartyLinked: boolean;
@@ -81,7 +83,7 @@ const outcomeFor = (resolution: Resolution, isOpener: boolean) =>
 
 async function loadForParty(db: Db, tradeId: string, viewer: User) {
   const [row] = await db
-    .select({ trade: trades, item: intents.item })
+    .select({ trade: trades, item: intents.item, shortCode: intents.shortCode })
     .from(trades)
     .innerJoin(intents, eq(intents.id, trades.intentId))
     .where(eq(trades.id, tradeId))
@@ -91,6 +93,17 @@ async function loadForParty(db: Db, tradeId: string, viewer: User) {
     throw new ApiError("not_found", "trade_not_found");
   }
   return row;
+}
+
+/** The trade a short link means. Says nothing about who may see it. */
+export async function tradeIdFor(db: Db, shortCode: string): Promise<string | null> {
+  const intent = await getIntentByShortCode(db, shortCode);
+  if (!intent) return null;
+  const [trade] = await db
+    .select({ id: trades.id })
+    .from(trades)
+    .where(eq(trades.intentId, intent.id));
+  return trade?.id ?? null;
 }
 
 const refused = (dispute: typeof disputes.$inferSelect) =>
@@ -107,7 +120,7 @@ export async function tradeDetail(
   viewer: User,
   now = new Date(),
 ): Promise<TradeDetail> {
-  const { trade, item } = await loadForParty(db, tradeId, viewer);
+  const { trade, item, shortCode } = await loadForParty(db, tradeId, viewer);
   const role = trade.sellerId === viewer.id ? "seller" : "buyer";
   const otherId = role === "seller" ? trade.buyerId : trade.sellerId;
   const [other] = otherId ? await db.select().from(users).where(eq(users.id, otherId)) : [];
@@ -120,6 +133,7 @@ export async function tradeDetail(
   const answer = dispute && statement(dispute.responderStatement, dispute.respondedAt);
   return {
     id: trade.id,
+    shortCode,
     role,
     counterparty: other && !other.deletedAt ? other.username : null,
     counterpartyLinked: Boolean(other?.verifiedAt && other.walletAddress),

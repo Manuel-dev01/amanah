@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
+import { askLater, putOff } from "@/lib/client/later";
 import { payPerson, type PayStep } from "@/lib/client/pay-person";
 import { getPersona } from "@/lib/client/persona";
 import { signIn } from "@/lib/client/pi-sign-in";
@@ -118,7 +119,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
     }
   }
 
-  if (intent.status === "paid") return <Sent intent={intent} />;
+  if (intent.status === "paid") return <Sent intent={intent} check={check} />;
   if (viewer === seller.username) return <Own intent={intent} />;
   if (unseen) {
     return (
@@ -723,38 +724,104 @@ function WhichWallet({ id, onNamed }: { id: string; onNamed: () => void }) {
   );
 }
 
-function Sent({ intent }: { intent: IntentView }) {
+/**
+ * Many trades here are face to face, so the buyer can answer on the spot. For
+ * everything else the home page asks again later.
+ */
+function Sent({ intent, check }: { intent: IntentView; check: () => Promise<IntentView> }) {
   const t = useTranslations("Pay");
   const words = useTranslations("Trade");
   const common = useTranslations("Common");
+  const errorText = useErrorText();
   const { seller, trade } = intent;
   const name = seller.username;
-  const next = !trade
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [later, setLater] = useState(() => trade !== null && putOff().includes(trade.id));
+  const [arrived, setArrived] = useState(false);
+  const said = arrived ? "good" : (trade?.buyerSaid ?? null);
+  const counts = trade !== null && trade.counted && !seller.team;
+  const asking = trade !== null && trade.counted && !said && !later;
+
+  async function haveIt() {
+    if (!trade) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/trades/${trade.id}/rating`, { method: "PUT", json: { value: "good" } });
+      setArrived(true);
+      // Draws them onto the record. The answer is saved even if this fails.
+      await check().catch((failure) => console.warn("[paid]", failure));
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const heading = !trade
+    ? t("arrived")
+    : said === "good"
+      ? words("saidArrived")
+      : said === "problem"
+        ? words("saidProblem")
+        : asking
+          ? t("haveItTitle")
+          : t("waitGoods");
+  const body = !trade
     ? t("cantAnswer")
     : seller.team
       ? words("teamSale")
-      : trade.counted
-        ? t("after", { name })
-        : words("notCounted");
+      : !trade.counted
+        ? words("notCounted")
+        : said === "good"
+          ? words(trade.linked ? "joined" : "linkBuyer", { name })
+          : said === "problem"
+            ? words("onRecordTheirs", { name })
+            : asking
+              ? t("haveItBody", { name })
+              : t("laterBody");
   return (
     <div className="flex flex-1 flex-col">
       <PaidBanner title={t("paid")} sum={t("paidTo", { amount: intent.amount, name })} />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-3 px-4 py-4">
           <People count={seller.independentCounterparties} problems={seller.problems} />
-          <h2 className="text-3xl">{t(trade ? "waitGoods" : "arrived")}</h2>
-          <p className="text-lg">{next}</p>
+          <div role="status" className="flex flex-col gap-3">
+            <h2 className="text-3xl">{heading}</h2>
+            <p className="text-lg break-words">{body}</p>
+          </div>
+          {error && <ErrorLine>{error}</ErrorLine>}
         </div>
         <Actions>
-          <Link href="/" className={buttonVariants()}>
-            {common("done")}
-          </Link>
+          {asking ? (
+            <>
+              <Button onClick={haveIt} disabled={busy}>
+                <Icon name="check" />
+                {t("haveIt")}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  askLater(trade.id);
+                  setLater(true);
+                }}
+              >
+                {t("notYet")}
+              </Button>
+            </>
+          ) : (
+            <Link href="/" className={buttonVariants()}>
+              {common("done")}
+            </Link>
+          )}
           {trade && (
             <Link
               href={`/trades/${trade.id}`}
               className={buttonVariants({ variant: "link", size: "sm" })}
             >
-              {t("seeTrade")}
+              {asking && counts ? t("somethingWrong") : t("seeTrade")}
             </Link>
           )}
         </Actions>

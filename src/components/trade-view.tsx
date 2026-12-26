@@ -4,10 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
-import { publicOrigin, shareText } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
 import type { TradeDetail } from "@/lib/trades/service";
-import { useToast } from "./copy-button";
+import { AskBuyer } from "./ask-buyer";
 import { rowClass, Screen } from "./frame";
 import { Icon, ProblemSign } from "./icons";
 import { ErrorLine, Notice } from "./notice";
@@ -132,8 +131,37 @@ function Payment({
   const other = isBuyer ? t("seller") : t("buyer");
   const canAnswer = trade.counterparty !== null && trade.feedbackOpen;
 
+  const question = (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-2xl">{t(isBuyer ? "arrivedTitle" : "rateTitle")}</h2>
+      <div className="pair">
+        <Button variant="outline" disabled={busy} onClick={() => rate("good")}>
+          <Icon name="check" />
+          {t(isBuyer ? "arrived" : "good")}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => onOpen("report")}>
+          <Icon name="warning" />
+          {t("problem")}
+        </Button>
+      </div>
+      <p className="text-soft text-sm">
+        {t(isBuyer ? "hintBuyer" : "hintSeller", { date: until })}
+      </p>
+    </section>
+  );
+  // A buyer who followed the seller's link came to answer this, so it goes first.
+  const asking = isBuyer && canAnswer && trade.myRating === null && !reported(trade);
+
   return (
     <Screen heading title={t("title")} arrive>
+      {asking && (
+        <p className="text-lg font-semibold break-words">
+          {trade.item
+            ? home("arrivedItem", { item: trade.item, amount: trade.amount, name })
+            : home("arrivedPlain", { amount: trade.amount, name })}
+        </p>
+      )}
+      {asking && question}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <PiAmount amount={trade.amount} />
         <p className="text-sm font-bold">{trade.role === "buyer" ? t("sent") : t("received")}</p>
@@ -186,22 +214,7 @@ function Payment({
           <Icon name="next" className="size-5" />
         </button>
       ) : trade.myRating === null && canAnswer ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-2xl">{t(isBuyer ? "arrivedTitle" : "rateTitle")}</h2>
-          <div className="pair">
-            <Button variant="outline" disabled={busy} onClick={() => rate("good")}>
-              <Icon name="check" />
-              {t(isBuyer ? "arrived" : "good")}
-            </Button>
-            <Button variant="outline" disabled={busy} onClick={() => onOpen("report")}>
-              <Icon name="warning" />
-              {t("problem")}
-            </Button>
-          </div>
-          <p className="text-soft text-sm">
-            {t(isBuyer ? "hintBuyer" : "hintSeller", { date: until })}
-          </p>
-        </section>
+        !asking && question
       ) : trade.myRating !== null ? (
         <section role="status" className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
@@ -263,9 +276,6 @@ function SellerWaits({
   canAsk: boolean;
 }) {
   const t = useTranslations("Trade");
-  const receive = useTranslations("Receive");
-  const common = useTranslations("Common");
-  const [toast, say] = useToast();
   if (trade.buyerSaid === "good") {
     return (
       <div className="flex items-center gap-3">
@@ -275,23 +285,10 @@ function SellerWaits({
     );
   }
   if (trade.buyerSaid !== null || !canAsk) return null;
-  const url = `${publicOrigin()}/trades/${trade.id}`;
   return (
     <Notice className="flex flex-col gap-2.5">
       <p>{t("sellerWaits", { name })}</p>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() =>
-          shareText(t("title"), receive("remindText", { url })).then(
-            (how) => how === "copied" && say(common("linkCopied")),
-            () => say(common("copyFailed")),
-          )
-        }
-      >
-        <span className="min-w-0 break-words">{receive("remind", { name })}</span>
-      </Button>
-      {toast}
+      <AskBuyer code={trade.shortCode} name={name} />
     </Notice>
   );
 }

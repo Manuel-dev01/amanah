@@ -552,6 +552,8 @@ export async function watchableIntents(
 
 export interface TradeListItem {
   id: string;
+  /** For the short link a seller sends to ask whether it arrived. */
+  shortCode: string;
   role: "buyer" | "seller";
   counterparty: string | null;
   amount: string;
@@ -575,7 +577,12 @@ export async function recentTrades(
   { limit = 20, now = new Date() }: { limit?: number; now?: Date } = {},
 ): Promise<TradeListItem[]> {
   const rows = await db
-    .select({ trade: trades, item: intents.item, dispute: disputes })
+    .select({
+      trade: trades,
+      item: intents.item,
+      shortCode: intents.shortCode,
+      dispute: disputes,
+    })
     .from(trades)
     .innerJoin(intents, eq(intents.id, trades.intentId))
     .leftJoin(disputes, eq(disputes.tradeId, trades.id))
@@ -611,7 +618,7 @@ export async function recentTrades(
         .where(inArray(users.id, ids))
     : [];
   const nameOf = new Map(names.map((n) => [n.id, n.deletedAt ? null : n.username]));
-  return rows.map(({ trade, item, dispute }) => {
+  return rows.map(({ trade, item, shortCode, dispute }) => {
     const role = trade.sellerId === userId ? "seller" : "buyer";
     const other = role === "seller" ? trade.buyerId : trade.sellerId;
     const buyerRating = ratingBy(trade.id, trade.buyerId);
@@ -621,6 +628,7 @@ export async function recentTrades(
     const status = problem ? "problem" : (buyerRating ?? open);
     return {
       id: trade.id,
+      shortCode,
       role,
       counterparty: other ? (nameOf.get(other) ?? null) : null,
       amount: normalizeAmount(trade.amount),

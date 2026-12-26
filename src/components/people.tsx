@@ -108,6 +108,29 @@ export function People({
   );
 }
 
+/** A face inside another drawing, centred on a point. */
+export function FaceMark({
+  name,
+  x,
+  y,
+  size,
+}: {
+  name: string;
+  x: number;
+  y: number;
+  size: number;
+}) {
+  const drawing = useMemo(() => drawFace(name), [name]);
+  return (
+    <>
+      <circle cx={x} cy={y} r={size / 2} fill="var(--color-wash)" />
+      <svg x={x - size / 2} y={y - size / 2} width={size} height={size} viewBox={drawing.viewBox}>
+        <Drawing drawing={drawing} />
+      </svg>
+    </>
+  );
+}
+
 /** The drawing beside a name. Decoration: the name is always next to it. */
 export function Face({ name, className }: { name: string; className?: string }) {
   const drawing = useMemo(() => drawFace(name), [name]);

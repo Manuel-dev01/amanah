@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { signIn } from "@/lib/client/pi-sign-in";
 import { useViewer } from "@/lib/client/session";
 import { useErrorText } from "@/lib/client/use-error-text";
-import { publicOrigin } from "@/lib/client/share";
+import { publicPage } from "@/lib/client/share";
 import { insidePiApp } from "@/lib/pi/sdk";
 import { DevBar } from "./dev-bar";
 import { Screen } from "./frame";
@@ -79,7 +79,7 @@ export function SignInScreen({ onBack }: { onBack?: () => void }) {
       <p className="text-lg">{t("body")}</p>
       {!inside && (
         <div className="-mx-4">
-          <PiBrowserSteps title={t("openInPi")} last={t("openInPi3")} url={publicOrigin()} />
+          <PiBrowserSteps title={t("openInPi")} last={t("openInPi3")} url={publicPage()} />
         </div>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}

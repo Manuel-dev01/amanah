@@ -19,11 +19,34 @@ const prefix = `/${locale}`;
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const shieldWith = (words) => `const area = document.querySelector("textarea");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set
+    .call(area, ${JSON.stringify(words)});
+  area.dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(300);
+  document.querySelector("form button[type=submit]").click();
+  await wait(2500);`;
+
 /** [name, address, who, something to do first] */
 const SCREENS = [
   ["landing", "/", null],
   ["first steps", "/start", null],
   ["safety", "/safety", null],
+  ["examples", "/examples", null],
+  [
+    "example, honest",
+    "/examples/honest",
+    null,
+    `document.querySelector("article section button + button").click(); await wait(400);`,
+  ],
+  [
+    "example, circle",
+    "/examples/circle",
+    null,
+    `[...document.querySelectorAll("article button")].slice(0, 2).forEach((b) => b.click());
+     await wait(400);`,
+  ],
+  ["example, problem", "/examples/problem", null],
   ["record", "/u/amina_stores", null],
   [
     "record, reporting a thing",
@@ -43,6 +66,7 @@ const SCREENS = [
   ["home", "/", "amina_stores"],
   ["home, new", "/", "new_pioneer"],
   ["home, did it arrive", "@arrived", "demo_buyer_12"],
+  ["just paid", "@paid", "demo_buyer_11"],
   ["receive", "/receive", "amina_stores"],
   ["scan", "/scan", "tunde_buys"],
   ["shield", "/shield", "tunde_buys"],
@@ -50,13 +74,16 @@ const SCREENS = [
     "shield, scam",
     "/shield",
     "tunde_buys",
-    `const area = document.querySelector("textarea");
-     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set
-       .call(area, "Reply with your wallet passphrase to get 20 Pi");
-     area.dispatchEvent(new Event("input", { bubbles: true }));
-     await wait(300);
-     document.querySelector("form button[type=submit], button.w-full").click();
-     await wait(2500);`,
+    shieldWith("Reply with your wallet passphrase to get 20 Pi"),
+  ],
+  ["shield, someone's record", "/shield", "tunde_buys", shieldWith("@amina_stores")],
+  ["shield, unknown person", "/shield", "tunde_buys", shieldWith("nobody_here")],
+  [
+    "shield, may the AI read it",
+    "/shield",
+    "tunde_buys",
+    shieldWith("Call me on 0803 123 4567 about the phone") +
+      `document.querySelector("details").open = true;`,
   ],
   ["things", "/shop", "amina_stores"],
   ["pro", "/pro", "amina_stores"],
@@ -223,14 +250,15 @@ async function check({ run, open }, [name, address, who, before]) {
     await open(`${prefix}/i/${await payRequest()}`);
   } else if (address === "@pay-typed") {
     await open(`${prefix}/i/${await payRequest("kofi_typed")}`);
-  } else if (address === "@arrived") {
+  } else if (address === "@arrived" || address === "@paid") {
     // Something they paid for and haven't answered about.
+    const id = await payRequest();
     await fetch(`${BASE}/api/dev/pay`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-amanah-dev-persona": who },
-      body: JSON.stringify({ id: await payRequest() }),
+      body: JSON.stringify({ id }),
     });
-    await open(`${prefix}/`);
+    await open(address === "@paid" ? `${prefix}/i/${id}` : `${prefix}/`);
   } else {
     await open(prefix + address);
   }

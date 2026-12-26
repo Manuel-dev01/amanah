@@ -12,17 +12,24 @@ const STAGE_MS = 40_000;
 /** So many looks in a row failed that the screen should say so. */
 const LOST_AFTER = 2;
 
+/** Two people handing something over answer within minutes, so stop after a while. */
+const ANSWER_MS = 20 * 60_000;
+
 const isFinished = ({ status }: IntentView) => status === "paid" || status === "cancelled";
+/** Paid, but the buyer hasn't said yet whether it arrived. */
+const isUnanswered = ({ trade }: IntentView) => Boolean(trade?.counted && !trade.buyerSaid);
 
 /**
  * Follows a payment request until it is paid. Pauses while hidden. `check` looks
- * straight away, for people who don't want to wait for the next turn.
+ * straight away, for people who don't want to wait for the next turn. With
+ * `answer` it goes on a little longer, until the buyer says it arrived.
  */
-export function useIntent(initial: IntentView) {
+export function useIntent(initial: IntentView, { answer = false }: { answer?: boolean } = {}) {
   const [intent, setIntent] = useState(initial);
   const [failures, setFailures] = useState(0);
   const { id } = initial;
-  const finished = isFinished(intent);
+  const [gaveUp, setGaveUp] = useState(false);
+  const finished = isFinished(intent) && !(answer && !gaveUp && isUnanswered(intent));
   const openedFinished = isFinished(initial);
 
   const load = useCallback(
@@ -35,6 +42,13 @@ export function useIntent(initial: IntentView) {
     setFailures(0);
     return next;
   }, [load]);
+
+  const waitingForAnswer = answer && isFinished(intent) && !finished;
+  useEffect(() => {
+    if (!waitingForAnswer) return;
+    const timer = setTimeout(() => setGaveUp(true), ANSWER_MS);
+    return () => clearTimeout(timer);
+  }, [waitingForAnswer]);
 
   useEffect(() => {
     let controller = new AbortController();

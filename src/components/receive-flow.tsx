@@ -17,6 +17,7 @@ import { fromStroops, isPositiveAmount, toStroops } from "@/lib/money";
 import { AmountField, ItemField } from "./amount-fields";
 import { AddWallet } from "./connect-wallet";
 import { useToast } from "./copy-button";
+import { AskBuyer } from "./ask-buyer";
 import { Actions, Screen } from "./frame";
 import { LineDrawing, ProgressLine } from "./lines";
 import { ErrorLine, Notice } from "./notice";
@@ -234,7 +235,7 @@ function ShowCode({
 }) {
   const t = useTranslations("Receive");
   const common = useTranslations("Common");
-  const { intent, lost } = useIntent(initial);
+  const { intent, lost } = useIntent(initial, { answer: true });
   const [showAnyway, setShowAnyway] = useState<string | null>(null);
 
   if (intent.status === "paid") return <Got intent={intent} />;
@@ -418,23 +419,25 @@ function Got({ intent }: { intent: IntentView }) {
   const { seller, trade } = intent;
   const count = seller.independentCounterparties;
   const name = trade?.buyer ?? common("someone");
-  const [toast, say] = useToast();
   // The record grows once the buyer says it arrived, so nothing joins it yet.
   const counts = trade?.counted && !seller.team;
+  const said = counts ? trade.buyerSaid : null;
   const why = counts
-    ? t("waitWord", { name })
+    ? said === "good"
+      ? t("joined", { name })
+      : said === "problem"
+        ? words("answerTitle", { name })
+        : t("waitWord", { name })
     : seller.team
       ? words("teamSale")
       : words(trade?.buyer === seller.username ? "paidSelf" : "notCounted");
-  const remind = () =>
-    shareText(t("title"), t("remindText", { url: `${publicOrigin()}/trades/${trade?.id}` })).then(
-      (how) => how === "copied" && say(common("linkCopied")),
-      () => say(common("copyFailed")),
-    );
 
   return (
     <div className="flex flex-1 flex-col">
-      <PaidBanner title={t("paid")} sum={t("paidFrom", { amount: intent.amount, name })} />
+      <PaidBanner
+        title={said === "good" ? words("arrived") : t("paid")}
+        sum={t("paidFrom", { amount: intent.amount, name })}
+      />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-3 px-4 py-4">
           <p className="text-lg font-semibold">{t("inWallet")}</p>
@@ -442,20 +445,25 @@ function Got({ intent }: { intent: IntentView }) {
           <h2 className="text-2xl">
             {seller.settledTrades > 0 ? trust("people", { count }) : trust("newTitle")}
           </h2>
-          <p className="text-lg break-words">{why}</p>
+          <p role="status" className="text-lg break-words">
+            {why}
+          </p>
           {counts && trade.repeat && <p>{t("repeat", { name })}</p>}
         </div>
         <Actions>
           <Link href="/" className={buttonVariants()}>
             {common("done")}
           </Link>
-          {counts && (
-            <Button variant="link" size="sm" onClick={remind}>
-              <span className="min-w-0 break-words">{t("remind", { name })}</span>
-            </Button>
+          {counts && !said && <AskBuyer code={trade.shortCode} name={name} variant="link" />}
+          {trade && said && (
+            <Link
+              href={`/trades/${trade.id}`}
+              className={buttonVariants({ variant: "link", size: "sm" })}
+            >
+              {words("title")}
+            </Link>
           )}
         </Actions>
-        {toast}
       </div>
     </div>
   );

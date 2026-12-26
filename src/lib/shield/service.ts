@@ -9,6 +9,7 @@ import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 import { assessWithAi, type ShieldImage } from "./ai";
+import { hidePersonal } from "./personal";
 import { redactSecrets } from "./redact";
 import { runRules, verdictFromRules, type RuleCode, type Verdict } from "./rules";
 
@@ -28,6 +29,8 @@ export interface ShieldResult {
   /** Why the AI didn't run, so the UI can be honest about it. */
   aiSkipped: "clear_pattern" | "not_asked" | "signed_out" | "daily_limit" | "unavailable" | null;
   redacted: boolean;
+  /** Phone numbers, emails or street addresses were hidden from the AI. */
+  hidden: boolean;
 }
 
 export interface CheckRequest {
@@ -63,7 +66,7 @@ export async function checkForScam(
   const { text, redacted } = redactSecrets(request.text);
   const hits = runRules(text);
   const rulesVerdict = verdictFromRules(hits);
-  const base = { ruleCodes: hits.map((h) => h.code), redacted };
+  const base = { ruleCodes: hits.map((h) => h.code), redacted, hidden: false };
   const rulesOnly = (aiSkipped: ShieldResult["aiSkipped"]): ShieldResult => ({
     ...base,
     // The rules can't see inside a screenshot, so silence is not an all-clear.
@@ -108,8 +111,11 @@ export async function checkForScam(
     ? `${trust.walletLinked ? "Wallet linked" : "No linked wallet"}. ${trust.explanation}`
     : null;
 
+  // The phone did this already. Older versions of the app didn't.
+  const toSend = hidePersonal(text);
+  const answered = { ...base, hidden: toSend.hidden };
   const contentHash = hash(
-    text,
+    toSend.text,
     request.images.map((i) => i.data),
     request.locale,
     record,
@@ -129,7 +135,7 @@ export async function checkForScam(
     .limit(1);
   if (cached) {
     return {
-      ...base,
+      ...answered,
       verdict: cached.verdict,
       reasons: cached.reasons,
       nextStep: cached.nextStep,
@@ -143,7 +149,7 @@ export async function checkForScam(
   }
 
   const opinion = await assess({
-    text,
+    text: toSend.text,
     images: request.images,
     language: LANGUAGE_IN_ENGLISH[request.locale],
     ruleHits: hits,
@@ -178,7 +184,7 @@ export async function checkForScam(
     outputTokens: opinion.outputTokens,
   });
   return {
-    ...base,
+    ...answered,
     verdict,
     reasons: opinion.reasons,
     nextStep: opinion.nextStep,

@@ -83,9 +83,15 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         the AI is your message sent anywhere. That button, the listing helper and suggestions on
         reported problems use an AI model from DeepSeek, a company in China. When you use one, the
         text and pictures you give it are sent to DeepSeek and processed there. DeepSeek may keep
-        them and use them to improve its models, so hide names, numbers and anything private first.
-        If you paste something that looks like a wallet passphrase, we remove it before anything is
-        sent.
+        them and use them to improve its models. In Scam Shield and in reported problems we first
+        hide the phone numbers, email addresses and street addresses we recognise, and anything that
+        looks like a wallet passphrase. We can miss some. Names stay in, and we can&apos;t hide
+        anything inside a picture, so cover what is private yourself.
+      </p>
+      <p>
+        You can also look up a Pi name or a wallet address there. We don&apos;t save who you looked
+        up. If your record is public, someone who has your linked wallet address can find your
+        record with it.
       </p>
       <p>
         Amanah doesn&apos;t save what you check with Scam Shield. We keep a fingerprint that

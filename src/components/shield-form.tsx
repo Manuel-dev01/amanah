@@ -10,13 +10,17 @@ import { copyText } from "@/lib/client/share";
 import { shrinkImage } from "@/lib/client/shrink-image";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { insidePiApp } from "@/lib/pi/sdk";
+import { lookupIn, walletIn, type Lookup } from "@/lib/shield/lookup";
+import { hidePersonal } from "@/lib/shield/personal";
 import { redactSecrets } from "@/lib/shield/redact";
 import { runRules, verdictFromRules } from "@/lib/shield/rules";
 import type { ShieldResult } from "@/lib/shield/service";
+import type { WhoResult } from "@/lib/shield/who";
 import { rowClass, Screen, TabScreen, TabTitle } from "./frame";
 import { Icon } from "./icons";
 import { LineDrawing, type LineShape } from "./lines";
 import { ErrorLine, Notice } from "./notice";
+import { ShieldWho } from "./shield-who";
 import { useSignIn } from "./sign-in-gate";
 import { Loading } from "./states";
 import { Button, buttonVariants } from "./ui/button";
@@ -37,8 +41,9 @@ export function ShieldForm() {
   const [text, setText] = useState("");
   const [images, setImages] = useState<Image[]>([]);
   const [result, setResult] = useState<ShieldResult | null>(null);
+  const [found, setFound] = useState<{ who: Lookup; result: WhoResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"reading" | "looking" | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   async function addImages(event: ChangeEvent<HTMLInputElement>) {
@@ -57,6 +62,25 @@ export function ShieldForm() {
     }
   }
 
+  // A passphrase or secret key is one "word" too, and must never be looked up.
+  const secrets = redactSecrets(text);
+  const who = images.length === 0 && !secrets.redacted ? lookupIn(text) : null;
+  /** What the AI gets, so people can read it before they agree. */
+  const forAi = hidePersonal(secrets.text);
+
+  async function lookUp(someone: Lookup) {
+    setError(null);
+    setBusy("looking");
+    try {
+      const answer = await api<WhoResult>("/api/shield/who", { method: "POST", json: someone });
+      setFound({ who: someone, result: answer });
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   /**
    * The phone has the basic answer already, so nobody waits for this. It only
    * counts in the weekly totals, which take signed-in people. The words aren't saved.
@@ -70,15 +94,15 @@ export function ShieldForm() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void check();
+    void (who ? lookUp(who) : check());
   }
 
   /** The AI only reads it once someone has agreed to send it there. */
   async function check(askAi = false) {
     if (text.trim() === "" && images.length === 0) return setError(t("empty"));
     setError(null);
-    // Strip a pasted passphrase here, so it never leaves the phone.
-    const clean = redactSecrets(text);
+    // A pasted passphrase is gone here already, so it never leaves the phone.
+    const clean = secrets;
     const hits = runRules(clean.text);
     const verdict = verdictFromRules(hits);
     const local = (aiSkipped: ShieldResult["aiSkipped"]): ShieldResult => ({
@@ -89,6 +113,7 @@ export function ShieldForm() {
       source: "rules",
       aiSkipped,
       redacted: clean.redacted,
+      hidden: false,
     });
     if (verdict === "likely_scam") {
       count(clean.text);
@@ -99,37 +124,53 @@ export function ShieldForm() {
       return setResult(local(viewer ? "not_asked" : "signed_out"));
     }
 
-    setBusy(true);
+    setBusy("reading");
     try {
       const answer = await api<ShieldResult>("/api/shield", {
         method: "POST",
-        json: { text: clean.text, images, locale, counterparty: counterparty(), askAi },
+        json: { text: forAi.text, images, locale, counterparty: counterparty(), askAi },
         timeout: 100_000,
       });
-      setResult({ ...answer, redacted: answer.redacted || clean.redacted });
+      setResult({
+        ...answer,
+        // The phone read all of it, before anything was hidden.
+        ruleCodes: [...new Set([...local(null).ruleCodes, ...answer.ruleCodes])],
+        redacted: answer.redacted || clean.redacted,
+        hidden: answer.hidden || forAi.hidden,
+      });
     } catch (failure) {
       // Offline or too often still gets the basic check, clearly labelled as one.
       const basic = failure instanceof ApiFailure && [0, 429].includes(failure.status);
       if (basic) setResult(local("unavailable"));
       else setError(errorText(failure));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
+  const startAgain = () => {
+    setResult(null);
+    setFound(null);
+    setText("");
+    setImages([]);
+  };
 
-  if (busy) return <Loading title={t("reading")} body={t("readingBody")} />;
+  if (busy) return <Loading title={t(busy)} body={t("readingBody")} />;
+  if (found) {
+    return <ShieldWho {...found} onBack={() => setFound(null)} onAnother={startAgain} />;
+  }
   if (result) {
     return (
       <Result
         result={result}
+        error={error}
+        sends={forAi.text}
+        pictures={images.length > 0}
+        wallet={secrets.redacted ? null : walletIn(text)}
+        onLookUp={lookUp}
         onBack={() => setResult(null)}
         onAgain={() => void check()}
         onAskAi={() => void check(true)}
-        onAnother={() => {
-          setResult(null);
-          setText("");
-          setImages([]);
-        }}
+        onAnother={startAgain}
       />
     );
   }
@@ -198,7 +239,15 @@ export function ShieldForm() {
             {t("useExample")}
           </Button>
         </div>
-        <Button type="submit">{t("submit")}</Button>
+        <Button type="submit">
+          <span className="min-w-0 break-words">
+            {!who
+              ? t("submit")
+              : "name" in who
+                ? t("lookUpName", { name: who.name })
+                : t("lookUpWallet")}
+          </span>
+        </Button>
         <p id="evidence-privacy" className="text-soft text-sm">
           {t("privacy")}
         </p>
@@ -220,12 +269,24 @@ const LOOK: Record<ShieldResult["verdict"], { shape: LineShape; band: string }> 
 
 function Result({
   result,
+  error,
+  sends,
+  pictures,
+  wallet,
+  onLookUp,
   onBack,
   onAgain,
   onAskAi,
   onAnother,
 }: {
   result: ShieldResult;
+  error: string | null;
+  /** The exact words the AI would get. */
+  sends: string;
+  pictures: boolean;
+  /** A wallet address found in the message. */
+  wallet: string | null;
+  onLookUp: (who: Lookup) => void;
   onBack: () => void;
   /** Checks the same message once more. */
   onAgain: () => void;
@@ -350,10 +411,31 @@ function Result({
           <p className="text-lg font-semibold">{result.nextStep ?? t(`nextStep.${verdict}`)}</p>
         </Notice>
       )}
+      {result.source === "ai" && result.hidden && (
+        <p className="text-soft text-sm">{t("hidden")}</p>
+      )}
+      {wallet && (
+        <section className="flex flex-col gap-2.5 border-t pt-4">
+          <p className="font-semibold">{t("walletInside")}</p>
+          <Button variant="outline" size="sm" onClick={() => onLookUp({ wallet })}>
+            {t("lookUpWallet")}
+          </Button>
+        </section>
+      )}
+      {error && <ErrorLine>{error}</ErrorLine>}
       {canAsk && (
         <section className="flex flex-col gap-2.5 border-t pt-4">
           {verdict !== "unchecked" && <h2 className="text-xl">{t("askTitle")}</h2>}
           <p className="text-sm">{t("askBody")}</p>
+          <p className="text-sm">{t(pictures ? "askHidesPicture" : "askHides")}</p>
+          {sends.trim() !== "" && (
+            <details className="text-sm">
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold underline underline-offset-4">
+                {t("askSee")}
+              </summary>
+              <p className="bg-wash rounded-lg p-3 break-words whitespace-pre-wrap">{sends}</p>
+            </details>
+          )}
           {verdict !== "unchecked" && (
             <Button variant="outline" size="sm" onClick={onAskAi}>
               {t("askButton")}

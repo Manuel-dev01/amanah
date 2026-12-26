@@ -1,3 +1,4 @@
+import { Keypair } from "@stellar/stellar-sdk";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import type { ChainPayment } from "@/lib/chain/horizon";
@@ -24,6 +25,7 @@ import {
 } from "@/lib/intents/service";
 import { viewIntent } from "@/lib/intents/view";
 import { checkForScam } from "@/lib/shield/service";
+import { lookUp } from "@/lib/shield/who";
 import { findBanned } from "@/lib/listings/banned";
 import {
   createListing,
@@ -44,6 +46,7 @@ import {
   respondToDispute,
   tradeDetail,
   withdrawDispute,
+  tradeIdFor,
 } from "@/lib/trades/service";
 import { deleteUser, noteVisit, updateSettings } from "@/lib/users/service";
 import { findUserByUsername, publicTrust, recomputeTrust } from "@/lib/trust/service";
@@ -588,9 +591,91 @@ describe("Scam Shield service", () => {
     expect(JSON.stringify(assess.mock.calls)).not.toContain("abstract");
   });
 
+  it("hides a phone number and an address before the AI sees them", async () => {
+    const assess = vi.fn(async () => opinion);
+    const text = "I still have it. Call 0803 123 4567 or come to 12 Allen Avenue.";
+    const result = await checkForScam(db, buyer, { ...request, text }, assess);
+    expect(result.hidden).toBe(true);
+    expect(JSON.stringify(assess.mock.calls)).toContain("Call [phone number] or come to [address]");
+    // The same answer from memory says so too.
+    expect((await checkForScam(db, buyer, { ...request, text }, assess)).hidden).toBe(true);
+    expect(assess).toHaveBeenCalledTimes(1);
+  });
+
   it("falls back to rules when the AI gives nothing usable", async () => {
     const result = await checkForScam(db, buyer, request, async () => null);
     expect(result).toMatchObject({ source: "rules", aiSkipped: "unavailable" });
+  });
+});
+
+describe("looking someone up", () => {
+  const wallet = Keypair.random().publicKey();
+
+  it("shows a public record by name or by linked wallet", async () => {
+    await addUser("Open_Shop", { walletAddress: wallet });
+    for (const who of [{ name: "open_shop" }, { wallet }]) {
+      expect(await lookUp(db, who)).toMatchObject({
+        kind: "record",
+        circle: false,
+        trust: { username: "Open_Shop" },
+      });
+    }
+  });
+
+  it("never names the owner of a wallet who keeps their record private", async () => {
+    await addUser("quiet", { walletAddress: wallet, recordPublicAt: null });
+    expect(await lookUp(db, { name: "quiet" })).toEqual({ kind: "private", name: "quiet" });
+    const found = await lookUp(db, { wallet });
+    expect(found).toEqual({ kind: "private", name: null });
+    expect(JSON.stringify(found)).not.toContain("quiet");
+  });
+
+  it("doesn't say who typed in an address nobody has proved", async () => {
+    await addUser("typist", { walletAddress: null, verifiedAt: null, payoutAddress: wallet });
+    expect(await lookUp(db, { wallet })).toEqual({ kind: "typed" });
+  });
+
+  it("knows nothing about strangers, deleted accounts and broken addresses", async () => {
+    expect(await lookUp(db, { name: "stranger" })).toEqual({ kind: "none" });
+    expect(await lookUp(db, { wallet })).toEqual({ kind: "none" });
+    expect(await lookUp(db, { wallet: `G${"A".repeat(55)}` })).toEqual({ kind: "not_a_wallet" });
+    await addUser("gone", { walletAddress: wallet, deletedAt: NOW });
+    expect(await lookUp(db, { wallet })).toEqual({ kind: "none" });
+  });
+
+  it("says when the same Pi goes round between buyers", async () => {
+    const user = await addUser("ring", { walletAddress: wallet });
+    await db.insert(schema.trustScores).values({
+      userId: user.id,
+      score: 0,
+      independentCounterparties: 0,
+      settledTrades: 0,
+      cities: 0,
+      daysActive: 0,
+      problems: 0,
+      explanation: "",
+      flags: [{ code: "circle", reason: "" }],
+      computedAt: new Date(),
+    });
+    expect(await lookUp(db, { wallet })).toMatchObject({ kind: "record", circle: true });
+  });
+});
+
+describe("the link a seller sends", () => {
+  it("finds the trade, and shows the seller what the buyer said", async () => {
+    const trade = await settledTrade();
+    const intent = (await getIntent(db, trade.intentId))!;
+    expect(await tradeIdFor(db, intent.shortCode)).toBe(trade.id);
+    expect(await tradeIdFor(db, "222222")).toBeNull();
+    expect((await tradeDetail(db, trade.id, buyer, NOW)).shortCode).toBe(intent.shortCode);
+
+    const said = async () =>
+      (await viewIntent(db, intent, { viewer: seller, now: NOW })).trade?.buyerSaid;
+    expect(await said()).toBeNull();
+    await openDispute(db, trade.id, buyer, report("The shoes never arrived."), NOW);
+    expect(await said()).toBe("problem");
+    await rateTrade(db, trade.id, buyer, "good", NOW);
+    expect(await said()).toBe("good");
   });
 });
 

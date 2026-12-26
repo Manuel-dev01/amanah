@@ -7,6 +7,7 @@ import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site";
 import { DevBar } from "../dev-bar";
 import { LanguageLink } from "../language-link";
+import { ExampleLinks } from "../examples/frame";
 import { People } from "../people";
 import { buttonVariants } from "../ui/button";
 import { LandingHeader } from "./header";
@@ -173,6 +174,7 @@ const ROUNDS = Array.from({ length: 109 }, (_, i) => {
 
 function Earned() {
   const t = useTranslations("Landing");
+  const examples = useTranslations("Examples");
   const pen = { fill: "none", stroke: "var(--color-line)", strokeWidth: 5 } as const;
   return (
     <section id="trust" className="scroll-mt-12 pt-22 pb-15">
@@ -201,6 +203,13 @@ function Earned() {
             <People count={4} perRow={5} width={420} problems={1} label={t("markAlt")} />
           </Way>
         </ul>
+        <div className="mt-14">
+          <h3 className="display text-[clamp(1.875rem,4vw,3.125rem)] leading-[1.12]">
+            {examples("title")}
+          </h3>
+          <p className={cn(TEXT, "mt-1.5 mb-4 max-w-[34em]")}>{examples("intro")}</p>
+          <ExampleLinks />
+        </div>
       </div>
     </section>
   );

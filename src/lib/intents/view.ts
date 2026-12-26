@@ -1,8 +1,8 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { withinLimit } from "@/lib/api/rate-limit";
 import { schema, type Db } from "@/lib/db";
-import type { Intent, User } from "@/lib/db/schema";
+import type { Intent, Trade, User } from "@/lib/db/schema";
 import { normalizeAmount } from "@/lib/money";
 import { publicTrust, type PublicTrust } from "@/lib/trust/service";
 import { memoFor } from "./codes";
@@ -15,7 +15,7 @@ import {
   type BuyerStage,
 } from "./service";
 
-const { users, trades } = schema;
+const { users, trades, ratings, disputes } = schema;
 
 /** What anyone holding the QR code may see. */
 export interface IntentView {
@@ -38,7 +38,10 @@ export interface IntentView {
   /** Only for the two people in the trade. */
   trade: {
     id: string;
+    shortCode: string;
     buyer: string | null;
+    /** What the buyer answered to "Did it arrive?". */
+    buyerSaid: "good" | "problem" | null;
     /** We know both people, so the buyer can say how it went. */
     counted: boolean;
     /** The buyer's wallet is linked, so their word adds to the main number. */
@@ -87,11 +90,28 @@ async function usernameOf(db: Db, id: string | null): Promise<string | null> {
   return user && !user.deletedAt ? user.username : null;
 }
 
+async function buyerSaid(db: Db, { id, buyerId }: Trade): Promise<"good" | "problem" | null> {
+  if (!buyerId) return null;
+  const [answer] = await db
+    .select()
+    .from(ratings)
+    .where(and(eq(ratings.tradeId, id), eq(ratings.raterId, buyerId)));
+  if (answer) return answer.value;
+  // A written report says so too, without the short answer.
+  const [report] = await db
+    .select()
+    .from(disputes)
+    .where(and(eq(disputes.tradeId, id), eq(disputes.openedBy, buyerId)));
+  return report && report.resolution !== "withdrawn" ? "problem" : null;
+}
+
 async function tradeFor(db: Db, intent: Intent, viewer: User): Promise<IntentView["trade"]> {
   const [trade] = await db.select().from(trades).where(eq(trades.intentId, intent.id));
   if (!trade || (trade.sellerId !== viewer.id && trade.buyerId !== viewer.id)) return null;
   return {
     id: trade.id,
+    shortCode: intent.shortCode,
+    buyerSaid: await buyerSaid(db, trade),
     buyer: await usernameOf(db, trade.buyerId),
     counted: trade.buyerId !== null && trade.buyerId !== trade.sellerId,
     linked: trade.buyerLinked,
