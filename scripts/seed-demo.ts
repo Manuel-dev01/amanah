@@ -137,7 +137,7 @@ async function main() {
 
   for (const [i, buyer] of buyers.entries()) {
     const arrived = i !== 1 && i % 6 !== 0;
-    const sale = await trade(buyer, amina, 1 + i * 1.8, `${5 + ((i * 7) % 20)}`, i, arrived);
+    const sale = await trade(buyer, amina, 1 + i * 1.8, `${60 + ((i * 7) % 20) * 10}`, i, arrived);
     if (i === 1) {
       await db.insert(schema.disputes).values({
         tradeId: sale.id,
@@ -151,22 +151,22 @@ async function main() {
   }
   for (let i = 1; i <= 2; i++) {
     const guest = await addUser(`demo_guest_${i}`, { walletAddress: null, verifiedAt: null });
-    await trade(guest, amina, 4 + i, "6", i);
+    await trade(guest, amina, 4 + i, "70", i);
   }
-  for (let i = 0; i < 5; i++) await trade(buyers[i], amina, 3 + i * 5, "8", i + 2);
-  for (let i = 5; i < 11; i++) await trade(buyers[i], linh, 2 + i, "12.5", i);
+  for (let i = 0; i < 5; i++) await trade(buyers[i], amina, 3 + i * 5, "90", i + 2);
+  for (let i = 5; i < 11; i++) await trade(buyers[i], linh, 2 + i, "125", i);
   // Buyers also shop with each other, so this isn't one closed group.
-  for (let i = 0; i < 15; i++) await trade(buyers[i], buyers[i + 7], 10 + i, "4", i);
+  for (let i = 0; i < 15; i++) await trade(buyers[i], buyers[i + 7], 10 + i, "45", i);
 
   await createListing(db, amina, {
     title: "Brown leather sandals",
     description: "Handmade in Lagos. Sizes 40 to 44, pick yours when you message me.",
-    price: "12",
+    price: "160",
   });
   await createListing(db, amina, {
     title: "Ankara fabric, 6 yards",
     description: "Cotton, blue and yellow print.",
-    price: "18.5",
+    price: "240",
   });
 
   await createListing(db, team, {
