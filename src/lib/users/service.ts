@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, or } from "drizzle-orm";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
-import { GONE } from "@/lib/users/gone";
+import { GONE, walletMark } from "@/lib/users/gone";
 import { retireAddresses } from "@/lib/shops/service";
 
 const { users, intents, trades, ratings, disputes, trustScores, scamChecks, notifications } =
@@ -30,7 +30,8 @@ export async function noteVisit(db: Db, user: User, now = new Date()) {
 /**
  * "Delete my data". The row stays as an anonymous node so that other people's
  * records don't change; everything that could identify the person goes. Only
- * `personKey` stays, so coming back can't add a second buyer to a record.
+ * `personKey` and a mark of each wallet they paid from stay, so neither the
+ * person nor the wallet can come back as a second buyer.
  */
 export async function deleteUser(db: Db, user: User, now = new Date()) {
   await db.transaction(async (tx) => {
@@ -63,7 +64,17 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
     await tx.delete(schema.visits).where(eq(schema.visits.userId, user.id));
     await tx.delete(schema.listingReports).where(eq(schema.listingReports.reporterId, user.id));
     await tx.update(intents).set({ creatorId: null }).where(eq(intents.creatorId, user.id));
-    await tx.update(trades).set({ buyerWallet: GONE }).where(eq(trades.buyerId, user.id));
+    const paidFrom = await tx
+      .selectDistinct({ wallet: trades.buyerWallet })
+      .from(trades)
+      .where(eq(trades.buyerId, user.id));
+    for (const { wallet } of paidFrom) {
+      if (wallet.startsWith(GONE)) continue;
+      await tx
+        .update(trades)
+        .set({ buyerWallet: walletMark(wallet) })
+        .where(and(eq(trades.buyerId, user.id), eq(trades.buyerWallet, wallet)));
+    }
     await tx.update(ratings).set({ note: null }).where(eq(ratings.raterId, user.id));
 
     const own = await tx

@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { schema, type Db } from "@/lib/db";
 import type { DisputeReason, User } from "@/lib/db/schema";
-import { GONE } from "@/lib/users/gone";
+import { markOf } from "@/lib/users/gone";
 import { chooseSeeds, personalisedPageRank } from "./pagerank";
 import {
   computeTrust,
@@ -46,7 +46,12 @@ export interface PublicTrust {
   unconfirmed: number;
   cities: number;
   daysActive: number;
+  /** Different buyers who reported a problem that still stands. */
   problems: number;
+  /** Arrived, but too small to add a buyer. */
+  smallSales: number;
+  /** Arrived, but the Pi went back to the buyer. */
+  returnedSales: number;
   /** The newest problem, in fixed words. Never who reported it or what they wrote. */
   latestProblem: { at: string; reason: DisputeReason | null; state: ProblemState } | null;
   explanation: string;
@@ -65,6 +70,7 @@ const selectTrades = (db: Db, where: SQL | undefined) =>
       settledAt: trades.settledAt,
       buyerLinked: trades.buyerLinked,
       buyerWallet: trades.buyerWallet,
+      trail: trades.trail,
       team: sql<boolean>`coalesce(${buyers.isTeam}, false) or ${sellers.isTeam}`,
       buyerRating: ratings.value,
       dispute: {
@@ -100,11 +106,11 @@ function toTrustTrade(row: TradeRow): TrustTrade {
     amount: Number(row.amount),
     settledAt: row.settledAt,
     buyerLinked: row.buyerLinked,
-    // A deleted account's wallet is gone, and "gone" isn't one shared wallet.
-    buyerWallet: row.buyerWallet === GONE ? null : row.buyerWallet,
+    buyerWallet: markOf(row.buyerWallet),
     team: row.team,
     arrived: row.buyerRating === "good",
     problem: problemState(row) !== null,
+    returned: row.trail === "returned",
   };
 }
 
@@ -150,6 +156,8 @@ export async function recomputeTrust(db: Db, userId: string, now = new Date()) {
     cities: result.cities,
     daysActive: result.daysActive,
     problems: result.problems,
+    smallSales: result.smallSales,
+    returnedSales: result.returnedSales,
     explanation: explain(result),
     flags: result.flags.map(({ code, reason }) => ({ code, reason })),
     computedAt: now,
@@ -277,6 +285,8 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     cities: stored?.cities ?? 0,
     daysActive: stored?.daysActive ?? 0,
     problems: stored?.problems ?? 0,
+    smallSales: stored?.smallSales ?? 0,
+    returnedSales: stored?.returnedSales ?? 0,
     latestProblem: stored?.problems ? await latestProblem(db, user.id) : null,
     explanation: stored?.explanation ?? NO_RECORD,
     networkRank: stored?.networkRank ?? null,
@@ -294,6 +304,7 @@ export interface TrustMonth {
   trades: number;
   /** Different buyers in that month, among sales they spoke for. */
   buyers: number;
+  /** Different buyers with a problem. */
   problems: number;
 }
 
@@ -323,17 +334,23 @@ export async function trustMonths(db: Db, userId: string, now = new Date()): Pro
     return isBetweenPeople(trade) && isAnswered(trade);
   });
   const personOf = await peopleBehind(db, [...new Set(rows.flatMap((row) => row.buyerId ?? []))]);
-  const months = new Map<string, { trades: number; buyers: Set<string>; problems: number }>();
+  const months = new Map<string, { trades: number; buyers: Set<string>; problems: Set<string> }>();
   for (const row of rows) {
     const month = row.settledAt.toISOString().slice(0, 7);
-    const entry = months.get(month) ?? { trades: 0, buyers: new Set(), problems: 0 };
+    const entry = months.get(month) ?? { trades: 0, buyers: new Set(), problems: new Set() };
     months.set(month, entry);
     entry.trades++;
-    if (row.buyerId) entry.buyers.add(personOf(row.buyerId));
-    if (problemState(row) !== null) entry.problems++;
+    const buyer = row.buyerId && personOf(row.buyerId);
+    if (buyer) entry.buyers.add(buyer);
+    if (buyer && problemState(row) !== null) entry.problems.add(buyer);
   }
   return [...months]
-    .map(([month, { buyers, ...rest }]) => ({ month, ...rest, buyers: buyers.size }))
+    .map(([month, { trades, buyers, problems }]) => ({
+      month,
+      trades,
+      buyers: buyers.size,
+      problems: problems.size,
+    }))
     .sort((a, b) => b.month.localeCompare(a.month));
 }
 

@@ -30,6 +30,7 @@ import { PiAmount } from "./pi-amount";
 import { PiBrowserSteps } from "./pi-browser-steps";
 import { PersonHead, ProblemDetails, Record } from "./record";
 import { SignInToCount } from "./sign-in-gate";
+import { LEFT_OUT } from "./trade-view";
 import { Button, buttonVariants } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -64,6 +65,8 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   /** Set while the buyer connects a wallet first, and what they do after it. */
   const [connecting, setConnecting] = useState<{ status: WalletStatus; next: View } | null>(null);
   const [sent, setSent] = useState(false);
+  /** After the seller's "not theirs", the buyer says that nothing left their wallet. */
+  const [notPaid, setNotPaid] = useState(false);
   /** How far the button got. From "sending" on, the Pi may have left. */
   const [step, setStep] = useState<PayStep | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +124,47 @@ export function PayFlow({ initial }: { initial: IntentView }) {
 
   if (intent.status === "paid") return <Sent intent={intent} check={check} />;
   if (viewer === seller.username) return <Own intent={intent} />;
+  if (intent.offered || (intent.offerRefused && !notPaid)) {
+    const refused = !intent.offered;
+    return (
+      <Screen
+        key="offered"
+        arrive
+        title={t("checking")}
+        className="justify-center"
+        actions={
+          <>
+            <Button onClick={lookNow} disabled={checking}>
+              {t("checkAgain")}
+            </Button>
+            {refused && (
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => {
+                  setNotPaid(true);
+                  go("review");
+                }}
+              >
+                {t("notLeft")}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <LineDrawing shape={refused ? "broken" : "wavy"} />
+        <div role="status" className="flex flex-col gap-3">
+          <h1 className="text-3xl break-words">
+            {t(refused ? "refusedTitle" : "offeredTitle", { name: seller.username })}
+          </h1>
+          <p className="text-lg">
+            {t(refused ? "refusedBody" : "offeredBody", { name: seller.username })}
+          </p>
+        </div>
+        {refused && <WhichWallet id={intent.id} onNamed={lookNow} />}
+      </Screen>
+    );
+  }
   if (unseen) {
     return (
       <Unseen
@@ -775,7 +819,9 @@ function Sent({ intent, check }: { intent: IntentView; check: () => Promise<Inte
       : !trade.counted
         ? words("notCounted")
         : said === "good"
-          ? words(trade.linked ? "joined" : "linkBuyer", { name })
+          ? trade.leftOut
+            ? words(LEFT_OUT[trade.leftOut])
+            : words(trade.linked ? "joined" : "linkBuyer", { name })
           : said === "problem"
             ? words("onRecordTheirs", { name })
             : asking

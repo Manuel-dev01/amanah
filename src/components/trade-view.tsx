@@ -19,6 +19,7 @@ import { Failed, Loading } from "./states";
 import { Button, buttonVariants } from "./ui/button";
 
 type View = "trade" | "report" | "problem";
+export const LEFT_OUT = { returned: "leftOutReturned", small: "leftOutSmall" } as const;
 export type Send = (path: string, init: { method: string; json?: unknown }) => Promise<boolean>;
 
 const reported = (trade: TradeDetail) => trade.dispute !== null && !trade.dispute.withdrawn;
@@ -185,6 +186,8 @@ function Payment({
       />
       {!trade.counts ? (
         <Notice>{t(trade.paidSelf ? "paidSelf" : trade.team ? "teamSale" : "notCounted")}</Notice>
+      ) : trade.leftOut ? (
+        <Notice>{t(LEFT_OUT[trade.leftOut])}</Notice>
       ) : (
         !trade.buyerLinked && (
           <Notice className="flex flex-col items-start gap-1">
@@ -229,9 +232,11 @@ function Payment({
                 : t(isBuyer ? "saidArrived" : "saidGood")}
             </h2>
           </div>
-          {isBuyer && trade.myRating === "good" && trade.counts && trade.buyerLinked && (
-            <p>{t("joined", { name })}</p>
-          )}
+          {isBuyer &&
+            trade.myRating === "good" &&
+            trade.counts &&
+            trade.buyerLinked &&
+            !trade.leftOut && <p>{t("joined", { name })}</p>}
           {trade.feedbackOpen && (
             <div className="flex flex-col items-start">
               <Button

@@ -75,6 +75,37 @@ describe("matchPayment", () => {
     expect(matchPayment(intent, payments)).toEqual({ kind: "underpaid", received: "7" });
   });
 
+  describe("without a memo", () => {
+    const silent = (over: Partial<MatchablePayment> = {}) => pay({ memo: null, ...over });
+    const uneven = { ...intent, payAmount: "10.0042" };
+    const linked = { ...intent, payer: "GBUYER", payerLinked: true, payerAlone: true };
+
+    it("never takes a stranger's payment that was there before the request", () => {
+      const earlier = (ms: number) =>
+        silent({ amount: "10.0042", createdAt: new Date(createdAt.getTime() - ms) });
+      expect(matchPayment(uneven, [earlier(3_000)]).kind).toBe("none");
+      expect(matchPayment(uneven, [earlier(1_000)]).kind).toBe("settled");
+    });
+
+    it("finds a rounded-up payment from a linked wallet, but only when it's clear", () => {
+      const five = { ...linked, amount: "4.8" };
+      expect(matchPayment(five, [silent({ amount: "5" })]).kind).toBe("settled");
+      expect(matchPayment(five, [silent({ amount: "6" })]).kind).toBe("none");
+      expect(matchPayment(five, [silent({ amount: "4.5" })]).kind).toBe("none");
+      expect(matchPayment({ ...five, payerAlone: false }, [silent({ amount: "5" })]).kind).toBe(
+        "none",
+      );
+    });
+
+    it("leaves a wallet that was only typed in to the seller", () => {
+      const typed = { ...linked, payerLinked: false };
+      const payment = silent({ txHash: "h1" });
+      expect(matchPayment(typed, [payment])).toEqual({ kind: "offered", payment });
+      expect(matchPayment(typed, [silent({ amount: "10.5" })]).kind).toBe("none");
+      expect(matchPayment({ ...typed, offerRefused: "h1" }, [payment]).kind).toBe("none");
+    });
+  });
+
   it.each([
     ["another destination", { to: "GOTHER" }],
     ["another memo", { memo: "AMN-222222" }],

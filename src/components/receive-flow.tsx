@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
@@ -25,7 +25,9 @@ import { PaidBanner } from "./paid-banner";
 import { People } from "./people";
 import { PiAmount } from "./pi-amount";
 import { QrCode } from "./qr-code";
+import { Facts } from "./record";
 import { Failed, Loading } from "./states";
+import { LEFT_OUT } from "./trade-view";
 import { Button, buttonVariants } from "./ui/button";
 
 interface Draft {
@@ -235,10 +237,12 @@ function ShowCode({
 }) {
   const t = useTranslations("Receive");
   const common = useTranslations("Common");
-  const { intent, lost } = useIntent(initial, { answer: true });
+  const { intent, lost, check } = useIntent(initial, { answer: true });
   const [showAnyway, setShowAnyway] = useState<string | null>(null);
 
   if (intent.status === "paid") return <Got intent={intent} />;
+
+  if (intent.offered) return <Offer intent={intent} offered={intent.offered} onDone={check} />;
 
   const received = intent.underpaidAmount;
   const open = intent.status === "open";
@@ -368,6 +372,75 @@ function Code({
   );
 }
 
+/** A payment fits, but only the buyer's word says that it's theirs. */
+function Offer({
+  intent,
+  offered,
+  onDone,
+}: {
+  intent: IntentView;
+  offered: NonNullable<IntentView["offered"]>;
+  onDone: () => Promise<unknown>;
+}) {
+  const t = useTranslations("Receive");
+  const format = useFormatter();
+  const errorText = useErrorText();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const name = offered.buyer ?? t("aBuyer");
+  async function answer(theirs: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      const json = { txHash: offered.txHash, theirs };
+      await api(`/api/intents/${intent.id}/offer`, { method: "PUT", json });
+    } catch (failure) {
+      setError(errorText(failure));
+    }
+    await onDone().catch((failure) => console.warn("[receive]", failure));
+    setBusy(false);
+  }
+  return (
+    <Screen
+      arrive
+      title={t("title")}
+      onBack={() => router.push("/")}
+      actions={
+        <>
+          {error && <ErrorLine>{error}</ErrorLine>}
+          <Button onClick={() => answer(true)} disabled={busy}>
+            {t("offerYes", { name })}
+          </Button>
+          <Button variant="outline" onClick={() => answer(false)} disabled={busy}>
+            {t("offerNo")}
+          </Button>
+        </>
+      }
+    >
+      <h1 className="text-3xl break-words">{t("offerTitle", { name })}</h1>
+      <PiAmount amount={intent.amount} />
+      <Facts
+        rows={[
+          intent.item !== null && [t("whatFor"), intent.item],
+          [
+            t("offerWhen"),
+            format.dateTime(new Date(offered.at), { dateStyle: "long", timeStyle: "short" }),
+          ],
+          [
+            t("offerFrom"),
+            <span key="from" className="text-xs break-all">
+              {offered.from}
+            </span>,
+          ],
+        ]}
+      />
+      <p className="text-lg">{t("offerBody", { name })}</p>
+      <Notice tone="care">{t("offerCheck", { name })}</Notice>
+    </Screen>
+  );
+}
+
 function Short({
   intent,
   received,
@@ -424,7 +497,9 @@ function Got({ intent }: { intent: IntentView }) {
   const said = counts ? trade.buyerSaid : null;
   const why = counts
     ? said === "good"
-      ? t("joined", { name })
+      ? trade.leftOut
+        ? words(LEFT_OUT[trade.leftOut])
+        : t("joined", { name })
       : said === "problem"
         ? words("answerTitle", { name })
         : t("waitWord", { name })

@@ -60,7 +60,8 @@
     "arrivedLater": "Not here yet",
     "tryTitle": "Try it with something small.",
     "tryBody": "Buy \"{title}\" from the Amanah team for {amount} Pi. You go through every step, but it never counts on a record.",
-    "tryButton": "Have a look"
+    "tryButton": "Have a look",
+    "waitingAsk": "A buyer says they paid. Is it true?"
   },
   "SignIn": {
     "title": "Sign in to get paid, or to pay.",
@@ -184,14 +185,14 @@
     "people": "{count, plural, =0 {We can't confirm any buyers yet} one {# buyer says it arrived} other {# different buyers say it arrived}}",
     "sentence": "Buyers have answered for {trades, plural, one {# sale} other {# sales}} over {days, plural, one {# day} other {# days}}.",
     "sentenceCities": "Buyers from {cities, plural, one {# city} other {# cities}} have answered for {trades, plural, one {# sale} other {# sales}} over {days, plural, one {# day} other {# days}}.",
-    "problems": "{count, plural, =0 {No problems reported} one {# trade reported as a problem} other {# trades reported as a problem}}",
+    "problems": "{count, plural, =0 {No problems reported} one {# buyer reported a problem} other {# buyers reported a problem}}",
     "since": "On Amanah since {date}",
     "share": "Share",
     "shareText": "See my trading record on Amanah: {url}",
     "shareFailed": "Sharing isn't available here. Copy the link instead.",
     "copyLink": "Copy the link",
     "explainTitle": "Where this comes from",
-    "explain": "Every payment here is public on Pi. {name}'s record grows only when a buyer says something arrived, and {name} can't add or change anything. The big number counts different buyers who paid from their own wallet. Paying yourself, or trading in circles with friends, is not counted.",
+    "explain": "Every payment here is public on Pi. {name}'s record grows only when a buyer says something arrived, and {name} can't add or change anything. The big number counts different buyers who paid from their own wallet. When we can see that the Pi goes back to the buyer, or round in a circle, we leave the sale out.",
     "metaTitle": "{name}'s trading record",
     "notFound": "We couldn't find that person",
     "notFoundBody": "Check the spelling of the username. They may not have joined Amanah yet.",
@@ -265,7 +266,9 @@
       "misleading": "It isn't true",
       "offensive": "It is offensive"
     },
-    "reported": "Thank you. We hide things that several people report."
+    "reported": "Thank you. We hide things that several people report.",
+    "smallSales": "{count, plural, one {# sale was under 0.1 Pi, so it doesn't add a buyer.} other {# sales were under 0.1 Pi, so they don't add buyers.}}",
+    "returnedSales": "{count, plural, one {# sale isn't counted, because the Pi went back to the buyer.} other {# sales aren't counted, because the Pi went back to the buyers.}}"
   },
   "Receive": {
     "title": "Get paid",
@@ -310,7 +313,14 @@
     "remind": "Send {name} a link to confirm",
     "remindText": "Did it arrive? Please say so on Amanah, so other buyers can see it: {url}",
     "remindTitle": "Did it arrive?",
-    "joined": "{name} says it arrived. They are on your record now."
+    "joined": "{name} says it arrived. They are on your record now.",
+    "offerTitle": "Is this payment from {name}?",
+    "offerBody": "{name} says they paid you from this wallet. We can't be sure, because anyone can look up payments on Pi's blockchain.",
+    "offerCheck": "Ask {name} to show you the payment in their own Pi Wallet. Hand nothing over until you are sure.",
+    "offerFrom": "From wallet",
+    "offerWhen": "Arrived",
+    "offerYes": "Yes, {name} paid this",
+    "offerNo": "No, it's not from them"
   },
   "Scan": {
     "title": "Scan to pay",
@@ -407,14 +417,18 @@
     "lookFor": "Look for my payment",
     "filledHeading": "Send it in Pi Wallet.",
     "filledBody": "{name}'s address and {amount} Pi are already filled in. Check both, then send.",
-    "filledExtra": "Don't change the amount. The small extra goes to {name} too, and shows us that the payment is yours.",
+    "filledExtra": "Don't change the amount, even if {name} asks you to. The small extra goes to {name} too, and shows us that the payment is yours.",
     "filledTest": "Pi Wallet must say Test-Pi next to the amount. If it doesn't, don't send. Set Pi Wallet to Testnet, then open it again from here.",
     "haveItTitle": "Do you have it already?",
     "haveItBody": "Say so only when it's in your hands. Your answer goes on {name}'s record, so the next buyer knows.",
     "haveIt": "I have it now",
     "notYet": "Waiting for delivery",
     "somethingWrong": "Something is wrong",
-    "laterBody": "We'll ask you again on your home page. Say it arrived only when you have it."
+    "laterBody": "We'll ask you again on your home page. Say it arrived only when you have it.",
+    "offeredTitle": "We found a payment. {name} has to confirm it.",
+    "offeredBody": "It came from the wallet you typed in, but we can't be sure that the wallet is yours. Ask {name} to open this request on their phone.",
+    "refusedTitle": "{name} says you didn't send that payment.",
+    "refusedBody": "If you did, show {name} the payment in your Pi Wallet, then look for it here again. Don't pay a second time."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -622,7 +636,9 @@
     "joined": "You are on {name}'s record now. Other people see the number, not your name.",
     "arrivedAfterAll": "It arrived after all",
     "sellerWaits": "{name} hasn't said yet whether it arrived. Your record grows when they do.",
-    "sellerHas": "{name} says it arrived."
+    "sellerHas": "{name} says it arrived.",
+    "leftOutReturned": "This sale doesn't count on the record, because the Pi went from the seller back to the buyer.",
+    "leftOutSmall": "This sale is under 0.1 Pi, so it doesn't add a buyer to the record."
   },
   "Settings": {
     "title": "Settings",
@@ -645,7 +661,7 @@
     "goesTitle": "Goes for good",
     "goesBody": "Your page, photos, listings, reports you wrote and settings.",
     "staysTitle": "We can't delete",
-    "staysBody": "Payments themselves. They are public on Pi and nobody can remove them. Here they stay without your name, so other people's records remain correct.",
+    "staysBody": "Payments themselves. They are public on Pi and nobody can remove them. Here they stay without your name, so other people's records remain correct. A code for you and for the wallets you paid from stays too, so nobody can come back as a second buyer.",
     "recordGoes": "Your record goes too. If you come back, you start again with no buyers.",
     "deletedBody": "You are signed out. You can close this page.",
     "startAgain": "Start again",
@@ -708,7 +724,7 @@
     "copilot_limit": "You've used today's writing help. Write it yourself, or try again tomorrow.",
     "suggestion_changed": "There is a new suggestion. Read it before you answer.",
     "try_later": "You've done this too many times. Try again in a few hours.",
-    "too_many_started": "You've started too many payments. Finish one, or wait an hour.",
+    "too_many_started": "You've started too many payments. Finish one, or try again later.",
     "no_pi_wallet": "You don't have a Pi wallet yet. Open wallet.pinet.com in Pi Browser to make one, then try again.",
     "pi_payment_failed": "Pi couldn't open the payment. Close Amanah, open it again and retry.",
     "record_private": "This person keeps their record private. Ask them for a payment request instead.",
@@ -716,7 +732,9 @@
     "invalid_address": "That isn't a Pi wallet address. It starts with G and has 56 characters.",
     "address_unused": "Pi doesn't know this wallet yet, so it can't be paid. Check the address.",
     "chain_unavailable": "Pi's blockchain isn't answering. Try again in a minute.",
-    "request_taken": "Another buyer is already paying this request."
+    "request_taken": "Another buyer is already paying this request.",
+    "amount_too_small": "The smallest amount you can pay here is 0.1 Pi.",
+    "offer_changed": "Something changed in the meantime. Open this request again."
   },
   "Shop": {
     "title": "Things I sell",
@@ -823,7 +841,7 @@
     "sameAlt": "The same buyer, circled three times",
     "none": "Nobody at all",
     "noneWhat": "You pay yourself, or friends pay each other in a circle.",
-    "noneBody": "We don't count it.",
+    "noneBody": "We look for this on Pi's blockchain, and leave it out when we find it.",
     "noneAlt": "Three friends paying each other in a circle",
     "mark": "A mark everyone sees",
     "markWhat": "A buyer reports a problem.",

@@ -265,11 +265,12 @@ function Waiting({ requests }: { requests: OpenRequest[] }) {
     <section>
       <h2 className="pb-1 text-xl">{t("waiting")}</h2>
       <ul>
-        {requests.map(({ id, amount, item, received }) => (
+        {requests.map(({ id, amount, item, received, asked }) => (
           <li key={id}>
             <Link href={`/receive?id=${id}`} className={rowClass("flex-wrap")}>
               <span className="min-w-0 flex-1 basis-32">
                 <b className="block break-words">{item ?? t("waitingRow")}</b>
+                {asked && <span className="block break-words">{t("waitingAsk")}</span>}
                 {received && (
                   <span className="block break-words">{t("waitingPart", { received })}</span>
                 )}

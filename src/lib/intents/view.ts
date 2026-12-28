@@ -5,6 +5,7 @@ import { schema, type Db } from "@/lib/db";
 import type { Intent, Trade, User } from "@/lib/db/schema";
 import { normalizeAmount } from "@/lib/money";
 import { publicTrust, type PublicTrust } from "@/lib/trust/service";
+import { leftOut } from "@/lib/trades/service";
 import { memoFor } from "./codes";
 import {
   BUYER_STAGE_MS,
@@ -29,6 +30,13 @@ export interface IntentView {
   sellerWallet: string;
   /** What has arrived so far, when it's less than asked. */
   underpaidAmount: string | null;
+  /**
+   * A payment from a wallet the buyer typed in, waiting for the seller to say
+   * whether it's theirs. Only for the two of them.
+   */
+  offered: { txHash: string; from: string; at: string; buyer: string | null } | null;
+  /** The seller said a payment isn't this buyer's. Only for the two of them. */
+  offerRefused: boolean;
   expiresAt: string;
   seller: PublicTrust;
   /** A buyer has this request open right now. Named only to the seller. */
@@ -46,6 +54,8 @@ export interface IntentView {
     counted: boolean;
     /** The buyer's wallet is linked, so their word adds to the main number. */
     linked: boolean;
+    /** Why it adds no buyer, even if it arrived. */
+    leftOut: "returned" | "small" | null;
     repeat: boolean;
   } | null;
 }
@@ -57,6 +67,7 @@ export async function viewIntent(
 ): Promise<IntentView> {
   const [seller] = await db.select().from(users).where(eq(users.id, intent.sellerId));
   const isSeller = viewer?.id === seller.id;
+  const isParty = viewer !== null && (isSeller || intent.claimedBy === viewer.id);
   const watching =
     intent.status === "open" &&
     intent.buyerStage !== null &&
@@ -71,6 +82,16 @@ export async function viewIntent(
     memo: memoFor(intent.shortCode),
     sellerWallet: intent.sellerWallet,
     underpaidAmount: intent.underpaidAmount ? normalizeAmount(intent.underpaidAmount) : null,
+    offered:
+      isParty && intent.offered && intent.status !== "paid"
+        ? {
+            txHash: intent.offered.txHash,
+            from: intent.offered.from,
+            at: intent.offered.at,
+            buyer: await usernameOf(db, intent.claimedBy),
+          }
+        : null,
+    offerRefused: isParty && intent.status !== "paid" && intent.offerRefused !== null,
     expiresAt: intent.expiresAt.toISOString(),
     seller: await publicTrust(db, seller),
     buyer: watching
@@ -115,6 +136,7 @@ async function tradeFor(db: Db, intent: Intent, viewer: User): Promise<IntentVie
     buyer: await usernameOf(db, trade.buyerId),
     counted: trade.buyerId !== null && trade.buyerId !== trade.sellerId,
     linked: trade.buyerLinked,
+    leftOut: leftOut(trade),
     repeat: await paidBefore(db, trade),
   };
 }

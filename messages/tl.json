@@ -60,7 +60,8 @@
     "arrivedLater": "Hindi pa dumating",
     "tryTitle": "Subukan mo ito sa maliit na bagay.",
     "tryBody": "Bilhin ang \"{title}\" mula sa team ng Amanah sa halagang {amount} Pi. Dadaanan mo ang bawat hakbang, pero hinding-hindi ito mabibilang sa record.",
-    "tryButton": "Tingnan"
+    "tryButton": "Tingnan",
+    "waitingAsk": "Sabi ng buyer, nagbayad na siya. Totoo ba?"
   },
   "SignIn": {
     "title": "Mag-sign in para makuha ang bayad, o para magbayad.",
@@ -184,14 +185,14 @@
     "people": "{count, plural, =0 {Wala pa kaming nakukumpirmang buyer} =1 {# buyer ang nagsabing dumating na ito} other {# iba't ibang buyer ang nagsabing dumating na ito}}",
     "sentence": "Nakasagot na ang mga buyer para sa {trades, plural, other {# sale}} sa loob ng {days, plural, other {# araw}}.",
     "sentenceCities": "Nakasagot na ang mga buyer mula sa {cities, plural, other {# city}} para sa {trades, plural, other {# sale}} sa loob ng {days, plural, other {# araw}}.",
-    "problems": "{count, plural, =0 {Walang na-report na problema} other {# trade na ni-report bilang problema}}",
+    "problems": "{count, plural, =0 {Walang na-report na problema} other {# buyer ang nag-report ng problema}}",
     "since": "Sa Amanah simula {date}",
     "share": "I-share",
     "shareText": "Tingnan ang trading record ko sa Amanah: {url}",
     "shareFailed": "Hindi available ang pag-share dito. Kopyahin na lang ang link.",
     "copyLink": "Kopyahin ang link",
     "explainTitle": "Saan ito galing",
-    "explain": "Nakikita ng lahat ang bawat bayad dito sa Pi. Lumalaki lang ang record ni {name} kapag may buyer na nagsabing dumating na ang binili, at hindi puwedeng magdagdag o magbago si {name} ng kahit ano. Ang malaking number ay ang bilang ng iba't ibang buyer na nagbayad mula sa sarili nilang wallet. Hindi binibilang ang pagbabayad sa sarili mo o ang pag-trade nang paikot sa mga kaibigan.",
+    "explain": "Bawat bayad dito ay nakikita ng lahat sa Pi. Ang record ni {name} ay lumalaki lang kapag may buyer na nagsabing dumating na ang binili niya, at hindi puwedeng magdagdag o magbago ng kahit ano si {name}. Ang malaking numero ay ang bilang ng iba't ibang buyer na nagbayad mula sa sarili nilang wallet. Kapag nakikita namin na bumalik ang Pi sa buyer, o paikot-ikot lang, hindi namin isinasama ang sale.",
     "metaTitle": "Trading record ni {name}",
     "notFound": "Hindi namin mahanap ang taong iyon",
     "notFoundBody": "I-check ang spelling ng username. Baka hindi pa siya sumali sa Amanah.",
@@ -265,7 +266,9 @@
       "misleading": "Hindi ito totoo",
       "offensive": "Nakaka-offend ito"
     },
-    "reported": "Salamat. Itinatago namin ang mga bagay na nire-report ng ilang tao."
+    "reported": "Salamat. Itinatago namin ang mga bagay na nire-report ng ilang tao.",
+    "smallSales": "{count, plural, =1 {Mas mababa sa 0.1 Pi ang # sale, kaya hindi ito nagdadagdag ng buyer.} other {Mas mababa sa 0.1 Pi ang # na sale, kaya hindi sila nagdadagdag ng mga buyer.}}",
+    "returnedSales": "{count, plural, =1 {Hindi binibilang ang # sale, dahil bumalik sa buyer ang Pi.} other {Hindi binibilang ang # na sale, dahil bumalik sa mga buyer ang Pi.}}"
   },
   "Receive": {
     "title": "Tumanggap ng bayad",
@@ -310,7 +313,14 @@
     "remind": "Ipadala kay {name} ang link para mag-confirm",
     "remindText": "Dumating na ba? Pakisabi sa Amanah na dumating na ito, para makita ng ibang buyer: {url}",
     "remindTitle": "Dumating na ba?",
-    "joined": "Sabi ni {name}, dumating na. Nasa record mo na siya ngayon."
+    "joined": "Sabi ni {name}, dumating na. Nasa record mo na siya ngayon.",
+    "offerTitle": "Galing ba kay {name} ang bayad na ito?",
+    "offerBody": "Sabi ni {name}, nagbayad siya sa iyo mula sa wallet na ito. Hindi kami makakasigurado, dahil kahit sino ay puwedeng tingnan ang mga bayad sa blockchain ng Pi.",
+    "offerCheck": "Hilingin kay {name} na ipakita sa iyo ang bayad sa sarili niyang Pi Wallet. Huwag kang magbigay ng kahit ano hangga't hindi ka sigurado.",
+    "offerFrom": "Mula sa wallet",
+    "offerWhen": "Dumating",
+    "offerYes": "Oo, si {name} ang nagbayad nito",
+    "offerNo": "Hindi, hindi ito galing sa kanya"
   },
   "Scan": {
     "title": "I-scan para magbayad",
@@ -407,14 +417,18 @@
     "lookFor": "Hanapin ang bayad ko",
     "filledHeading": "Ipadala ito sa Pi Wallet.",
     "filledBody": "Nakalagay na ang address ni {name} at ang {amount} Pi. I-check ang dalawa, tapos ipadala.",
-    "filledExtra": "Huwag baguhin ang amount. Mapupunta rin kay {name} ang maliit na dagdag, at ipinapakita nito sa amin na sa iyo ang bayad na ito.",
+    "filledExtra": "Huwag mong baguhin ang halaga, kahit hilingin pa ni {name} na gawin mo. Ang maliit na extra ay napupunta rin kay {name}, at ipinapakita nito sa amin na sa iyo ang bayad.",
     "filledTest": "Dapat nakasulat ang Test-Pi sa tabi ng amount sa Pi Wallet. Kung wala, huwag ipadala. I-set ang Pi Wallet sa Testnet, tapos buksan ulit mula rito.",
     "haveItTitle": "Nasa iyo na ba?",
     "haveItBody": "Sabihin mo lang kapag nasa kamay mo na ito. Ang sagot mo ay mapupunta sa record ni {name}, para malaman ng susunod na buyer.",
     "haveIt": "Nasa akin na ito",
     "notYet": "Hinihintay ang delivery",
     "somethingWrong": "May problema",
-    "laterBody": "Tatanungin ka namin ulit sa home page mo. Sabihin mo lang na dumating na kapag nasa iyo na."
+    "laterBody": "Tatanungin ka namin ulit sa home page mo. Sabihin mo lang na dumating na kapag nasa iyo na.",
+    "offeredTitle": "May nakita kaming bayad. Kailangan itong kumpirmahin ni {name}.",
+    "offeredBody": "Galing ito sa wallet na tinype mo, pero hindi kami makakasigurado na sa iyo ang wallet na iyon. Hilingin kay {name} na buksan ang request na ito sa phone niya.",
+    "refusedTitle": "Sabi ni {name}, hindi mo ipinadala ang bayad na iyon.",
+    "refusedBody": "Kung ikaw nga ang nagpadala, ipakita kay {name} ang bayad sa Pi Wallet mo, tapos hanapin mo ulit dito. Huwag kang magbayad ng pangalawang beses."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -622,7 +636,9 @@
     "joined": "Nasa record na ni {name} ka ngayon. Nakikita ng ibang tao ang number, hindi ang pangalan mo.",
     "arrivedAfterAll": "Dumating din pala",
     "sellerWaits": "Hindi pa sinasabi ni {name} kung dumating na. Tataas ang record mo kapag sinabi na niya.",
-    "sellerHas": "Sinasabi ni {name} na dumating na."
+    "sellerHas": "Sinasabi ni {name} na dumating na.",
+    "leftOutReturned": "Hindi binibilang ang sale na ito sa record, dahil bumalik ang Pi mula sa seller papunta sa buyer.",
+    "leftOutSmall": "Mas mababa sa 0.1 Pi ang benta na ito, kaya hindi ito nagdadagdag ng buyer sa record."
   },
   "Settings": {
     "title": "Settings",
@@ -645,7 +661,7 @@
     "goesTitle": "Mawawala nang tuluyan",
     "goesBody": "Ang page mo, mga photo, listings, mga report na sinulat mo, at settings.",
     "staysTitle": "Hindi namin kayang i-delete",
-    "staysBody": "Ang mga payment mismo. Public sila sa Pi at walang makakapag-alis ng mga ito. Dito, naiiwan sila nang walang pangalan mo, para tama pa rin ang record ng ibang tao.",
+    "staysBody": "Ang mga payment mismo. Public ang mga ito sa Pi at walang puwedeng mag-alis ng mga ito. Dito, nananatili sila nang walang pangalan mo, para tama pa rin ang mga record ng ibang tao. Nananatili rin ang code para sa iyo at sa mga wallet na pinambayad mo, para walang makabalik bilang pangalawang buyer.",
     "recordGoes": "Mawawala rin ang record mo. Kapag bumalik ka, magsisimula ka ulit na walang buyer.",
     "deletedBody": "Naka-sign out ka na. Puwede mo nang isara ang page na ito.",
     "startAgain": "Magsimula ulit",
@@ -708,7 +724,7 @@
     "copilot_limit": "Nagamit mo na ang writing help ngayong araw. Ikaw na ang magsulat, o subukan ulit bukas.",
     "suggestion_changed": "May bagong suggestion. Basahin mo ito bago ka sumagot.",
     "try_later": "Masyado nang maraming beses mong ginawa ito. Subukan ulit pagkalipas ng ilang oras.",
-    "too_many_started": "Masyado nang maraming payment ang sinimulan mo. Tapusin ang isa, o maghintay ng isang oras.",
+    "too_many_started": "Masyado nang maraming payment ang sinimulan mo. Tapusin ang isa, o subukan ulit mamaya.",
     "no_pi_wallet": "Wala ka pang Pi wallet. Buksan ang wallet.pinet.com sa Pi Browser para gumawa ng isa, tapos subukan ulit.",
     "pi_payment_failed": "Hindi mabuksan ng Pi ang payment. Isara ang Amanah, buksan ulit, at subukan ulit.",
     "record_private": "Pinapanatiling pribado ng taong ito ang record niya. Humingi ka sa kanya ng payment request sa halip.",
@@ -716,7 +732,9 @@
     "invalid_address": "Hindi iyan isang Pi wallet address. Nagsisimula ito sa G at may 56 characters.",
     "address_unused": "Hindi pa kilala ng Pi ang wallet na ito, kaya hindi ito mababayaran. I-check mo ang address.",
     "chain_unavailable": "Hindi sumasagot ang blockchain ng Pi. Subukan mo ulit pagkatapos ng isang minuto.",
-    "request_taken": "May ibang buyer na nagbabayad na sa request na ito."
+    "request_taken": "May ibang buyer na nagbabayad na sa request na ito.",
+    "amount_too_small": "Ang pinakamaliit na amount na puwede mong bayaran dito ay 0.1 Pi.",
+    "offer_changed": "May nagbago habang naghihintay ka. Buksan ulit ang request na ito."
   },
   "Shop": {
     "title": "Mga binebenta ko",
@@ -823,7 +841,7 @@
     "sameAlt": "Parehong buyer, tatlong beses binilog",
     "none": "Walang kahit sino",
     "noneWhat": "Nagbabayad ka sa sarili mo, o nagbabayad ang magkakaibigan sa isa't isa nang paikot.",
-    "noneBody": "Hindi namin ito binibilang.",
+    "noneBody": "Hinahanap namin ito sa blockchain ng Pi, at hindi namin ito isinasama kapag nakita namin.",
     "noneAlt": "Tatlong magkakaibigan na nagbabayad sa isa't isa nang paikot",
     "mark": "Isang mark na nakikita ng lahat",
     "markWhat": "May buyer na nagre-report ng problema.",

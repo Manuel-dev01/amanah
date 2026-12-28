@@ -13,8 +13,8 @@
 
 const DAY_MS = 86_400_000;
 export const HALF_LIFE_DAYS = 90;
-/** Below this a trade is settled history but carries no weight (dust). */
-export const MIN_WEIGHTED_AMOUNT = 0.1;
+/** Below this a sale is history, but it adds no buyer and no weight (dust). */
+export const MIN_COUNTED_AMOUNT = 0.1;
 const SCORE_SCALE = 25;
 
 export interface TrustTrade {
@@ -32,6 +32,8 @@ export interface TrustTrade {
   team?: boolean;
   /** Whether this sale stands as a problem on the seller's record. */
   problem: boolean;
+  /** The Pi went back from the seller to the buyer, so nothing was really sold. */
+  returned?: boolean;
 }
 
 export interface TrustPerson {
@@ -63,7 +65,12 @@ export interface TrustResult {
   unconfirmed: number;
   cities: number;
   daysActive: number;
+  /** Different buyers with a problem, so that one person can't add ten. */
   problems: number;
+  /** Sales that arrived but were too small to add their buyer. */
+  smallSales: number;
+  /** Sales that arrived, but whose Pi went back to the buyer. */
+  returnedSales: number;
   purchases: number;
   flags: TrustFlag[];
 }
@@ -90,6 +97,10 @@ export function countsForTrust(trade: TrustTrade): trade is KnownTrade {
   return isBetweenPeople(trade) && trade.buyerLinked && isAnswered(trade);
 }
 
+/** Big enough to mean something, arrived, and the seller kept the Pi. */
+const addsBuyer = ({ amount, problem, returned }: TrustTrade) =>
+  amount >= MIN_COUNTED_AMOUNT && !problem && !returned;
+
 /** Someone paying from one wallet through two accounts is one buyer. */
 function joinWallets(trades: readonly TrustTrade[]): TrustTrade[] {
   const first = new Map<string, string>();
@@ -115,13 +126,14 @@ export function recencyDecay(settledAt: Date, now: Date): number {
  * worth however often they come back.
  */
 export function pairWeight(trades: readonly TrustTrade[], now: Date): number {
-  return [...trades]
+  return trades
+    .filter(addsBuyer)
     .sort((a, b) => a.settledAt.getTime() - b.settledAt.getTime())
-    .reduce((sum, trade, index) => {
-      if (trade.amount < MIN_WEIGHTED_AMOUNT) return sum;
-      if (trade.problem) return sum;
-      return sum + Math.log1p(trade.amount) * 0.5 ** index * recencyDecay(trade.settledAt, now);
-    }, 0);
+    .reduce(
+      (sum, trade, index) =>
+        sum + Math.log1p(trade.amount) * 0.5 ** index * recencyDecay(trade.settledAt, now),
+      0,
+    );
 }
 
 function groupByBuyer(trades: readonly KnownTrade[]): Map<string, KnownTrade[]> {
@@ -377,7 +389,7 @@ export function computeTrust(
   const ring = new Set(
     flags.filter((f) => f.code !== "new_account_burst").flatMap((f) => f.counterparties),
   );
-  const happy = sales.filter((t) => !t.problem && !ring.has(t.buyerId));
+  const happy = sales.filter((t) => addsBuyer(t) && !ring.has(t.buyerId));
   const independent = [...new Set(happy.filter((t) => t.buyerLinked).map((t) => t.buyerId))];
   const unlinked = new Set(happy.map((t) => t.buyerId).filter((id) => !independent.includes(id)));
   const cities = new Set(
@@ -387,11 +399,11 @@ export function computeTrust(
   );
 
   const first = Math.min(...sales.map((t) => t.settledAt.getTime()));
-  const problems = sales.filter((t) => t.problem).length;
+  const problems = new Set(sales.filter((t) => t.problem).map((t) => t.buyerId)).size;
 
-  // Problems reduce the whole score, not only their own edge: one bad trade in
-  // four should look very different from one in a hundred.
-  const problemRate = sales.length === 0 ? 0 : problems / sales.length;
+  // Problems reduce the whole score, not only their own edge: one unhappy buyer
+  // in four should look very different from one in a hundred.
+  const problemRate = problems === 0 ? 0 : problems / new Set(sales.map((t) => t.buyerId)).size;
   const raw = 100 * (1 - Math.exp(-weight / SCORE_SCALE)) * (1 - problemRate) ** 2;
 
   return {
@@ -403,6 +415,9 @@ export function computeTrust(
     cities: cities.size,
     daysActive: sales.length === 0 ? 0 : Math.max(1, Math.ceil((now.getTime() - first) / DAY_MS)),
     problems,
+    smallSales: sales.filter((t) => !t.problem && !t.returned && t.amount < MIN_COUNTED_AMOUNT)
+      .length,
+    returnedSales: sales.filter((t) => !t.problem && t.returned).length,
     purchases: purchases.length,
     flags,
   };
@@ -428,7 +443,7 @@ export function explain(r: TrustResult): string {
     );
   }
   if (r.problems > 0) {
-    sentences.push(`${plural(r.problems, "sale was", "sales were")} reported as a problem.`);
+    sentences.push(`${plural(r.problems, "buyer", "buyers")} reported a problem.`);
   }
   return sentences.join(" ");
 }

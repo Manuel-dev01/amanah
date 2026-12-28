@@ -60,7 +60,8 @@
     "arrivedLater": "Belum sampai",
     "tryTitle": "Coba dengan barang kecil.",
     "tryBody": "Beli \"{title}\" dari tim Amanah seharga {amount} Pi. Kamu jalani setiap langkahnya, tapi ini tidak pernah dihitung di catatan.",
-    "tryButton": "Lihat dulu"
+    "tryButton": "Lihat dulu",
+    "waitingAsk": "Seorang pembeli bilang sudah bayar. Benarkah?"
   },
   "SignIn": {
     "title": "Masuk untuk menerima atau membayar.",
@@ -184,14 +185,14 @@
     "people": "{count, plural, =0 {Belum ada pembeli yang bisa kami pastikan} other {# pembeli yang berbeda bilang barangnya sudah sampai}}",
     "sentence": "Pembeli sudah menjawab untuk {trades, plural, other {# penjualan}} selama {days, plural, other {# hari}}.",
     "sentenceCities": "Pembeli dari {cities, plural, other {# kota}} sudah menjawab untuk {trades, plural, other {# penjualan}} selama {days, plural, other {# hari}}.",
-    "problems": "{count, plural, =0 {Tidak ada masalah yang dilaporkan} other {# transaksi dilaporkan bermasalah}}",
+    "problems": "{count, plural, =0 {Tidak ada masalah yang dilaporkan} other {# pembeli melaporkan masalah}}",
     "since": "Di Amanah sejak {date}",
     "share": "Bagikan",
     "shareText": "Lihat catatan transaksi saya di Amanah: {url}",
     "shareFailed": "Tidak bisa berbagi dari sini. Salin tautannya saja.",
     "copyLink": "Salin tautan",
     "explainTitle": "Dari mana data ini",
-    "explain": "Setiap pembayaran di sini bersifat publik di Pi. Catatan {name} hanya bertambah saat pembeli bilang barangnya sudah sampai, dan {name} tidak bisa menambah atau mengubah apa pun. Angka besar menghitung pembeli berbeda yang membayar dari dompet mereka sendiri. Membayar diri sendiri, atau berdagang secara berputar dengan teman, tidak dihitung.",
+    "explain": "Setiap pembayaran di sini publik di Pi. Catatan {name} bertambah hanya saat pembeli bilang barangnya sudah sampai, dan {name} tidak bisa menambah atau mengubah apa pun. Angka besar menghitung pembeli berbeda yang membayar dari dompet masing-masing. Kalau kami bisa melihat Pi kembali ke pembeli, atau berputar dalam lingkaran, kami tidak menghitung penjualan itu.",
     "metaTitle": "Catatan transaksi {name}",
     "notFound": "Orang ini tidak ditemukan",
     "notFoundBody": "Periksa ejaan nama penggunanya. Mungkin dia belum bergabung dengan Amanah.",
@@ -265,7 +266,9 @@
       "misleading": "Ini tidak benar",
       "offensive": "Ini menyinggung"
     },
-    "reported": "Terima kasih. Kami menyembunyikan hal-hal yang dilaporkan beberapa orang."
+    "reported": "Terima kasih. Kami menyembunyikan hal-hal yang dilaporkan beberapa orang.",
+    "smallSales": "{count, plural, other {# penjualan di bawah 0,1 Pi, jadi tidak menambah pembeli.}}",
+    "returnedSales": "{count, plural, other {# penjualan tidak dihitung, karena Pi kembali ke pembeli.}}"
   },
   "Receive": {
     "title": "Terima uang",
@@ -310,7 +313,14 @@
     "remind": "Kirimi {name} tautan untuk konfirmasi",
     "remindText": "Barangnya sudah sampai? Tolong bilang di Amanah, supaya pembeli lain bisa melihatnya: {url}",
     "remindTitle": "Barangnya sudah sampai?",
-    "joined": "{name} bilang barangnya sudah sampai. Sekarang dia ada di catatanmu."
+    "joined": "{name} bilang barangnya sudah sampai. Sekarang dia ada di catatanmu.",
+    "offerTitle": "Apakah pembayaran ini dari {name}?",
+    "offerBody": "{name} bilang sudah bayar ke kamu dari dompet ini. Kami tidak bisa yakin, karena siapa pun bisa melihat pembayaran di blockchain Pi.",
+    "offerCheck": "Minta {name} menunjukkan kepadamu pembayaran itu di dompet Pi miliknya sendiri. Jangan serahkan apa pun sebelum kamu yakin.",
+    "offerFrom": "Dari dompet",
+    "offerWhen": "Masuk",
+    "offerYes": "Ya, {name} yang membayar ini",
+    "offerNo": "Tidak, bukan dari dia"
   },
   "Scan": {
     "title": "Pindai untuk bayar",
@@ -407,14 +417,18 @@
     "lookFor": "Cari pembayaranku",
     "filledHeading": "Kirim di Pi Wallet.",
     "filledBody": "Alamat {name} dan {amount} Pi sudah terisi. Periksa keduanya, lalu kirim.",
-    "filledExtra": "Jangan ubah jumlahnya. Kelebihan kecilnya juga masuk ke {name}, dan menunjukkan kepada kami bahwa pembayaran itu milikmu.",
+    "filledExtra": "Jangan ubah jumlahnya, meskipun {name} memintamu. Tambahan kecil itu masuk ke {name} juga, dan menunjukkan kepada kami bahwa pembayaran itu milikmu.",
     "filledTest": "Di samping jumlahnya, Pi Wallet harus menampilkan Test-Pi. Kalau tidak, jangan kirim. Atur Pi Wallet ke Testnet, lalu buka lagi dari sini.",
     "haveItTitle": "Barangnya sudah kamu terima?",
     "haveItBody": "Katakan begitu hanya saat barangnya sudah ada di tanganmu. Jawabanmu masuk ke catatan {name}, jadi pembeli berikutnya tahu.",
     "haveIt": "Saya sudah terima",
     "notYet": "Menunggu pengiriman",
     "somethingWrong": "Ada yang salah",
-    "laterBody": "Kami akan bertanya lagi di halaman utamamu. Katakan barangnya sudah sampai hanya saat sudah ada di tanganmu."
+    "laterBody": "Kami akan bertanya lagi di halaman utamamu. Katakan barangnya sudah sampai hanya saat sudah ada di tanganmu.",
+    "offeredTitle": "Kami menemukan pembayaran. {name} harus mengonfirmasinya.",
+    "offeredBody": "Pembayaran itu berasal dari dompet yang kamu masukkan, tapi kami tidak bisa yakin dompet itu milikmu. Minta {name} membuka permintaan ini di ponselnya.",
+    "refusedTitle": "{name} bilang kamu tidak mengirim pembayaran itu.",
+    "refusedBody": "Kalau kamu memang mengirimnya, tunjukkan pembayaran itu kepada {name} di dompet Pi kamu, lalu cari lagi pembayaran itu di sini. Jangan bayar dua kali."
   },
   "Shield": {
     "title": "Perisai Penipuan",
@@ -622,7 +636,9 @@
     "joined": "Kamu sekarang ada di catatan {name}. Orang lain melihat angkanya, bukan namamu.",
     "arrivedAfterAll": "Ternyata barangnya sudah sampai",
     "sellerWaits": "{name} belum bilang apakah barangnya sudah sampai. Catatanmu bertambah saat dia bilang sudah sampai.",
-    "sellerHas": "{name} bilang barangnya sudah sampai."
+    "sellerHas": "{name} bilang barangnya sudah sampai.",
+    "leftOutReturned": "Penjualan ini tidak dihitung di catatan, karena Pi kembali dari penjual ke pembeli.",
+    "leftOutSmall": "Penjualan ini di bawah 0,1 Pi, jadi tidak menambahkan pembeli ke catatan."
   },
   "Settings": {
     "title": "Pengaturan",
@@ -645,7 +661,7 @@
     "goesTitle": "Hilang selamanya",
     "goesBody": "Halaman, foto, iklan, laporan yang kamu tulis, dan pengaturanmu.",
     "staysTitle": "Tidak bisa dihapus",
-    "staysBody": "Pembayarannya sendiri. Itu terbuka di Pi dan tidak bisa dihapus siapa pun. Di sini pembayaran tetap ada tanpa namamu, agar catatan orang lain tetap benar.",
+    "staysBody": "Pembayaran itu sendiri. Pembayaran itu publik di Pi dan tidak ada yang bisa menghapusnya. Di sini pembayaran itu tetap ada tanpa namamu, jadi catatan orang lain tetap benar. Kode untukmu dan untuk dompet yang kamu gunakan untuk membayar juga tetap ada, supaya tidak ada yang bisa kembali sebagai pembeli kedua.",
     "recordGoes": "Catatanmu juga hilang. Jika kembali, kamu mulai lagi tanpa pembeli.",
     "deletedBody": "Kamu sudah keluar. Kamu bisa menutup halaman ini.",
     "startAgain": "Mulai lagi",
@@ -708,7 +724,7 @@
     "copilot_limit": "Kamu sudah memakai bantuan menulis hari ini. Tulis sendiri, atau coba lagi besok.",
     "suggestion_changed": "Ada saran baru. Baca dulu sebelum kamu menjawab.",
     "try_later": "Kamu sudah melakukan ini terlalu banyak kali. Coba lagi dalam beberapa jam.",
-    "too_many_started": "Kamu sudah memulai terlalu banyak pembayaran. Selesaikan satu, atau tunggu satu jam.",
+    "too_many_started": "Kamu sudah memulai terlalu banyak pembayaran. Selesaikan satu, atau coba lagi nanti.",
     "no_pi_wallet": "Kamu belum punya dompet Pi. Buka wallet.pinet.com di Pi Browser untuk membuatnya, lalu coba lagi.",
     "pi_payment_failed": "Pi tidak bisa membuka pembayaran. Tutup Amanah, buka lagi, lalu coba lagi.",
     "record_private": "Orang ini menjaga catatannya tetap pribadi. Sebagai gantinya, minta dia membuat permintaan pembayaran.",
@@ -716,7 +732,9 @@
     "invalid_address": "Itu bukan alamat dompet Pi. Alamatnya dimulai dengan G dan terdiri dari 56 karakter.",
     "address_unused": "Pi belum mengenal dompet ini, jadi dompet ini belum bisa menerima pembayaran. Periksa alamatnya.",
     "chain_unavailable": "Blockchain Pi tidak merespons. Coba lagi dalam satu menit.",
-    "request_taken": "Pembeli lain sudah dalam proses membayar permintaan ini."
+    "request_taken": "Pembeli lain sudah dalam proses membayar permintaan ini.",
+    "amount_too_small": "Jumlah terkecil yang bisa kamu bayarkan di sini adalah 0,1 Pi.",
+    "offer_changed": "Ada yang berubah sejak tadi. Buka permintaan ini lagi."
   },
   "Shop": {
     "title": "Barang jualan saya",
@@ -823,7 +841,7 @@
     "sameAlt": "Pembeli yang sama, dilingkari tiga kali",
     "none": "Tidak seorang pun",
     "noneWhat": "Kamu membayar diri sendiri, atau teman saling membayar berputar.",
-    "noneBody": "Kami tidak menghitungnya.",
+    "noneBody": "Kami mencari ini di blockchain Pi, dan tidak memasukkannya saat kami menemukannya.",
     "noneAlt": "Tiga teman saling membayar berputar",
     "mark": "Tanda yang dilihat semua orang",
     "markWhat": "Seorang pembeli melaporkan masalah.",

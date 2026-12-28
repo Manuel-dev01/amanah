@@ -60,7 +60,8 @@
     "arrivedLater": "Chưa nhận được hàng",
     "tryTitle": "Hãy thử với một món nhỏ.",
     "tryBody": "Mua \"{title}\" từ nhóm Amanah với giá {amount} Pi. Bạn đi qua mọi bước, nhưng nó không bao giờ được tính vào hồ sơ.",
-    "tryButton": "Xem thử"
+    "tryButton": "Xem thử",
+    "waitingAsk": "Một người mua nói họ đã trả tiền. Có đúng không?"
   },
   "SignIn": {
     "title": "Đăng nhập để nhận hoặc trả tiền.",
@@ -184,14 +185,14 @@
     "people": "{count, plural, =0 {Chúng tôi chưa xác nhận được người mua nào} =1 {# người mua nói hàng đã đến} other {# người mua khác nhau nói hàng đã đến}}",
     "sentence": "Người mua đã trả lời về {trades, plural, other {# lần bán}} trong {days, plural, other {# ngày}}.",
     "sentenceCities": "Người mua từ {cities, plural, other {# thành phố}} đã trả lời về {trades, plural, other {# lần bán}} trong {days, plural, other {# ngày}}.",
-    "problems": "{count, plural, =0 {Chưa có vấn đề nào được báo} other {# giao dịch bị báo có vấn đề}}",
+    "problems": "{count, plural, =0 {Không có vấn đề nào được báo cáo} other {# người mua đã báo có vấn đề}}",
     "since": "Dùng Amanah từ {date}",
     "share": "Chia sẻ",
     "shareText": "Xem lịch sử giao dịch của tôi trên Amanah: {url}",
     "shareFailed": "Không chia sẻ được ở đây. Hãy sao chép liên kết.",
     "copyLink": "Sao chép liên kết",
     "explainTitle": "Thông tin này từ đâu ra",
-    "explain": "Mọi khoản thanh toán ở đây đều công khai trên Pi. Hồ sơ của {name} chỉ tăng khi người mua nói đã nhận được hàng, và {name} không thể thêm hay sửa bất cứ thứ gì. Con số lớn tính những người mua khác nhau đã trả từ ví của chính họ. Tự trả tiền cho mình, hoặc giao dịch vòng vòng với bạn bè, đều không được tính.",
+    "explain": "Mọi khoản thanh toán ở đây đều công khai trên Pi. Hồ sơ của {name} chỉ tăng khi một người mua nói rằng hàng đã đến, và {name} không thể thêm hay thay đổi bất cứ điều gì. Con số lớn tính những người mua khác nhau đã trả từ ví của chính họ. Khi chúng tôi thấy Pi quay lại với người mua, hoặc quay vòng, chúng tôi không tính lượt bán đó.",
     "metaTitle": "Lịch sử giao dịch của {name}",
     "notFound": "Không tìm thấy người này",
     "notFoundBody": "Hãy kiểm tra lại tên người dùng. Có thể họ chưa tham gia Amanah.",
@@ -265,7 +266,9 @@
       "misleading": "Không đúng sự thật",
       "offensive": "Gây xúc phạm"
     },
-    "reported": "Cảm ơn bạn. Chúng tôi ẩn những nội dung mà nhiều người báo cáo."
+    "reported": "Cảm ơn bạn. Chúng tôi ẩn những nội dung mà nhiều người báo cáo.",
+    "smallSales": "{count, plural, other {# lượt bán có giá dưới 0.1 Pi, nên không tính thêm người mua.}}",
+    "returnedSales": "{count, plural, other {# lượt bán không được tính, vì Pi đã quay lại với người mua.}}"
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -310,7 +313,14 @@
     "remind": "Gửi cho {name} liên kết để xác nhận",
     "remindText": "Bạn đã nhận được hàng chưa? Hãy nói trên Amanah để những người mua khác thấy: {url}",
     "remindTitle": "Hàng đã đến chưa?",
-    "joined": "{name} nói đã nhận được hàng. Giờ họ đã có trong hồ sơ của bạn."
+    "joined": "{name} nói đã nhận được hàng. Giờ họ đã có trong hồ sơ của bạn.",
+    "offerTitle": "Khoản thanh toán này có phải từ {name} không?",
+    "offerBody": "{name} nói rằng họ đã trả cho bạn từ ví này. Chúng tôi không thể chắc chắn, vì ai cũng có thể tra cứu các khoản thanh toán trên chuỗi khối của Pi.",
+    "offerCheck": "Hãy nhờ {name} cho bạn xem khoản thanh toán trong Pi Wallet của chính họ. Đừng giao gì cả cho đến khi bạn chắc chắn.",
+    "offerFrom": "Từ ví",
+    "offerWhen": "Đã đến",
+    "offerYes": "Đúng, {name} đã trả khoản này",
+    "offerNo": "Không, không phải từ họ"
   },
   "Scan": {
     "title": "Quét để trả",
@@ -407,14 +417,18 @@
     "lookFor": "Tìm khoản thanh toán của tôi",
     "filledHeading": "Gửi trong Pi Wallet.",
     "filledBody": "Địa chỉ của {name} và {amount} Pi đã được điền sẵn. Kiểm tra cả hai, rồi gửi.",
-    "filledExtra": "Đừng đổi số tiền. Phần cộng thêm nhỏ cũng được chuyển cho {name}, và cho chúng tôi thấy khoản thanh toán là của bạn.",
+    "filledExtra": "Đừng thay đổi số tiền, kể cả khi {name} bảo bạn làm vậy. Phần thêm nhỏ cũng được chuyển cho {name}, và cho chúng tôi thấy khoản thanh toán là của bạn.",
     "filledTest": "Pi Wallet phải ghi Test-Pi bên cạnh số tiền. Nếu không, đừng gửi. Hãy chuyển Pi Wallet sang Testnet, rồi mở lại từ đây.",
     "haveItTitle": "Bạn đã có hàng chưa?",
     "haveItBody": "Chỉ nói vậy khi hàng đã ở trong tay bạn. Câu trả lời của bạn được ghi vào hồ sơ của {name}, để người mua tiếp theo biết.",
     "haveIt": "Tôi đã có hàng rồi",
     "notYet": "Đang chờ giao hàng",
     "somethingWrong": "Có gì đó không đúng",
-    "laterBody": "Chúng tôi sẽ hỏi lại bạn trên trang chủ của bạn. Chỉ nói đã nhận được hàng khi bạn đã có hàng."
+    "laterBody": "Chúng tôi sẽ hỏi lại bạn trên trang chủ của bạn. Chỉ nói đã nhận được hàng khi bạn đã có hàng.",
+    "offeredTitle": "Chúng tôi đã tìm thấy một khoản thanh toán. {name} phải xác nhận khoản này.",
+    "offeredBody": "Khoản này đến từ ví bạn đã nhập, nhưng chúng tôi không thể chắc chắn ví đó là của bạn. Hãy nhờ {name} mở yêu cầu này trên điện thoại của họ.",
+    "refusedTitle": "{name} nói rằng bạn không gửi khoản thanh toán đó.",
+    "refusedBody": "Nếu bạn đã gửi, hãy cho {name} xem khoản thanh toán trong Pi Wallet của bạn, rồi tìm lại khoản đó ở đây. Đừng trả lần thứ hai."
   },
   "Shield": {
     "title": "Lá chắn lừa đảo",
@@ -622,7 +636,9 @@
     "joined": "Bạn đã có mặt trong hồ sơ của {name} rồi. Người khác thấy con số, không thấy tên bạn.",
     "arrivedAfterAll": "Hàng đã đến thật rồi",
     "sellerWaits": "{name} vẫn chưa nói hàng đã đến hay chưa. Khi họ nói hàng đã đến, hồ sơ của bạn sẽ tăng lên.",
-    "sellerHas": "{name} nói hàng đã đến."
+    "sellerHas": "{name} nói hàng đã đến.",
+    "leftOutReturned": "Lượt bán này không được tính vào hồ sơ, vì Pi đã đi từ người bán trở lại người mua.",
+    "leftOutSmall": "Lần bán này dưới 0.1 Pi nên không thêm người mua vào hồ sơ."
   },
   "Settings": {
     "title": "Cài đặt",
@@ -645,7 +661,7 @@
     "goesTitle": "Mất hẳn",
     "goesBody": "Trang, ảnh, bài đăng, báo cáo bạn đã viết và cài đặt.",
     "staysTitle": "Không thể xóa",
-    "staysBody": "Chính các khoản thanh toán. Chúng công khai trên Pi và không ai xóa được. Ở đây chúng vẫn còn nhưng không có tên bạn, để hồ sơ của người khác vẫn đúng.",
+    "staysBody": "Bản thân các khoản thanh toán. Chúng công khai trên Pi và không ai có thể xóa chúng. Ở đây chúng được lưu lại mà không kèm tên bạn, để hồ sơ của người khác vẫn đúng. Một mã dành cho bạn và cho những ví bạn đã thanh toán qua cũng được lưu lại, để không ai có thể quay lại với tư cách người mua thứ hai.",
     "recordGoes": "Hồ sơ của bạn cũng mất. Nếu quay lại, bạn bắt đầu từ đầu, không có người mua nào.",
     "deletedBody": "Bạn đã đăng xuất. Bạn có thể đóng trang này.",
     "startAgain": "Bắt đầu lại",
@@ -708,7 +724,7 @@
     "copilot_limit": "Bạn đã dùng hết lượt trợ giúp viết hôm nay. Hãy tự viết, hoặc thử lại vào ngày mai.",
     "suggestion_changed": "Có gợi ý mới. Hãy đọc gợi ý đó trước khi trả lời.",
     "try_later": "Bạn đã làm việc này quá nhiều lần. Hãy thử lại sau vài giờ.",
-    "too_many_started": "Bạn đã bắt đầu quá nhiều lần thanh toán. Hãy hoàn tất một lần, hoặc đợi một giờ.",
+    "too_many_started": "Bạn đã bắt đầu quá nhiều khoản thanh toán. Hãy hoàn tất một khoản, hoặc thử lại sau.",
     "no_pi_wallet": "Bạn chưa có ví Pi. Hãy mở wallet.pinet.com trong Pi Browser để tạo ví, rồi thử lại.",
     "pi_payment_failed": "Pi không mở được thanh toán. Hãy đóng Amanah, mở lại rồi thử lại.",
     "record_private": "Người này để hồ sơ của họ ở chế độ riêng tư. Thay vào đó, hãy xin họ gửi yêu cầu thanh toán.",
@@ -716,7 +732,9 @@
     "invalid_address": "Đó không phải là địa chỉ ví Pi. Địa chỉ bắt đầu bằng G và có 56 ký tự.",
     "address_unused": "Pi chưa biết ví này, nên không thể thanh toán vào đó. Hãy kiểm tra địa chỉ.",
     "chain_unavailable": "Blockchain của Pi không phản hồi. Hãy thử lại sau một phút nữa.",
-    "request_taken": "Đã có một người mua khác đang thanh toán yêu cầu này."
+    "request_taken": "Đã có một người mua khác đang thanh toán yêu cầu này.",
+    "amount_too_small": "Số tiền nhỏ nhất bạn có thể thanh toán ở đây là 0.1 Pi.",
+    "offer_changed": "Có điều gì đó đã thay đổi trong lúc đó. Hãy mở lại yêu cầu này."
   },
   "Shop": {
     "title": "Món tôi bán",
@@ -823,7 +841,7 @@
     "sameAlt": "Cùng một người mua, bị khoanh ba vòng",
     "none": "Không ai cả",
     "noneWhat": "Bạn tự trả cho mình, hoặc bạn bè trả vòng quanh cho nhau.",
-    "noneBody": "Chúng tôi không tính.",
+    "noneBody": "Chúng tôi tìm điều này trên blockchain của Pi và loại nó ra khi tìm thấy.",
     "noneAlt": "Ba người bạn trả vòng quanh cho nhau",
     "mark": "Một dấu mà ai cũng thấy",
     "markWhat": "Một người mua báo có vấn đề.",

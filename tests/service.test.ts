@@ -7,6 +7,7 @@ import type { User } from "@/lib/db/schema";
 import { memoFor } from "@/lib/intents/codes";
 import {
   checkIntents,
+  answerOffer,
   closeIntent,
   createIntent,
   creditEarlierPayments,
@@ -267,7 +268,15 @@ describe("settlement", () => {
     const start = () => createIntent(db, seller, { amount: "1", creator: buyer }, NOW);
     for (let i = 0; i < 5; i++) await start();
     await expect(start()).rejects.toThrow("too_many_started");
-    await createIntent(db, seller, { amount: "1" }, NOW);
+    const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
+    const more = (hours: number) =>
+      createIntent(db, seller, { amount: "1", creator: buyer }, later(hours));
+    for (const hours of [2, 4]) for (let i = 0; i < 5; i++) await more(hours);
+    await expect(more(6)).rejects.toThrow("too_many_started");
+    await expect(
+      createIntent(db, seller, { amount: "0.09", creator: buyer }, later(60)),
+    ).rejects.toThrow("amount_too_small");
+    await createIntent(db, seller, { amount: "0.01" }, NOW);
     // The seller's list shows only what they asked for themselves.
     expect(await openRequests(db, seller, NOW)).toHaveLength(1);
   });
@@ -383,11 +392,29 @@ describe("payments without a memo", () => {
     const one = await createIntent(db, seller, { amount: "10" }, NOW);
     await noteBuyerStage(db, one, guest, "paying", NOW);
     const named = await namePayer(db, one, guest, "GNEW");
-    const { settled } = await checkIntents(db, [named], async () => [
-      payment({ amount: "10", from: "GNEW" }),
-    ]);
-    expect(settled).toMatchObject([{ buyerId: guest.id, buyerLinked: false }]);
-    await rateTrade(db, settled[0].id, guest, "good", NOW);
+    const paid = payment({ amount: "10", from: "GNEW" });
+    const look = async () =>
+      (await checkIntents(db, [(await getIntent(db, one.id))!], async () => [paid])).settled;
+    // Anyone can find that payment on the blockchain, so the seller has a say.
+    expect(await look()).toEqual([]);
+    expect(await openRequests(db, seller, NOW)).toMatchObject([{ id: one.id, asked: true }]);
+    const shown = async (viewer: User | null) =>
+      viewIntent(db, (await getIntent(db, one.id))!, { viewer, now: NOW });
+    expect((await shown(seller)).offered).toMatchObject({ from: "GNEW", buyer: "guest" });
+    expect((await shown(buyer)).offered).toBeNull();
+    const answer = async (theirs: boolean, who = seller) =>
+      answerOffer(db, (await getIntent(db, one.id))!, who, { txHash: paid.txHash, theirs });
+    await expect(answer(true, guest)).rejects.toThrow("request_not_found");
+    expect(await answer(false)).toBeNull();
+    expect(await look()).toEqual([]);
+    expect(await shown(guest)).toMatchObject({ offered: null, offerRefused: true });
+    await expect(answer(true)).rejects.toThrow("offer_changed");
+    // The buyer names the wallet again, and this time the seller agrees.
+    await namePayer(db, named, guest, "GNEW");
+    await look();
+    const trade = (await answer(true))!;
+    expect(trade).toMatchObject({ buyerId: guest.id, buyerLinked: false });
+    await rateTrade(db, trade.id, guest, "good", NOW);
     expect(await publicTrust(db, seller)).toMatchObject({
       independentCounterparties: 0,
       unlinkedCounterparties: 1,
@@ -884,6 +911,23 @@ describe("delete my data", () => {
     }
     // They can come back, as a new person with no record.
     await addUser("buyer");
+  });
+
+  it("knows a wallet again after its owner deleted their data", async () => {
+    const sale = async (who: User) => {
+      const one = await createIntent(db, seller, { amount: "10" }, NOW);
+      await noteBuyerStage(db, one, who, "paying", NOW);
+      const paid = payment({ amount: one.payAmount!, from: "GONEWALLET" });
+      const { settled } = await checkIntents(db, [one], async () => [paid]);
+      await rateTrade(db, settled[0].id, who, "good", NOW);
+    };
+    for (let i = 0; i < 4; i++) {
+      const who = await addUser(`fake${i}`, { walletAddress: null, verifiedAt: null });
+      await sale(who);
+      if (i < 3) await deleteUser(db, who, NOW);
+    }
+    await recomputeTrust(db, seller.id, NOW);
+    expect((await publicTrust(db, seller)).independentCounterparties).toBe(1);
   });
 });
 

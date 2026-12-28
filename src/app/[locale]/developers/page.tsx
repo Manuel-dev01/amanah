@@ -37,6 +37,8 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
   "cities": 6,
   "daysActive": 41,
   "problems": 0,
+  "smallSales": 0,
+  "returnedSales": 1,
   "latestProblem": null,
   "score": 86.1,
   "explanation": "30 sales confirmed by their buyers: 23 different buyers paying from their own wallet in 6 cities over 41 days. 2 more buyers say it arrived, but not whose wallet paid.",

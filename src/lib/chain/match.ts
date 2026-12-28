@@ -12,6 +12,12 @@ export interface MatchableIntent {
    * request like this one open.
    */
   payer?: string | null;
+  /** They linked that wallet. Otherwise it's only what they typed in. */
+  payerLinked?: boolean;
+  /** This is the only request they have open with this wallet. */
+  payerAlone?: boolean;
+  /** A payment the seller said isn't this buyer's. */
+  offerRefused?: string | null;
   createdAt: Date;
 }
 
@@ -21,13 +27,24 @@ export interface MatchablePayment {
   amount: string;
   memo: string | null;
   createdAt: Date;
+  txHash?: string;
 }
 
 export type MatchResult<P> =
-  { kind: "settled"; payment: P } | { kind: "underpaid"; received: string } | { kind: "none" };
+  | { kind: "settled"; payment: P }
+  /** It fits, but only the buyer's word ties it to them. */
+  | { kind: "offered"; payment: P }
+  | { kind: "underpaid"; received: string }
+  | { kind: "none" };
 
 /** Allows for clock drift between our server and ledger close times. */
 const CLOCK_SKEW_MS = 60_000;
+/**
+ * Much less where only the amount or the wallet names the request. Otherwise
+ * someone could see a stranger's payment arrive and quickly make a request
+ * that fits it. A memo can't be known before its request exists.
+ */
+const SILENT_SKEW_MS = 2_000;
 
 /**
  * Finds the payment that settles an intent. The memo says which intent, the
@@ -36,8 +53,11 @@ const CLOCK_SKEW_MS = 60_000;
  * from different wallets don't: a trade has one buyer.
  *
  * Most people leave the memo out. Then the uneven amount says which intent it
- * was, or else the wallet of the one buyer who took it on. Both must be exact,
- * and a memo that names another intent is always believed.
+ * was, or else the wallet of the one buyer who took it on. A wallet they only
+ * typed in could be anyone's, so then the seller has to confirm it. From one
+ * they linked it may be a little more than asked: "just send a round 5" must
+ * not keep a sale off the record. A memo that names another intent is always
+ * believed.
  *
  * A settled match carries the last payment, with the total as its amount.
  */
@@ -64,10 +84,25 @@ export function matchPayment<P extends MatchablePayment>(
   }
 
   const uneven = intent.payAmount ? toStroops(intent.payAmount) : null;
-  const silent = arrived.filter((p) => shortCodeFromMemo(p.memo) === null);
-  const payment =
-    silent.find((p) => toStroops(p.amount) === uneven) ??
-    silent.find((p) => p.from === intent.payer && toStroops(p.amount) === asked);
-  if (payment) return { kind: "settled", payment };
+  const silent = arrived.filter(
+    (p) =>
+      shortCodeFromMemo(p.memo) === null &&
+      p.createdAt.getTime() >= intent.createdAt.getTime() - SILENT_SKEW_MS,
+  );
+  const exact = silent.find((p) => toStroops(p.amount) === uneven);
+  if (exact) return { kind: "settled", payment: exact };
+  const theirs = silent.filter((p) => p.from === intent.payer);
+  if (intent.payerLinked) {
+    const payment = theirs.find((p) => {
+      const sum = toStroops(p.amount);
+      return sum === asked || (intent.payerAlone && sum > asked && sum * 10n <= asked * 11n);
+    });
+    if (payment) return { kind: "settled", payment };
+  } else {
+    const payment = theirs.find(
+      (p) => toStroops(p.amount) === asked && p.txHash !== intent.offerRefused,
+    );
+    if (payment) return { kind: "offered", payment };
+  }
   return most > 0n ? { kind: "underpaid", received: fromStroops(most) } : { kind: "none" };
 }

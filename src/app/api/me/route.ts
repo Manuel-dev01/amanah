@@ -38,9 +38,9 @@ export const GET = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
   const db = await getDb();
   after(() => noteVisit(db, viewer).catch((error) => console.warn("[me]", error)));
-  // Catches payments that arrived after the seller closed the QR screen.
+  // Catches payments that arrived after either of them closed the screen.
   if (await withinLimit(`me-watch:${viewer.id}`, 1, 10)) {
-    const check = watchableIntents(db, { sellerId: viewer.id })
+    const check = watchableIntents(db, { personId: viewer.id, limit: 100 })
       .then((open) => checkIntents(db, open))
       .then(({ settled }) => void (settled.length > 0 && notifySoon(db)))
       .catch((error) => console.error("[me] blockchain check failed", error));

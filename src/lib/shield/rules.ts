@@ -77,6 +77,7 @@ const RULES: Rule[] = [
     ignoreNegated: true,
     patterns: [
       /\b(?:double|triple|multiply) your (?:pi|coins?|money)\b/giu,
+      /\b(?:get|receive|(?:send|give|pay) you)\s+(?:back\s+)?(?:double|triple|twice)\b[^.!?\n]{0,15}\b(?:pi|back)\b/giu,
       /\bsend\s+[\d.,]+\s*(?:pi|π)[^.!?\n]{0,30}(?:get|receive)\s+[\d.,]+\s*(?:pi|π)?\s*back\b/giu,
       /\bguaranteed (?:profit|returns?|income)\b/giu,
       /\b(?:claim|receive) (?:your )?(?:free )?pi airdrop\b/giu,
@@ -190,20 +191,32 @@ function isWarning(text: string, start: number, match: string): boolean {
 }
 
 const URL_PATTERN = /\b(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?:\/\S*)?/giu;
-const OFFICIAL_HOSTS = ["minepi.com", "pinet.com"];
 
+/**
+ * Pi's own addresses. Any developer gets an address that ends in pinet.com, so
+ * out of those only the wallet and Pi's front page are official.
+ */
 const isOfficial = (host: string) =>
-  OFFICIAL_HOSTS.some((official) => host === official || host.endsWith(`.${official}`));
+  host === "minepi.com" ||
+  host.endsWith(".minepi.com") ||
+  host === "pinet.com" ||
+  host === "www.pinet.com" ||
+  host === "wallet.pinet.com";
+
+/** What an app has to call itself to pass for the wallet or for Pi itself. */
+const BAIT = /wallet|claim|airdrop|kyc|verif|unlock|mainnet|migrat|bonus|passphrase|support|reward/;
 
 /** Lookalike of a Pi property: "minepi-wallet.com", "wallet-pi.net". */
 export function isFakePiHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   if (isOfficial(host)) return false;
+  // Someone's app on Pi. Most are fine, unless the name plays Pi's own part.
+  if (host.endsWith(".pinet.com")) return BAIT.test(host) || /minepi|pi-?core/.test(host);
   if (/minepi|pinet|pi-?network|pi-?core/.test(host)) return true;
   const labels = host.split(/[.-]/);
   return (
     labels.some((label) => label === "pi" || /^pi(?:wallet|coin|kyc|browser)/.test(label)) &&
-    /wallet|claim|airdrop|kyc|verify|unlock|mainnet|migrat|bonus/.test(host)
+    BAIT.test(host)
   );
 }
 
@@ -216,6 +229,16 @@ function matches(rule: Rule, text: string): boolean {
   });
 }
 
+/** "Send 10 Pi, I send you 20 back". Giving back the same or less is a refund. */
+const MORE_BACK =
+  /\b(?:send|pay|transfer)\b[^.!?\n\d]{0,20}(\d[\d.,]*)\s*(?:pi|π)[^!?\n]{0,60}?\b(?:send|give|return|pay|get|receive)\b[^.!?\n\d]{0,20}(\d[\d.,]*)\s*(?:pi|π)?[^.!?\n]{0,10}\bback\b/giu;
+const promisesMoreBack = (text: string) =>
+  [...text.matchAll(MORE_BACK)].some((found) => {
+    const [match, sent, back] = found;
+    const number = (value: string) => Number(value.replace(/[.,]+$/, "").replace(/,/g, ""));
+    return number(back) > number(sent) && !isWarning(text, found.index, match);
+  });
+
 export function runRules(input: string): RuleHit[] {
   // Fold compatibility forms ("ｐａｓｓ") and drop zero-width characters, both
   // used to slip past filters. The Hindi dot below is optional in everyday typing.
@@ -224,6 +247,9 @@ export function runRules(input: string): RuleHit[] {
     code,
     severity,
   }));
+  if (!hits.some((hit) => hit.code === "guaranteed_return") && promisesMoreBack(text)) {
+    hits.unshift({ code: "guaranteed_return", severity: "critical" });
+  }
   if ([...text.matchAll(URL_PATTERN)].some((m) => isFakePiHost(m[1]))) {
     hits.unshift({ code: "fake_wallet_link", severity: "critical" });
   }

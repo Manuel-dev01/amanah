@@ -102,41 +102,61 @@ export function parsePayment(raw: unknown, account: string): ChainPayment | null
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
 
+export interface History {
+  payments: ChainPayment[];
+  /** False when the wallet was too busy to look all the way back. */
+  complete: boolean;
+}
+
+/** Incoming payments to `account` since a moment, newest first. */
+export async function readHistory(
+  account: string,
+  since: Date,
+  {
+    net = currentNetwork,
+    pageSize = PAGE_SIZE,
+    pages = MAX_PAGES,
+  }: { net?: NetworkConfig; pageSize?: number; pages?: number } = {},
+): Promise<History> {
+  const found: ChainPayment[] = [];
+  const all: History = { payments: found, complete: true };
+  let url: string | undefined =
+    `${net.horizonUrl}/accounts/${encodeURIComponent(account)}/payments` +
+    `?order=desc&limit=${pageSize}&join=transactions`;
+
+  for (let page = 0; url && page < pages; page++) {
+    let body;
+    try {
+      body = pageSchema.parse(await horizonGet(url));
+    } catch (error) {
+      // A wallet that was never activated has no history yet.
+      if (error instanceof HorizonError && error.status === 404) return all;
+      throw error;
+    }
+    const records = body._embedded.records;
+    for (const raw of records) {
+      const createdAt = z.object({ created_at: z.string() }).safeParse(raw);
+      if (createdAt.success && new Date(createdAt.data.created_at) < since) return all;
+      const payment = parsePayment(raw, account);
+      if (payment) found.push(payment);
+    }
+    if (records.length < pageSize) return all;
+    url = body._links?.next?.href;
+    if (url && !url.startsWith(net.horizonUrl)) break;
+  }
+  return { payments: found, complete: false };
+}
+
 /**
- * Incoming payments to `account` since a moment, newest first. Stateless on
- * purpose: with no stored cursor, a missed run can never lose a payment.
+ * The payments alone. Stateless on purpose: with no stored cursor, a missed run
+ * can never lose a payment.
  */
 export async function incomingPaymentsSince(
   account: string,
   since: Date,
   net: NetworkConfig = currentNetwork,
 ): Promise<ChainPayment[]> {
-  const found: ChainPayment[] = [];
-  let url: string | undefined =
-    `${net.horizonUrl}/accounts/${encodeURIComponent(account)}/payments` +
-    `?order=desc&limit=${PAGE_SIZE}&join=transactions`;
-
-  for (let page = 0; url && page < MAX_PAGES; page++) {
-    let body;
-    try {
-      body = pageSchema.parse(await horizonGet(url));
-    } catch (error) {
-      // A wallet that was never activated has no history yet.
-      if (error instanceof HorizonError && error.status === 404) return found;
-      throw error;
-    }
-    const records = body._embedded.records;
-    for (const raw of records) {
-      const createdAt = z.object({ created_at: z.string() }).safeParse(raw);
-      if (createdAt.success && new Date(createdAt.data.created_at) < since) return found;
-      const payment = parsePayment(raw, account);
-      if (payment) found.push(payment);
-    }
-    if (records.length < PAGE_SIZE) return found;
-    url = body._links?.next?.href;
-    if (url && !url.startsWith(net.horizonUrl)) return found;
-  }
-  return found;
+  return (await readHistory(account, since, { net })).payments;
 }
 
 /** When a wallet first appeared on-chain, or null if it never has. */

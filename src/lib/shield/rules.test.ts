@@ -74,6 +74,13 @@ describe("known scam patterns", () => {
   });
 });
 
+it.each([
+  "Send 10 Pi first, I send you 20 back",
+  "send me 5 pi now and i go give you 10 pi back today",
+  "Pay 1 Pi and get double back",
+  "Open mainnet-claim4821.pinet.com to unlock your Pi",
+])("is sure about: %s", (text) => expect(verdict(text)).toBe("likely_scam"));
+
 describe("ordinary trade talk", () => {
   it.each([
     "Is the phone still available? I can pay 12 Pi and pick it up in Yaba tomorrow.",
@@ -97,20 +104,31 @@ describe("ordinary trade talk", () => {
     "passphrase kisi ko mat bhejo",
     "The official wallet is wallet.pinet.com, see minepi.com",
     "My shop is mypizza.com, delivery is free",
+    "Pay me on amanah2518.pinet.com, you see my record there",
+    "Send 10 Pi. If it doesn't fit, I send 10 Pi back.",
   ])("raises nothing: %s", (text) => {
     expect(verdict(text)).toBe("safe");
   });
 });
 
 describe("isFakePiHost", () => {
-  it.each(["minepi.com", "wallet.pinet.com", "pizza.com", "copilot-wallet.com", "example.org"])(
-    "leaves %s alone",
-    (host) => expect(isFakePiHost(host)).toBe(false),
-  );
-  it.each(["minepi.com.claim-now.xyz", "pi-kyc-verify.com", "piwallet-unlock.net"])(
-    "catches %s",
-    (host) => expect(isFakePiHost(host)).toBe(true),
-  );
+  it.each([
+    "minepi.com",
+    "wallet.pinet.com",
+    "blog.minepi.com",
+    "amanah2518.pinet.com",
+    "pizza.com",
+    "copilot-wallet.com",
+    "example.org",
+  ])("leaves %s alone", (host) => expect(isFakePiHost(host)).toBe(false));
+  it.each([
+    "mainnet-claim4821.pinet.com",
+    "wallet.pinet.com.example.org",
+    "piwallet1234.pinet.com",
+    "wallet.other.pinet.com",
+    "pi-kyc-verify.com",
+    "piwallet-unlock.net",
+  ])("catches %s", (host) => expect(isFakePiHost(host)).toBe(true));
 });
 
 describe("redactSecrets", () => {

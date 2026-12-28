@@ -98,6 +98,39 @@ describe("computeTrust", () => {
     expect(result.unlinkedCounterparties).toBe(2);
   });
 
+  it("adds no buyer for a tiny sale, or for Pi that went back", () => {
+    const trades = [
+      trade("b0", "s"),
+      trade("b1", "s", { amount: 0.09 }),
+      trade("b2", "s", { returned: true }),
+      trade("b3", "s", { buyerLinked: false, amount: 0.01 }),
+      // A bigger sale counts, whatever else this buyer bought.
+      trade("b4", "s", { amount: 0.05 }),
+      trade("b4", "s", { amount: 0.1 }),
+    ];
+    const ids = people(["s", ...buyers(5)]);
+    expect(computeTrust("s", trades, ids, NOW)).toMatchObject({
+      independentCounterparties: 2,
+      unlinkedCounterparties: 0,
+      smallSales: 3,
+      returnedSales: 1,
+      settledTrades: 6,
+    });
+    const real = [trades[0], trades[5]];
+    expect(computeTrust("s", trades, ids, NOW).score).toBe(computeTrust("s", real, ids, NOW).score);
+  });
+
+  it("counts ten problems from one buyer once", () => {
+    const good = buyers(9).map((b) => trade(b, "s"));
+    const bad = Array.from({ length: 10 }, () =>
+      trade("rival", "s", { arrived: false, problem: true, amount: 0.1 }),
+    );
+    const ids = people(["s", "rival", ...buyers(9)]);
+    const ten = computeTrust("s", [...good, ...bad], ids, NOW);
+    expect(ten.problems).toBe(1);
+    expect(ten.score).toBe(computeTrust("s", [...good, bad[0]], ids, NOW).score);
+  });
+
   it("leaves out Amanah's own people", () => {
     const result = computeTrust("s", [trade("b0", "s", { team: true })], people(["s", "b0"]), NOW);
     expect(result).toMatchObject({ settledTrades: 0, unconfirmed: 0 });
@@ -256,7 +289,15 @@ describe("collusion defence", () => {
 
 describe("explain", () => {
   it("reads as one plain sentence", () => {
-    const base = { score: 1, purchases: 0, flags: [], problems: 0, unconfirmed: 0 };
+    const base = {
+      score: 1,
+      purchases: 0,
+      flags: [],
+      problems: 0,
+      unconfirmed: 0,
+      smallSales: 0,
+      returnedSales: 0,
+    };
     expect(
       explain({
         ...base,

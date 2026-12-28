@@ -138,6 +138,8 @@ export function trustOf(world: World): PublicTrust {
     cities: result.cities,
     daysActive: result.daysActive,
     problems: result.problems,
+    smallSales: result.smallSales,
+    returnedSales: result.returnedSales,
     latestProblem: null,
     explanation: explain(result),
     networkRank: null,

@@ -8,6 +8,7 @@ import { repairPayments } from "@/lib/payments/repair";
 import { forgetOldReasons } from "@/lib/shield/service";
 import { mediateWaiting } from "@/lib/trades/mediator";
 import { recomputeAll, recomputeRanks } from "@/lib/trust/service";
+import { checkTrails } from "@/lib/trust/trails";
 
 export const maxDuration = 300;
 
@@ -41,6 +42,7 @@ export const GET = handle(async (request: Request) => {
   });
   const repaired = await attempt("repairs", () => repairPayments(db, { until: within(30) }));
   const mediated = await attempt("mediator", () => mediateWaiting(db));
+  const trails = await attempt("returned Pi", () => checkTrails(db, { until: within(60) }));
   const recomputed = await attempt("records", () => recomputeAll(db, new Date(), within(50)));
   const ranked = await attempt("ranks", () => recomputeRanks(db));
   await attempt("old limits", () => forgetOldLimits(db));
@@ -49,7 +51,7 @@ export const GET = handle(async (request: Request) => {
     notificationsEnabled() ? deliverNotifications(db) : 0,
   );
   return Response.json(
-    { checked, repaired, mediated, recomputed, ranked, notified, problems },
+    { checked, repaired, mediated, trails, recomputed, ranked, notified, problems },
     { status: problems.length > 0 ? 500 : 200 },
   );
 });

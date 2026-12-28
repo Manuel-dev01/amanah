@@ -49,12 +49,14 @@ export function TrustSentence({ trust }: { trust: PublicTrust }) {
 /** What the big number leaves out, said beside it so nobody is misled. */
 export function RecordNotes({ trust, className }: { trust: PublicTrust; className?: string }) {
   const t = useTranslations("Trust");
-  const { team, unlinkedCounterparties: unlinked, unconfirmed } = trust;
-  if (!team && !unlinked && !unconfirmed) return null;
+  const { team, unlinkedCounterparties: unlinked, unconfirmed, smallSales, returnedSales } = trust;
+  if (!team && !unlinked && !unconfirmed && !smallSales && !returnedSales) return null;
   return (
     <div className={cn("text-soft flex flex-col gap-1 text-sm", className)}>
       {team && <p className="font-semibold">{t("team")}</p>}
       {unlinked > 0 && <p>{t("unlinked", { count: unlinked })}</p>}
+      {returnedSales > 0 && <p>{t("returnedSales", { count: returnedSales })}</p>}
+      {smallSales > 0 && <p>{t("smallSales", { count: smallSales })}</p>}
       {unconfirmed > 0 && <p>{t("unconfirmed", { count: unconfirmed })}</p>}
     </div>
   );

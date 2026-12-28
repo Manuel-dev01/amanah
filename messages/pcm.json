@@ -60,7 +60,8 @@
     "arrivedLater": "E never arrive",
     "tryTitle": "Try am with something small.",
     "tryBody": "Buy \"{title}\" from Amanah team for {amount} Pi. You go through every step, but e no dey count on record.",
-    "tryButton": "Look am"
+    "tryButton": "Look am",
+    "waitingAsk": "One buyer talk say e don pay. Na true?"
   },
   "SignIn": {
     "title": "Sign in so dem fit pay you, or so you fit pay.",
@@ -184,14 +185,14 @@
     "people": "{count, plural, =0 {We never fit confirm any buyer} =1 {# buyer talk say e arrive} other {# different buyers talk say e arrive}}",
     "sentence": "Buyers don answer for {trades, plural, =1 {# sale} other {# sales}} over {days, plural, =1 {# day} other {# days}}.",
     "sentenceCities": "Buyers from {cities, plural, =1 {# city} other {# cities}} don answer for {trades, plural, =1 {# sale} other {# sales}} over {days, plural, =1 {# day} other {# days}}.",
-    "problems": "{count, plural, =0 {Dem never report any problem} other {# trade wey dem report say e get problem}}",
+    "problems": "{count, plural, =0 {Nobody don report any problem} =1 {# buyer don report problem} other {# buyers don report problem}}",
     "since": "Dey Amanah since {date}",
     "share": "Share",
     "shareText": "See my trading record on Amanah: {url}",
     "shareFailed": "Sharing no dey available here. Copy the link instead.",
     "copyLink": "Copy the link",
     "explainTitle": "Where e come from",
-    "explain": "Every payment wey dey happen here dey public on Pi. {name} record only dey grow when one buyer talk say something don arrive, and {name} no fit add or change anything. The big number dey count different buyers wey pay from their own wallet. If you pay yourself, or you dey trade in circle with friends, dem no dey count am.",
+    "explain": "Every payment here dey public on Pi. The record for {name} dey grow only when one buyer talk say something don arrive, and {name} no fit add or change anything. The big number dey count different buyers wey pay from their own wallet. When we fit see say the Pi dey go back to the buyer, or e dey go round in a circle, we no dey count that sale.",
     "metaTitle": "{name} trading record",
     "notFound": "We no fit find that person",
     "notFoundBody": "Check how you spell the username. Maybe dem never join Amanah yet.",
@@ -265,7 +266,9 @@
       "misleading": "E no be true",
       "offensive": "E dey offensive"
     },
-    "reported": "Thank you. We dey hide things wey plenty people report."
+    "reported": "Thank you. We dey hide things wey plenty people report.",
+    "smallSales": "{count, plural, =1 {# sale bin under 0.1 Pi, so e no dey add buyer.} other {# sales bin under 0.1 Pi, so dem no dey add buyers.}}",
+    "returnedSales": "{count, plural, =1 {# sale no dey count, because the Pi bin go back to the buyer.} other {# sales no dey count, because the Pi bin go back to the buyers.}}"
   },
   "Receive": {
     "title": "Collect money",
@@ -310,7 +313,14 @@
     "remind": "Send {name} one link to confirm",
     "remindText": "E don arrive? Abeg talk am on Amanah, so other buyers fit see am: {url}",
     "remindTitle": "E don arrive?",
-    "joined": "{name} talk say e don arrive. E dey your record now."
+    "joined": "{name} talk say e don arrive. E dey your record now.",
+    "offerTitle": "This payment na from {name}?",
+    "offerBody": "{name} talk say e don pay you from this wallet. We no fit be sure, because anybody fit check payments on Pi blockchain.",
+    "offerCheck": "Ask {name} make e show you the payment inside their own Pi Wallet. No hand anything over until you sure.",
+    "offerFrom": "From wallet",
+    "offerWhen": "E arrive",
+    "offerYes": "Yes, na {name} pay this",
+    "offerNo": "No, e no come from them"
   },
   "Scan": {
     "title": "Scan to pay",
@@ -407,14 +417,18 @@
     "lookFor": "Find my payment",
     "filledHeading": "Send am inside Pi Wallet.",
     "filledBody": "{name} address and {amount} Pi don already dey inside. Check the two, then send am.",
-    "filledExtra": "No change the amount. The small extra dey go to {name} too, and e dey show us say the payment na yours.",
+    "filledExtra": "No change the amount, even if {name} ask you. The small extra dey go to {name} too, and e dey show us say the payment na yours.",
     "filledTest": "Pi Wallet must show Test-Pi near the amount. If e no show, no send. Set Pi Wallet to Testnet, then open am again from here.",
     "haveItTitle": "You don get am already?",
     "haveItBody": "Only talk am when e dey your hand. Your answer go dey {name} record, so the next buyer go know.",
     "haveIt": "I don get am now",
     "notYet": "Dey wait for delivery",
     "somethingWrong": "Something dey wrong",
-    "laterBody": "We go ask you again for your home page. Only talk say e don arrive when you don get am."
+    "laterBody": "We go ask you again for your home page. Only talk say e don arrive when you don get am.",
+    "offeredTitle": "We don find a payment. {name} must confirm am.",
+    "offeredBody": "E come from the wallet wey you type in, but we no fit be sure say the wallet na yours. Ask {name} make e open this request on their phone.",
+    "refusedTitle": "{name} talk say you no send that payment.",
+    "refusedBody": "If you bin do am, show {name} the payment inside your Pi Wallet, then check for am here again. No pay second time."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -622,7 +636,9 @@
     "joined": "You dey on {name}'s record now. Other people dey see the number, dem no dey see your name.",
     "arrivedAfterAll": "E don reach after all",
     "sellerWaits": "{name} never talk yet whether e don reach. Your record go grow when e talk.",
-    "sellerHas": "{name} talk say e don reach."
+    "sellerHas": "{name} talk say e don reach.",
+    "leftOutReturned": "This sale no dey count on the record, because the Pi bin go from the seller back to the buyer.",
+    "leftOutSmall": "This sale dey under 0.1 Pi, so e no add buyer to the record."
   },
   "Settings": {
     "title": "Settings",
@@ -645,7 +661,7 @@
     "goesTitle": "E dey go for good",
     "goesBody": "Your page, photos, listings, reports wey you write and settings.",
     "staysTitle": "We no fit delete",
-    "staysBody": "Payments demself. Dem dey public on Pi and nobody fit remove dem. For here dem stay without your name, so other people record go remain correct.",
+    "staysBody": "The payments demself. Dem dey public on Pi and nobody fit remove dem. For here dem dey stay without your name, so other people records go remain correct. A code for you and for the wallets you paid from dey stay too, so nobody fit come back as a second buyer.",
     "recordGoes": "Your record go comot too. If you come back, you go start again with no buyer.",
     "deletedBody": "You don sign out. You fit close this page.",
     "startAgain": "Start again",
@@ -708,7 +724,7 @@
     "copilot_limit": "You don use today writing help finish. Write am yourself, or try again tomorrow.",
     "suggestion_changed": "New suggestion dey. Read am before you answer.",
     "try_later": "You don do this too many times. Try again in a few hours.",
-    "too_many_started": "You don start too many payments. Finish one, or wait one hour.",
+    "too_many_started": "You don start too many payments. Finish one, or try again later.",
     "no_pi_wallet": "You no get Pi wallet yet. Open wallet.pinet.com inside Pi Browser to make one, then try again.",
     "pi_payment_failed": "Pi no fit open the payment. Close Amanah, open am again and try again.",
     "record_private": "This person dey keep their record private. Ask dem for payment request instead.",
@@ -716,7 +732,9 @@
     "invalid_address": "That no be Pi wallet address. E dey start with G and e get 56 characters.",
     "address_unused": "Pi never know this wallet yet, so dem no fit pay am. Check the address.",
     "chain_unavailable": "Pi blockchain no dey answer. Try again after one minute.",
-    "request_taken": "Another buyer don dey pay this request already."
+    "request_taken": "Another buyer don dey pay this request already.",
+    "amount_too_small": "The smallest amount you fit pay here na 0.1 Pi.",
+    "offer_changed": "Something don change since then. Open this request again."
   },
   "Shop": {
     "title": "Things I dey sell",
@@ -823,7 +841,7 @@
     "sameAlt": "The same buyer, dem circle am three times",
     "none": "Nobody at all",
     "noneWhat": "You pay yourself, or friends dey pay each other in circle.",
-    "noneBody": "We no dey count am.",
+    "noneBody": "We dey look for this on Pi blockchain, and we dey leave am out when we find am.",
     "noneAlt": "Three friends dey pay each other in circle",
     "mark": "A mark wey everybody dey see",
     "markWhat": "A buyer report a problem.",

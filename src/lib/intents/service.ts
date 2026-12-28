@@ -21,6 +21,10 @@ const MAX_OPEN_INTENTS = 50;
 /** What one buyer can start with one seller, and altogether. */
 const MAX_STARTED_WITH_SELLER = 5;
 const MAX_STARTED = 20;
+/** Each request keeps its uneven amount for two days, and there are about 90. */
+const MAX_STARTED_LATELY = 15;
+/** Less than this can't add a buyer, so it could only be used to annoy a seller. */
+export const MIN_STARTED_AMOUNT = "0.1";
 
 /**
  * Limits by whoever makes them, so that nobody can use up a seller's own. An
@@ -29,17 +33,23 @@ const MAX_STARTED = 20;
 async function assertRoom(db: Db, seller: User, creator: User, via: "app" | "api", now: Date) {
   const count = async (...conditions: Parameters<typeof and>) => {
     const [row] = await db
-      .select({ open: sql<number>`count(*)::int` })
+      .select({ found: sql<number>`count(*)::int` })
       .from(intents)
-      .where(and(eq(intents.status, "open"), gt(intents.expiresAt, now), ...conditions));
-    return row.open;
+      .where(and(...conditions));
+    return row.found;
   };
+  const open = and(eq(intents.status, "open"), gt(intents.expiresAt, now));
+  const lately = and(
+    inArray(intents.status, ["open", "expired"]),
+    gt(intents.expiresAt, new Date(now.getTime() - LATE_PAYMENT_GRACE_MS)),
+  );
   const forSeller = eq(intents.sellerId, seller.id);
   if (via === "app" && creator.id !== seller.id) {
     const mine = eq(intents.creatorId, creator.id);
     if (
-      (await count(mine, forSeller)) >= MAX_STARTED_WITH_SELLER ||
-      (await count(mine, ne(intents.sellerId, creator.id))) >= MAX_STARTED
+      (await count(open, mine, forSeller)) >= MAX_STARTED_WITH_SELLER ||
+      (await count(lately, mine, forSeller)) >= MAX_STARTED_LATELY ||
+      (await count(open, mine, ne(intents.sellerId, creator.id))) >= MAX_STARTED
     ) {
       throw new ApiError("conflict", "too_many_started");
     }
@@ -52,7 +62,7 @@ async function assertRoom(db: Db, seller: User, creator: User, via: "app" | "api
           eq(intents.createdVia, "app"),
           or(isNull(intents.creatorId), eq(intents.creatorId, seller.id)),
         );
-  if ((await count(forSeller, own)) >= MAX_OPEN_INTENTS) {
+  if ((await count(open, forSeller, own)) >= MAX_OPEN_INTENTS) {
     throw new ApiError("conflict", "too_many_open_requests");
   }
 }
@@ -119,6 +129,9 @@ export async function createIntent(
   if ((via === "api" || creator.id !== seller.id) && !seller.recordPublicAt) {
     throw new ApiError("forbidden", "record_private");
   }
+  if (creator.id !== seller.id && toStroops(input.amount) < toStroops(MIN_STARTED_AMOUNT)) {
+    throw new ApiError("invalid_request", "amount_too_small");
+  }
   if (input.item && findBanned(input.item)) throw new ApiError("invalid_request", "item_banned");
   await assertRoom(db, seller, creator, via, now);
 
@@ -175,6 +188,8 @@ export interface OpenRequest {
   id: string;
   amount: string;
   item: string | null;
+  /** A buyer says they paid, and the seller has to say whether it's true. */
+  asked: boolean;
   /** What has arrived so far, when it's less than asked. */
   received: string | null;
 }
@@ -192,7 +207,7 @@ export async function openRequests(db: Db, seller: User, now = new Date()): Prom
         or(
           and(gt(intents.expiresAt, now), eq(intents.creatorId, seller.id)),
           and(
-            isNotNull(intents.underpaidAmount),
+            or(isNotNull(intents.underpaidAmount), isNotNull(intents.offered)),
             gt(intents.expiresAt, new Date(now.getTime() - LATE_PAYMENT_GRACE_MS)),
           ),
         ),
@@ -204,6 +219,7 @@ export async function openRequests(db: Db, seller: User, now = new Date()): Prom
     id: row.id,
     amount: normalizeAmount(row.amount),
     item: row.item,
+    asked: row.offered !== null,
     received: row.underpaidAmount && normalizeAmount(row.underpaidAmount),
   }));
 }
@@ -288,7 +304,7 @@ export async function settleIntent(
 
     await tx
       .update(intents)
-      .set({ status: "paid", underpaidAmount: null })
+      .set({ status: "paid", underpaidAmount: null, offered: null })
       .where(eq(intents.id, intent.id));
 
     const payload = {
@@ -343,7 +359,7 @@ export async function noteBuyerStage(
 export async function namePayer(db: Db, intent: Intent, buyer: User, address: string) {
   const [named] = await db
     .update(intents)
-    .set({ payerAddress: address })
+    .set({ payerAddress: address, offered: null, offerRefused: null })
     .where(
       and(
         eq(intents.id, intent.id),
@@ -354,6 +370,42 @@ export async function namePayer(db: Db, intent: Intent, buyer: User, address: st
     .returning();
   if (!named) throw new ApiError("conflict", "request_taken");
   return named;
+}
+
+/** The seller says whether a payment from a wallet the buyer typed in is theirs. */
+export async function answerOffer(
+  db: Db,
+  intent: Intent,
+  seller: User,
+  { txHash, theirs }: { txHash: string; theirs: boolean },
+): Promise<Trade | null> {
+  const { offered } = intent;
+  if (intent.sellerId !== seller.id) throw new ApiError("not_found", "request_not_found");
+  if (!offered || offered.txHash !== txHash) throw new ApiError("conflict", "offer_changed");
+  if (!theirs) {
+    await db
+      .update(intents)
+      .set({ offered: null, offerRefused: txHash })
+      .where(and(eq(intents.id, intent.id), eq(intents.status, "open")));
+    return null;
+  }
+  const { from, amount, ledger, at } = offered;
+  const payment = {
+    id: txHash,
+    txHash,
+    from,
+    to: intent.sellerWallet,
+    amount,
+    memo: null,
+    ledger,
+    createdAt: new Date(at),
+  };
+  // Something else may have been paid with it since.
+  if ((await withoutUsed(db, [payment])).length === 0) {
+    await db.update(intents).set({ offered: null }).where(eq(intents.id, intent.id));
+    throw new ApiError("conflict", "offer_changed");
+  }
+  return settleIntent(db, intent.id, payment);
 }
 
 /**
@@ -412,7 +464,10 @@ export async function paidBefore(db: Db, trade: Trade): Promise<boolean> {
  * Which wallet each buyer pays from, for requests where that is enough to tell
  * them apart: the buyer has nothing else open here for the same amount.
  */
-async function knownPayers(db: Db, group: Intent[]): Promise<Map<string, string>> {
+async function knownPayers(
+  db: Db,
+  group: Intent[],
+): Promise<Map<string, { payer: string; payerLinked: boolean; payerAlone: boolean }>> {
   const claimers = [...new Set(group.flatMap((intent) => intent.claimedBy ?? []))];
   if (claimers.length === 0) return new Map();
   const oldest = Math.min(...group.map((intent) => intent.expiresAt.getTime()));
@@ -431,12 +486,19 @@ async function knownPayers(db: Db, group: Intent[]): Promise<Map<string, string>
   const alike = Map.groupBy(
     rows.flatMap(({ intent, wallet }) => {
       const payer = intent.payerAddress ?? wallet;
-      return payer ? [{ id: intent.id, payer, amount: normalizeAmount(intent.amount) }] : [];
+      const amount = normalizeAmount(intent.amount);
+      return payer ? [{ id: intent.id, payer, payerLinked: payer === wallet, amount }] : [];
     }),
     ({ payer, amount }) => `${payer} ${amount}`,
   );
+  const perPayer = new Map<string, number>();
+  for (const [{ payer }, ...more] of alike.values()) {
+    perPayer.set(payer, (perPayer.get(payer) ?? 0) + 1 + more.length);
+  }
   return new Map(
-    [...alike.values()].flatMap((same) => (same.length === 1 ? [[same[0].id, same[0].payer]] : [])),
+    [...alike.values()].flatMap(([one, ...more]) =>
+      more.length === 0 ? [[one.id, { ...one, payerAlone: perPayer.get(one.payer) === 1 }]] : [],
+    ),
   );
 }
 
@@ -483,7 +545,7 @@ export async function checkIntents(
       failedWallets++;
       return;
     }
-    let payers: Map<string, string>;
+    let payers: Awaited<ReturnType<typeof knownPayers>>;
     try {
       payments = await withoutUsed(db, payments);
       payers = await knownPayers(db, group);
@@ -494,12 +556,19 @@ export async function checkIntents(
     }
     for (const intent of group) {
       try {
-        const match = matchPayment({ ...intent, payer: payers.get(intent.id) }, payments);
+        const match = matchPayment({ ...intent, ...payers.get(intent.id) }, payments);
         if (match.kind === "settled") {
           const trade = await settleIntent(db, intent.id, match.payment);
           if (trade) settled.push(trade);
           const { txHash } = match.payment;
           payments = payments.filter((payment) => payment.txHash !== txHash);
+        } else if (match.kind === "offered") {
+          const { txHash, from, amount, ledger, createdAt } = match.payment;
+          if (intent.offered?.txHash === txHash) continue;
+          await db
+            .update(intents)
+            .set({ offered: { txHash, from, amount, ledger, at: createdAt.toISOString() } })
+            .where(and(eq(intents.id, intent.id), eq(intents.status, "open")));
         } else if (
           match.kind === "underpaid" &&
           (!intent.underpaidAmount || normalizeAmount(intent.underpaidAmount) !== match.received)
@@ -530,10 +599,14 @@ export async function checkIntents(
 export async function watchableIntents(
   db: Db,
   {
-    sellerId,
+    personId,
     now = new Date(),
     limit = 500,
-  }: { sellerId?: string; now?: Date; limit?: number } = {},
+  }: {
+    /** Requests they made, or took on as a buyer. */ personId?: string;
+    now?: Date;
+    limit?: number;
+  } = {},
 ): Promise<Intent[]> {
   return db
     .select()
@@ -541,7 +614,7 @@ export async function watchableIntents(
     .where(
       and(
         eq(intents.network, PI_NETWORK),
-        sellerId ? eq(intents.sellerId, sellerId) : undefined,
+        personId ? or(eq(intents.sellerId, personId), eq(intents.claimedBy, personId)) : undefined,
         inArray(intents.status, ["open", "expired"]),
         gt(intents.expiresAt, new Date(now.getTime() - LATE_PAYMENT_GRACE_MS)),
       ),

@@ -9,7 +9,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
   return (
     <Prose>
       <h1>Privacy policy</h1>
-      <p>Last updated 25 December 2026.</p>
+      <p>Last updated 28 December 2026.</p>
 
       <h2>What we collect</h2>
       <ul>
@@ -31,7 +31,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         <li>Your language, and your city if you choose to add it.</li>
         <li>
           Your trades made through Amanah: the amount, the item text, the time, the wallets and the
-          other person.
+          other person. For each one we look on Pi&apos;s public blockchain whether the Pi went back
+          to the buyer, and keep the answer.
         </li>
         <li>
           Listings you publish, whether you said that something arrived, and reports you make about
@@ -112,10 +113,11 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <p>
         Use &quot;Delete my data&quot; in Settings. Your username, wallet address, city, listings
         and problem reports are removed straight away. The code we make from your Pi ID stays, as
-        explained above. Trades stay without your name, so other people&apos;s records remain
-        correct. Nobody can remove a payment from the Pi blockchain. If your Pro renews by itself,
-        stop it first, because deleting your account here can&apos;t stop payments you approved in
-        your wallet.
+        explained above. So does a code for each wallet you paid from, so that one wallet can&apos;t
+        come back as a new buyer. Trades stay without your name, but with the number of their
+        payment on Pi&apos;s blockchain, so other people&apos;s records remain correct. Nobody can
+        remove a payment from the Pi blockchain. If your Pro renews by itself, stop it first,
+        because deleting your account here can&apos;t stop payments you approved in your wallet.
       </p>
     </Prose>
   );

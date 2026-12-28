@@ -21,6 +21,17 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" 
 const createdAt = () => ts("created_at").notNull().defaultNow();
 const piAmount = (name: string) => numeric(name, { precision: 20, scale: 7 });
 
+/** "busy" is a wallet with so many payments that we can't tell. */
+export type Trail = "clear" | "returned" | "busy";
+export interface OfferedPayment {
+  txHash: string;
+  from: string;
+  amount: string;
+  ledger: number | null;
+  /** When it arrived, as ISO text. */
+  at: string;
+}
+
 export const networkEnum = pgEnum("pi_network", ["testnet", "mainnet"]);
 export const intentStatus = pgEnum("intent_status", ["open", "paid", "expired", "cancelled"]);
 export const payPath = pgEnum("pay_path", ["A", "B"]);
@@ -166,6 +177,13 @@ export const intents = pgTable(
     claimedBy: uuid("claimed_by").references(() => users.id),
     /** Where that buyer says they paid from, when nothing else matched. */
     payerAddress: text("payer_address"),
+    /**
+     * A payment that fits, from a wallet the buyer only typed in. Anyone can read
+     * other people's payments on the blockchain, so the seller has to confirm it.
+     */
+    offered: jsonb("offered").$type<OfferedPayment>(),
+    /** The payment the seller said isn't this buyer's. */
+    offerRefused: text("offer_refused"),
     item: text("item"),
     status: intentStatus("status").notNull().default("open"),
     path: payPath("path"),
@@ -211,11 +229,17 @@ export const trades = pgTable(
     settledAt: ts("settled_at").notNull(),
     /** The buyer showed that the paying wallet is theirs. Also set when they link it later. */
     buyerLinked: boolean("both_verified").notNull(),
+    /** Whether the Pi went back, as far as the blockchain shows. Null before the first look. */
+    trail: text("trail").$type<Trail>(),
+    /** The payment that brought it back. */
+    trailTx: text("trail_tx"),
+    trailCheckedAt: ts("trail_checked_at"),
   },
   (t) => [
     index("trades_seller").on(t.sellerId, t.settledAt),
     index("trades_buyer").on(t.buyerId, t.settledAt),
     index("trades_buyer_wallet").on(t.buyerWallet),
+    index("trades_settled").on(t.settledAt),
   ],
 );
 
@@ -276,7 +300,11 @@ export const trustScores = pgTable("trust_scores", {
   unconfirmed: integer("unconfirmed").notNull().default(0),
   cities: integer("cities").notNull(),
   daysActive: integer("days_active").notNull(),
+  /** Different buyers with a problem. */
   problems: integer("problems").notNull(),
+  /** Sales that arrived but add no buyer: too small, or the Pi went back. */
+  smallSales: integer("small_sales").notNull().default(0),
+  returnedSales: integer("returned_sales").notNull().default(0),
   explanation: text("explanation").notNull(),
   /** Trust engine v2: percentile (0 to 100) in the trade graph. Null if unranked. */
   networkRank: real("network_rank"),

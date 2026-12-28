@@ -2,10 +2,11 @@ import "server-only";
 import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { schema, type Db } from "@/lib/db";
-import type { DisputeReason, User } from "@/lib/db/schema";
+import type { DisputeReason, Trade, User } from "@/lib/db/schema";
 import { FEEDBACK_WINDOW_MS, feedbackOpen, getIntentByShortCode } from "@/lib/intents/service";
 import { normalizeAmount } from "@/lib/money";
 import { isPro } from "@/lib/payments/pro";
+import { MIN_COUNTED_AMOUNT } from "@/lib/trust/engine";
 import { problemState } from "@/lib/trust/problem";
 import { recomputeTrust } from "@/lib/trust/service";
 import { GONE } from "@/lib/users/gone";
@@ -35,6 +36,8 @@ export interface TradeDetail {
   buyerLinked: boolean;
   /** Amanah's own people are on one side, so it never counts. */
   team: boolean;
+  /** Why this sale adds no buyer to the record, even if it arrived. */
+  leftOut: "returned" | "small" | null;
   /** They paid their own request, so there is nobody to rate. */
   paidSelf: boolean;
   feedbackOpen: boolean;
@@ -114,6 +117,9 @@ const refused = (dispute: typeof disputes.$inferSelect) =>
 const statement = (text: string | null, at: Date | null): Statement | null =>
   text && text !== GONE && at ? { text, at: at.toISOString() } : null;
 
+export const leftOut = ({ trail, amount }: Pick<Trade, "trail" | "amount">) =>
+  trail === "returned" ? "returned" : Number(amount) < MIN_COUNTED_AMOUNT ? "small" : null;
+
 export async function tradeDetail(
   db: Db,
   tradeId: string,
@@ -145,6 +151,7 @@ export async function tradeDetail(
     counts: trade.buyerId !== null && otherId !== viewer.id && !team,
     buyerLinked: trade.buyerLinked,
     team,
+    leftOut: leftOut(trade),
     paidSelf: otherId === viewer.id,
     feedbackOpen: otherId !== viewer.id && feedbackOpen(trade.settledAt, now),
     feedbackUntil: new Date(trade.settledAt.getTime() + FEEDBACK_WINDOW_MS).toISOString(),
