@@ -27,10 +27,14 @@ export function CircleExample() {
   const format = useFormatter();
   const [rounds, setRounds] = useState(START);
   const [real, setReal] = useState(0);
-  const world = useMemo(() => circleSeller(rounds, real), [rounds, real]);
+  const [back, setBack] = useState(false);
+  const world = useMemo(() => circleSeller(rounds, real, back), [rounds, real, back]);
   const trust = trustOf(world);
   const { flags } = recordOf(world);
-  const left = new Set(flags.flatMap(({ counterparties }) => counterparties));
+  const left = new Set([
+    ...flags.flatMap(({ counterparties }) => counterparties),
+    ...(back ? STRANGERS : []),
+  ]);
   const pairs = new Map(world.trades.map((one) => [`${one.buyerId}-${one.sellerId}`, one]));
   const edges = [...pairs.values()].map(({ buyerId, sellerId }) => ({
     from: buyerId!,
@@ -52,7 +56,7 @@ export function CircleExample() {
           <dl className="grid grid-cols-2 gap-3">
             {(
               [
-                [t("payments"), trust.settledTrades, false],
+                [t("payments", { name: world.seller }), trust.settledTrades, false],
                 [t("received"), received, false],
                 [t("counted"), count, true],
               ] as const
@@ -77,10 +81,13 @@ export function CircleExample() {
           </Button>
           <Button
             variant="outline"
-            disabled={real >= STRANGERS.length}
+            disabled={real >= STRANGERS.length || back}
             onClick={() => setReal((n) => n + 1)}
           >
             {t("addReal")}
+          </Button>
+          <Button variant="outline" disabled={real === 0 || back} onClick={() => setBack(true)}>
+            {t("sendBack")}
           </Button>
           <Button
             variant="link"
@@ -89,6 +96,7 @@ export function CircleExample() {
             onClick={() => {
               setRounds(START);
               setReal(0);
+              setBack(false);
             }}
           >
             {t("startOver")}
@@ -116,6 +124,7 @@ export function CircleExample() {
           {flags.some(({ code }) => code === "reciprocal") && (
             <li className="border-t py-3 text-lg">{t("whyBack")}</li>
           )}
+          {back && <li className="border-t py-3 text-lg">{t("whyReturned")}</li>}
           <li className="border-y py-3 text-lg">
             {count > 0 ? t("whyReal", { people: words("people", { count }) }) : t("whyNobody")}
           </li>

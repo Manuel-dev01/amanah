@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circleSeller, honestSeller, problemSeller, recordOf } from "./examples";
+import { circleSeller, honestSeller, problemSeller, recordOf, trySeller } from "./examples";
 
 describe("the example sellers", () => {
   it("counts the honest seller's buyers once each", () => {
@@ -26,6 +26,27 @@ describe("the example sellers", () => {
   it("still counts strangers who buy from someone in a circle", () => {
     expect(recordOf(circleSeller(4, 1)).independentCounterparties).toBe(1);
     expect(recordOf(circleSeller(4, 3)).independentCounterparties).toBe(3);
+  });
+
+  it("leaves strangers out once their Pi went back", () => {
+    expect(recordOf(circleSeller(4, 2, true))).toMatchObject({
+      independentCounterparties: 0,
+      returnedSales: 2,
+    });
+  });
+
+  it("adds you once, whatever you and the seller try", () => {
+    const start = { said: null, again: 0, self: 0, returned: false };
+    const count = (story: Partial<Parameters<typeof trySeller>[0]>) =>
+      recordOf(trySeller({ ...start, ...story }));
+    expect(count({}).independentCounterparties).toBe(23);
+    expect(count({ said: "good" }).independentCounterparties).toBe(24);
+    expect(count({ said: "good", again: 5, self: 4 }).independentCounterparties).toBe(24);
+    expect(count({ said: "good", again: 1, returned: true }).independentCounterparties).toBe(23);
+    expect(count({ said: "problem" })).toMatchObject({
+      independentCounterparties: 23,
+      problems: 1,
+    });
   });
 
   it("shows a problem until it is settled", () => {

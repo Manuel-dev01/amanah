@@ -65,7 +65,7 @@
   },
   "SignIn": {
     "title": "Đăng nhập để nhận hoặc trả tiền.",
-    "body": "Amanah nhận tên người dùng Pi và địa chỉ ví của bạn. Amanah không bao giờ thấy cụm mật khẩu ví.",
+    "body": "Amanah chỉ lấy tên người dùng Pi của bạn, không lấy gì khác từ tài khoản Pi của bạn. Nó không bao giờ thấy cụm mật khẩu ví của bạn.",
     "personaLabel": "Người dùng thử (chỉ khi phát triển trên máy)",
     "signedOut": "Chưa đăng nhập",
     "button": "Đăng nhập bằng Pi",
@@ -73,8 +73,11 @@
     "openInPi": "Mở Amanah trong Pi Browser để đăng nhập.",
     "signOut": "Đăng xuất",
     "independent": "Amanah là ứng dụng độc lập, không do Pi Network làm ra hay bảo trợ.",
-    "countNote": "Đăng nhập trước khi bạn trả tiền. Sau đó bạn có thể nói đã nhận được hàng, hoặc báo có vấn đề.",
-    "openInPi3": "Dán địa chỉ và đăng nhập bằng Pi."
+    "countNote": "Sau đó bạn có thể nói hàng đã đến, hoặc báo có vấn đề, và những người mua tiếp theo của {name} sẽ thấy điều đó.",
+    "openInPi3": "Dán địa chỉ và đăng nhập bằng Pi.",
+    "firstTitle": "Đăng nhập trước khi trả tiền.",
+    "skipNote": "Nếu bạn trả tiền mà không đăng nhập, {name} vẫn nhận được Pi. Nhưng chúng tôi không biết ai đã trả, nên khoản thanh toán của bạn không bao giờ được thêm vào hồ sơ.",
+    "skip": "Trả tiền không đăng nhập"
   },
   "Wallet": {
     "row": "Ví Pi",
@@ -256,7 +259,7 @@
     "privateTitle": "{name} giữ kín hồ sơ của mình.",
     "privateBody": "Đó không phải là dấu hiệu xấu, nhưng chúng tôi không thể cho bạn xem gì ở đây. Trước khi thanh toán, hãy hỏi {name} để xin một yêu cầu thanh toán được tạo trong ứng dụng Amanah. Khi bạn mở nó, bạn sẽ thấy lịch sử giao dịch.",
     "publicTitle": "Cho đến nay, chỉ bạn mới thấy được điều này.",
-    "publicBody": "Để chia sẻ, hãy công khai hồ sơ của bạn. Sau đó, bất kỳ ai cũng có thể xem tên Pi của bạn, thành phố của bạn, những gì bạn bán, tổng số của bạn và mọi vấn đề được báo cáo, và có thể tìm thấy bạn qua địa chỉ ví của bạn. Bạn có thể tắt chế độ này trong Cài đặt.",
+    "publicBody": "Để chia sẻ, hãy để hồ sơ của bạn công khai. Khi đó, ai cũng có thể thấy tên Pi của bạn, thành phố của bạn, những gì bạn bán, tổng số của bạn, quy mô các lần bán của bạn khoảng bao nhiêu và mọi vấn đề được báo cáo. Họ cũng có thể tìm bạn qua địa chỉ ví của bạn. Bạn có thể tắt chế độ này trong Cài đặt.",
     "publicButton": "Công khai hồ sơ của tôi",
     "report": "Báo cáo mục này",
     "reportTitle": "Mục này có vấn đề gì?",
@@ -268,7 +271,11 @@
     },
     "reported": "Cảm ơn bạn. Chúng tôi ẩn những nội dung mà nhiều người báo cáo.",
     "smallSales": "{count, plural, other {# lượt bán có giá dưới 0.1 Pi, nên không tính thêm người mua.}}",
-    "returnedSales": "{count, plural, other {# lượt bán không được tính, vì Pi đã quay lại với người mua.}}"
+    "returnedSales": "{count, plural, other {# lượt bán không được tính, vì Pi đã quay lại với người mua.}}",
+    "range": "từ {from} đến {to} Pi",
+    "rangeOver": "hơn {from} Pi",
+    "sizes": "Cỡ thường gặp của một lần bán: {usual}. Lớn nhất: {largest}.",
+    "sizesSame": "Cỡ thường gặp của một lần bán: {usual}."
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -428,7 +435,12 @@
     "offeredTitle": "Chúng tôi đã tìm thấy một khoản thanh toán. {name} phải xác nhận khoản này.",
     "offeredBody": "Khoản này đến từ ví bạn đã nhập, nhưng chúng tôi không thể chắc chắn ví đó là của bạn. Hãy nhờ {name} mở yêu cầu này trên điện thoại của họ.",
     "refusedTitle": "{name} nói rằng bạn không gửi khoản thanh toán đó.",
-    "refusedBody": "Nếu bạn đã gửi, hãy cho {name} xem khoản thanh toán trong Pi Wallet của bạn, rồi tìm lại khoản đó ở đây. Đừng trả lần thứ hai."
+    "refusedBody": "Nếu bạn đã gửi, hãy cho {name} xem khoản thanh toán trong Pi Wallet của bạn, rồi tìm lại khoản đó ở đây. Đừng trả lần thứ hai.",
+    "extra": "Trong ví Pi: {amount} Pi. Khoản thêm nhỏ cho thấy đó là bạn.",
+    "biggerTitle": "Lớn hơn mọi lần bán cho đến nay.",
+    "biggerBody": "Ở đây chưa có người mua nào được xác nhận đã trả cho {name} nhiều hơn {most, number} Pi. Hãy bắt đầu với số tiền ít hơn nếu bạn có thể, hoặc trả tiền khi bạn đã có hàng trong tay.",
+    "filledSafe": "Chỉ nhập khi địa chỉ ở trên cùng đúng là wallet.pinet.com. Địa chỉ ví của {name} kết thúc bằng {end}.",
+    "filledAsks": "Pi Wallet yêu cầu cụm mật khẩu ví của bạn."
   },
   "Shield": {
     "title": "Lá chắn lừa đảo",
@@ -772,7 +784,8 @@
     "sharePage": "Chia sẻ trang của tôi",
     "backToThings": "Quay lại hàng tôi bán",
     "hidden": "Đã ẩn vì có một số người báo cáo. Chỉ bạn mới thấy nó ở đây.",
-    "rules": "Một số thứ không thể bán ở đây. Xem điều khoản."
+    "rules": "Một số thứ không thể bán ở đây. Xem điều khoản.",
+    "publishedPrivate": "{title} đã được lưu, với giá {amount} Pi. Chưa ai khác có thể thấy nó, vì hồ sơ của bạn đang riêng tư. Hãy làm hồ sơ của bạn công khai ở trang tiếp theo."
   },
   "Notify": {
     "trade_received": {
@@ -873,17 +886,18 @@
     "typeAddress": "Mở Pi Browser và nhập địa chỉ này.",
     "address": "Địa chỉ của Amanah",
     "close": "Đóng",
-    "says": "{name} nói hàng đã đến."
+    "says": "{name} nói hàng đã đến.",
+    "seeFakes": "Xem bạn bè giả mạo hồ sơ không thành công"
   },
   "Examples": {
     "strip": "Ví dụ, không phải người có thật",
     "title": "Xem cách hồ sơ hoạt động",
-    "intro": "Ba người bán không có thật. Không có gì ở đây được lưu lại hay được tính, nhưng các con số dùng cùng quy tắc như hồ sơ thật.",
+    "intro": "Những người không có thật. Không có gì ở đây được lưu hay được tính, nhưng các con số được tính theo cùng quy tắc như hồ sơ thật.",
     "more": "Xem một ví dụ khác",
     "honest": {
       "title": "Một người bán trung thực",
       "short": "23 người mua khác nhau, trong bảy tháng.",
-      "intro": "Ngozi bán vải ở Lagos. Một hồ sơ tốt trông như thế này, và đây là cách bạn có thể kiểm tra rằng không ai đã thay đổi nó."
+      "intro": "Amina bán vải ở Lagos. Một hồ sơ tốt trông như thế này, và đây là cách bạn có thể kiểm tra rằng không ai đã thay đổi nó."
     },
     "circle": {
       "title": "Bạn bè làm giả việc mua bán",
@@ -896,7 +910,7 @@
       "intro": "Minh trả tiền mua tai nghe của Linh, và khi nhận thì tai nghe bị hỏng. Theo dõi điều đã xảy ra với hồ sơ của Linh."
     },
     "graphTitle": "Ai trả tiền cho ai",
-    "honestGraph": "{count} người khác nhau đã mua hàng của Ngozi, tổng cộng {trades} lần. Người quay lại vẫn là một người mua.",
+    "honestGraph": "{count} người khác nhau đã mua từ Amina, tổng cộng {trades} lần. Người quay lại vẫn là một người mua.",
     "honestAlt": "Một vòng tròn có {count} khuôn mặt, mỗi khuôn mặt có một mũi tên hướng đến {name} ở giữa.",
     "legendCounted": "Được tính là một người mua khác",
     "legendLeft": "Không được tính",
@@ -908,7 +922,7 @@
     "checkSame": "Chúng khớp nhau. Không ai thay đổi hồ sơ này.",
     "checkDiffers": "Chúng không khớp nhau. Ai đó đã thay đổi hồ sơ này.",
     "checkWhere": "Điện thoại của bạn tự tính ra điều này. Trong ví dụ này, dấu vân tay đã lưu nằm trên trang này, không phải trên chuỗi khối của Pi.",
-    "payments": "Các khoản thanh toán cho Dayo",
+    "payments": "Các khoản thanh toán cho {name}",
     "received": "Pi nhận được",
     "counted": "Người mua được tính",
     "again": "Gửi số Pi đó đi một vòng nữa",
@@ -924,7 +938,7 @@
     "problemPicture": "Sáu người mua nói hàng đã đến. Dấu hiệu là báo cáo của Minh.",
     "stepsTitle": "Chuyện gì đã xảy ra",
     "recordSays": "Hồ sơ của {seller} tại thời điểm này:",
-    "stepPaid": "{buyer} trả {seller} 8 Pi để mua tai nghe.",
+    "stepPaid": "{buyer} trả {seller} 150 Pi cho tai nghe.",
     "stepReport": "Tai nghe đến bị hỏng, và {buyer} báo lại.",
     "saidBuyer": "Bên trái không phát ra tiếng. Đây không phải thứ tôi đã trả tiền để mua.",
     "stepAnswer": "{seller} trả lời.",
@@ -932,6 +946,38 @@
     "stepAi": "AI đọc cả hai phía và đề xuất một kết quả.",
     "aiSummary": "Người mua nói bên trái không phát ra tiếng. Người bán nói hộp bị hỏng trên đường và đề nghị gửi bộ phận mới. Cả hai đồng ý rằng tai nghe đến bị hỏng.",
     "stepAgree": "Cả hai đồng ý, nên nó được gỡ khỏi hồ sơ.",
-    "noRefund": "Amanah không bao giờ giữ Pi và không thể trả Pi lại. Amanah chỉ quyết định hồ sơ nói gì."
+    "noRefund": "Amanah không bao giờ giữ Pi và không thể trả Pi lại. Amanah chỉ quyết định hồ sơ nói gì.",
+    "try": {
+      "title": "Thử một giao dịch từ đầu đến cuối",
+      "short": "Thanh toán, nói đã nhận hàng, và xem hồ sơ dài thêm.",
+      "intro": "Bạn mua vải từ Amina, một người bán giả định. Cả hai điện thoại đều có trên trang này. Không có Pi nào được chuyển và bạn không đăng nhập."
+    },
+    "sendBack": "Gửi trả Pi của người lạ cho họ",
+    "whyReturned": "Những người lạ đã nhận lại Pi của họ bên ngoài Amanah. Chuỗi khối cho thấy điều đó, nên họ cũng không được tính.",
+    "yourPhone": "Điện thoại của bạn",
+    "herPhone": "Điện thoại của {name}",
+    "tryScanBody": "{name} yêu cầu {amount} Pi cho mặt hàng này: {item}. Quét mã trên điện thoại kia.",
+    "tryScan": "Quét mã",
+    "tryWallet": "Ví giả định",
+    "tryWalletBody": "Trong ứng dụng thật, ví Pi của chính bạn sẽ mở ở đây và mọi thứ đã được điền sẵn. Trên trang này không có Pi nào được chuyển.",
+    "tryTo": "đến {name}",
+    "tryExtra": "Số tiền không tròn là có chủ ý. Nó cho điện thoại của {name} biết người mua nào đã trả tiền, để bạn không phải chép ghi chú.",
+    "trySend": "Gửi Pi giả định",
+    "tryNever": "Không hề nhận được hàng",
+    "tryCame": "Cuối cùng hàng cũng đã đến.",
+    "tryYou": "Người cuối cùng trong chuỗi là bạn. {name} không thể thêm ai, chỉ người mua mới thêm được.",
+    "tryReported": "Mọi người thấy ngay điều này trước khi họ trả tiền cho {name}. {name} có thể trả lời nhưng không thể xóa nó.",
+    "herProblem": "Một người mua đã báo có vấn đề. {name} có thể trả lời ngay bây giờ.",
+    "cheatTitle": "Bây giờ hãy thử đẩy con số lên",
+    "tryAgain": "Mua lại của {name}",
+    "trySelf": "Hãy để {name} tự trả tiền cho mình",
+    "tryBack": "Hãy để {name} gửi trả Pi của bạn",
+    "cheat": {
+      "again": "Một lần thanh toán nữa, nhưng bạn vẫn chỉ là một người mua. Con số vẫn giữ nguyên ở {count}.",
+      "self": "{name} đã thanh toán yêu cầu của chính mình. Không ai tham gia, nên con số vẫn giữ nguyên ở {count}.",
+      "returned": "{name} đã gửi trả Pi của bạn ở bên ngoài Amanah. Chuỗi khối cho thấy điều đó, nên bạn không còn được tính nữa. Con số là {count}."
+    },
+    "cloth": "Vải Ankara, 6 yard",
+    "tryBuyer": "tên_của_bạn"
   }
 }

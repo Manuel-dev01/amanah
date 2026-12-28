@@ -10,6 +10,7 @@
  * separately, because otherwise someone could buy a trusted-looking profile
  * with a handful of cheap purchases and then start scamming.
  */
+import { MIN_BUYERS_FOR_SIZES, stepsOf } from "./sizes";
 
 const DAY_MS = 86_400_000;
 export const HALF_LIFE_DAYS = 90;
@@ -71,6 +72,8 @@ export interface TrustResult {
   smallSales: number;
   /** Sales that arrived, but whose Pi went back to the buyer. */
   returnedSales: number;
+  /** Steps in sizes.ts. Null with too few buyers to keep one of them private. */
+  sizes: { usual: number; largest: number } | null;
   purchases: number;
   flags: TrustFlag[];
 }
@@ -418,6 +421,10 @@ export function computeTrust(
     smallSales: sales.filter((t) => !t.problem && !t.returned && t.amount < MIN_COUNTED_AMOUNT)
       .length,
     returnedSales: sales.filter((t) => !t.problem && t.returned).length,
+    sizes:
+      independent.length >= MIN_BUYERS_FOR_SIZES
+        ? stepsOf(happy.filter((t) => t.buyerLinked).map((t) => t.amount))
+        : null,
     purchases: purchases.length,
     flags,
   };

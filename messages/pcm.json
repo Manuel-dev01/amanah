@@ -65,7 +65,7 @@
   },
   "SignIn": {
     "title": "Sign in so dem fit pay you, or so you fit pay.",
-    "body": "Amanah dey get your Pi username and wallet address. E no dey ever see your passphrase.",
+    "body": "Amanah dey get your Pi username, nothing else from your Pi account. E no ever see your passphrase.",
     "personaLabel": "Test user (na only for local development)",
     "signedOut": "You don sign out",
     "button": "Sign in with Pi",
@@ -73,8 +73,11 @@
     "openInPi": "Open Amanah inside Pi Browser so you fit sign in.",
     "signOut": "Sign out",
     "independent": "Amanah na independent app. Pi Network no make am, and dem no endorse am.",
-    "countNote": "Sign in before you pay. Then you fit talk say e arrive, or report a problem.",
-    "openInPi3": "Paste the address, then sign in with Pi."
+    "countNote": "After that, you fit talk say e arrive, or report a problem, and {name} next buyers go see am.",
+    "openInPi3": "Paste the address, then sign in with Pi.",
+    "firstTitle": "Sign in before you pay.",
+    "skipNote": "If you pay without signing in, {name} still go get the Pi. But we no know who pay, so your payment no go ever join the record.",
+    "skip": "Pay without sign in"
   },
   "Wallet": {
     "row": "Pi wallet",
@@ -256,7 +259,7 @@
     "privateTitle": "{name} dey keep their record private.",
     "privateBody": "That no be bad sign, but we no fit show you anything here. Before you pay, ask {name} for a payment request wey dem make inside Amanah app. When you open am, you go see the record.",
     "publicTitle": "Na only you fit see this so far.",
-    "publicBody": "If you wan share am, make your record public. Then anybody fit see your Pi name, your city, wetin you dey sell, your totals and any problem wey dem report, and dem fit find you with your wallet address. You fit turn am off for Settings.",
+    "publicBody": "To share am, make your record public. Then anybody go fit see your Pi name, your city, wetin you dey sell, your totals, roughly how big your sales be and any problem wey dem report, and dem go fit find you with your wallet address. You fit switch am off for Settings.",
     "publicButton": "Make my record public",
     "report": "Report am",
     "reportTitle": "Wetin dey wrong with am?",
@@ -268,7 +271,11 @@
     },
     "reported": "Thank you. We dey hide things wey plenty people report.",
     "smallSales": "{count, plural, =1 {# sale bin under 0.1 Pi, so e no dey add buyer.} other {# sales bin under 0.1 Pi, so dem no dey add buyers.}}",
-    "returnedSales": "{count, plural, =1 {# sale no dey count, because the Pi bin go back to the buyer.} other {# sales no dey count, because the Pi bin go back to the buyers.}}"
+    "returnedSales": "{count, plural, =1 {# sale no dey count, because the Pi bin go back to the buyer.} other {# sales no dey count, because the Pi bin go back to the buyers.}}",
+    "range": "{from} to {to} Pi",
+    "rangeOver": "over {from} Pi",
+    "sizes": "Normal size of one sale: {usual}. The biggest: {largest}.",
+    "sizesSame": "Normal size of one sale: {usual}."
   },
   "Receive": {
     "title": "Collect money",
@@ -428,7 +435,12 @@
     "offeredTitle": "We don find a payment. {name} must confirm am.",
     "offeredBody": "E come from the wallet wey you type in, but we no fit be sure say the wallet na yours. Ask {name} make e open this request on their phone.",
     "refusedTitle": "{name} talk say you no send that payment.",
-    "refusedBody": "If you bin do am, show {name} the payment inside your Pi Wallet, then check for am here again. No pay second time."
+    "refusedBody": "If you bin do am, show {name} the payment inside your Pi Wallet, then check for am here again. No pay second time.",
+    "extra": "Inside Pi Wallet: {amount} Pi. That small extra dey show say na you.",
+    "biggerTitle": "E big pass any sale so far.",
+    "biggerBody": "No confirmed buyer don pay {name} more than {most, number} Pi here. Start with less if you fit, or pay when you don get am for your hand.",
+    "filledSafe": "Type am only if di address wey dey top na exactly wallet.pinet.com. {name} wallet address ends with {end}.",
+    "filledAsks": "Pi Wallet dey ask for your passphrase."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -772,7 +784,8 @@
     "sharePage": "Share my page",
     "backToThings": "Back to wetin I dey sell",
     "hidden": "E hidden because plenty people report am. Na only you fit see am here.",
-    "rules": "Some things dem no fit sell here. See the terms."
+    "rules": "Some things dem no fit sell here. See the terms.",
+    "publishedPrivate": "{title} don save, at {amount} Pi. Nobody else fit see am yet, because your record dey private. Make am public on the next page."
   },
   "Notify": {
     "trade_received": {
@@ -873,17 +886,18 @@
     "typeAddress": "Open Pi Browser and type this address.",
     "address": "Amanah im address",
     "close": "Close",
-    "says": "{name} talk say e don reach."
+    "says": "{name} talk say e don reach.",
+    "seeFakes": "See friends fail to fake a record"
   },
   "Examples": {
     "strip": "Example, no be real person",
     "title": "See how record dey work",
-    "intro": "Three sellers we make up. Dem no save or count anything here, but the numbers come from the same rules as real records.",
+    "intro": "Na made-up people. Nothing here dey saved or counted, but the numbers dey come from the same rules as real records.",
     "more": "See another example",
     "honest": {
       "title": "Honest seller",
       "short": "23 different buyers, inside seven months.",
-      "intro": "Ngozi dey sell cloth for Lagos. This na how good record dey look, and how you fit check say nobody change am."
+      "intro": "Amina dey sell cloth for Lagos. Na so good record dey look, and na so you fit check say nobody change am."
     },
     "circle": {
       "title": "Friends wey dey fake sales",
@@ -896,7 +910,7 @@
       "intro": "Minh pay Linh for headphones, and dem come broken. Follow wetin happen to Linh's record."
     },
     "graphTitle": "Who pay who",
-    "honestGraph": "{count} different people buy from Ngozi, {trades} times in total. Person wey come back still be one buyer.",
+    "honestGraph": "{count} different people don buy from Amina, {trades} times in all. Person wey come back na still one buyer.",
     "honestAlt": "{count} faces for ring, each one get arrow to {name} for middle.",
     "legendCounted": "E count as different buyer",
     "legendLeft": "Dem no count am",
@@ -908,7 +922,7 @@
     "checkSame": "Dem match. Nobody change this record.",
     "checkDiffers": "Dem no match. Somebody change this record.",
     "checkWhere": "Your phone dey work this out by itself. For this example, the fingerprint wey dem save dey this page, e no dey on Pi's blockchain.",
-    "payments": "Payments wey go Dayo",
+    "payments": "Money wey dem pay {name}",
     "received": "Pi wey dem receive",
     "counted": "Buyers wey count",
     "again": "Send the Pi go round again",
@@ -924,7 +938,7 @@
     "problemPicture": "Six buyers talk say e arrive. The sign na Minh report.",
     "stepsTitle": "Wetin happen",
     "recordSays": "Record wey {seller} get for this point:",
-    "stepPaid": "{buyer} pay {seller} 8 Pi for headphones.",
+    "stepPaid": "{buyer} dey pay {seller} 150 Pi for headphones.",
     "stepReport": "Dem arrive broken, and {buyer} report am.",
     "saidBuyer": "The left side no dey make sound. This no be wetin I pay for.",
     "stepAnswer": "{seller} reply.",
@@ -932,6 +946,38 @@
     "stepAi": "An AI dey read both sides and suggest one result.",
     "aiSummary": "The buyer talk say the left side no dey make sound. The seller talk say the box spoil for road and e offer new part. Both agree say the headphones arrive broken.",
     "stepAgree": "Both agree, so dem remove am from the record.",
-    "noRefund": "Amanah no dey ever hold Pi and e no fit give am back. E dey decide only wetin the record talk."
+    "noRefund": "Amanah no dey ever hold Pi and e no fit give am back. E dey decide only wetin the record talk.",
+    "try": {
+      "title": "Try one full trade",
+      "short": "Pay, talk say the goods don arrive, and watch the record grow.",
+      "intro": "You buy cloth from Amina, one seller wey dem make up. Both phones dey for this page. No Pi dey move and you no sign in."
+    },
+    "sendBack": "Send the strangers their Pi back",
+    "whyReturned": "The strangers don get their Pi back outside Amanah. The blockchain dey show am, so dem no count either.",
+    "yourPhone": "Your phone",
+    "herPhone": "{name} phone",
+    "tryScanBody": "{name} dey ask for {amount} Pi for this: {item}. Scan the code on the other phone.",
+    "tryScan": "Scan the code",
+    "tryWallet": "Pretend wallet",
+    "tryWalletBody": "Inside the real app, your own Pi Wallet dey open here, and dem don fill everything in. On this page no Pi dey move.",
+    "tryTo": "give {name}",
+    "tryExtra": "The odd amount na on purpose. E dey tell {name} phone which buyer don pay, so you no need copy a memo.",
+    "trySend": "Send the pretend Pi",
+    "tryNever": "E no ever arrive",
+    "tryCame": "E arrive after all",
+    "tryYou": "Na you be the last person for the line. {name} no fit add anybody, na only buyer fit.",
+    "tryReported": "Everybody dey see this before they pay {name}, straight away. {name} fit answer am, but no fit remove am.",
+    "herProblem": "A buyer don report a problem. {name} fit answer am now.",
+    "cheatTitle": "Now try push the number up",
+    "tryAgain": "Buy from {name} again",
+    "trySelf": "Make {name} pay herself",
+    "tryBack": "Make {name} send your Pi back",
+    "cheat": {
+      "again": "One more payment, but you still be one buyer. The number stay at {count}.",
+      "self": "{name} don pay her own request. Nobody join, so the number stay at {count}.",
+      "returned": "{name} don send your Pi back outside Amanah. The blockchain show am, so you no dey count again. The number na {count}."
+    },
+    "cloth": "Ankara fabric, 6 yards",
+    "tryBuyer": "your_name"
   }
 }

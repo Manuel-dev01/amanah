@@ -135,9 +135,9 @@ export function Dashboard({ username }: { username: string }) {
       {me.open.length > 0 && <Waiting requests={me.open} />}
       {me.trades.length > 0 && <Trades trades={me.trades} />}
       {me.trust.settledTrades === 0 && (
-        <Link href="/examples" className={rowClass("font-semibold")}>
+        <Link href="/examples/try" className={rowClass("font-semibold")}>
           <Icon name="list" />
-          <span className="flex-1">{examples("title")}</span>
+          <span className="flex-1">{examples("try.title")}</span>
           <Icon name="next" className="size-5" />
         </Link>
       )}

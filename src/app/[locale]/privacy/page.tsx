@@ -59,12 +59,12 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         Your record is private until you make it public, when you share it or in Settings. Until
         then only people who open one of your payment requests see it. Once it&apos;s public, anyone
         can see your username, whether your wallet is linked, your city if you added one, when you
-        joined, what you sell, and totals such as how many different buyers said that something
-        arrived. You can switch it off again. If a buyer reports a problem, it shows the date, the
-        kind of problem and where it stands, but not who reported it or what they wrote. It
-        doesn&apos;t list your trades or who you traded with. Apps and AI agents can get the same
-        facts about a public record, and how many trades, buyers and problems there were in each
-        month.
+        joined, what you sell, roughly how big your sales are (a range such as 10 to 50 Pi, never
+        exact sums), and totals such as how many different buyers said that something arrived. You
+        can switch it off again. If a buyer reports a problem, it shows the date, the kind of
+        problem and where it stands, but not who reported it or what they wrote. It doesn&apos;t
+        list your trades or who you traded with. Apps and AI agents can get the same facts about a
+        public record, and how many trades, buyers and problems there were in each month.
       </p>
       <p>
         We can save one fingerprint of all public records together on Pi&apos;s blockchain, so

@@ -110,6 +110,7 @@ function Caption({
 function Story() {
   const t = useTranslations("Landing");
   const trust = useTranslations("Trust");
+  const examples = useTranslations("Examples");
   return (
     <StoryStage picture={t("picture")}>
       <noscript>
@@ -120,6 +121,17 @@ function Story() {
           {t("stranger")}
         </h1>
         <p className={cn(TEXT, "mt-4 max-w-[24em] font-medium")}>{t("strangerBody")}</p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Link href="/examples/try" className={buttonVariants({ className: "min-h-13 px-6" })}>
+            {examples("try.title")}
+          </Link>
+          <Link
+            href="/examples/circle"
+            className="flex min-h-12 items-center font-bold underline underline-offset-4"
+          >
+            {t("seeFakes")}
+          </Link>
+        </div>
       </Caption>
       <Caption stage={1}>
         <h2 className="max-w-[9em] text-[clamp(2.25rem,min(5.4vw,9.1vh),4.875rem)] leading-[1.08]">

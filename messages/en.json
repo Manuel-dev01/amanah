@@ -65,7 +65,7 @@
   },
   "SignIn": {
     "title": "Sign in to get paid, or to pay.",
-    "body": "Amanah gets your Pi username and wallet address. It never sees your passphrase.",
+    "body": "Amanah gets your Pi username, nothing else from your Pi account. It never sees your passphrase.",
     "personaLabel": "Test user (local development only)",
     "signedOut": "Signed out",
     "button": "Sign in with Pi",
@@ -73,8 +73,11 @@
     "openInPi": "Open Amanah in Pi Browser to sign in.",
     "signOut": "Sign out",
     "independent": "Amanah is an independent app. It is not made or endorsed by Pi Network.",
-    "countNote": "Sign in before you pay. Then you can say it arrived, or report a problem.",
-    "openInPi3": "Paste the address and sign in with Pi."
+    "countNote": "Then you can say it arrived, or report a problem, and {name}'s next buyers will see it.",
+    "openInPi3": "Paste the address and sign in with Pi.",
+    "firstTitle": "Sign in before you pay.",
+    "skipNote": "If you pay without signing in, {name} still gets the Pi. But we don't know who paid, so your payment never joins the record.",
+    "skip": "Pay without signing in"
   },
   "Wallet": {
     "row": "Pi wallet",
@@ -256,7 +259,7 @@
     "privateTitle": "{name} keeps their record private.",
     "privateBody": "That isn't a bad sign, but we can't show you anything here. Before you pay, ask {name} for a payment request made in the Amanah app. When you open it, you see the record.",
     "publicTitle": "Only you can see this so far.",
-    "publicBody": "To share it, make your record public. Then anyone can see your Pi name, your city, what you sell, your totals and any reported problems, and can find you by your wallet address. You can switch it off in Settings.",
+    "publicBody": "To share it, make your record public. Then anyone can see your Pi name, your city, what you sell, your totals, roughly how big your sales are and any reported problems, and can find you by your wallet address. You can switch it off in Settings.",
     "publicButton": "Make my record public",
     "report": "Report this",
     "reportTitle": "What is wrong with it?",
@@ -268,7 +271,11 @@
     },
     "reported": "Thank you. We hide things that several people report.",
     "smallSales": "{count, plural, one {# sale was under 0.1 Pi, so it doesn't add a buyer.} other {# sales were under 0.1 Pi, so they don't add buyers.}}",
-    "returnedSales": "{count, plural, one {# sale isn't counted, because the Pi went back to the buyer.} other {# sales aren't counted, because the Pi went back to the buyers.}}"
+    "returnedSales": "{count, plural, one {# sale isn't counted, because the Pi went back to the buyer.} other {# sales aren't counted, because the Pi went back to the buyers.}}",
+    "range": "{from} to {to} Pi",
+    "rangeOver": "over {from} Pi",
+    "sizes": "Usual size of a sale: {usual}. Largest: {largest}.",
+    "sizesSame": "Usual size of a sale: {usual}."
   },
   "Receive": {
     "title": "Get paid",
@@ -428,7 +435,12 @@
     "offeredTitle": "We found a payment. {name} has to confirm it.",
     "offeredBody": "It came from the wallet you typed in, but we can't be sure that the wallet is yours. Ask {name} to open this request on their phone.",
     "refusedTitle": "{name} says you didn't send that payment.",
-    "refusedBody": "If you did, show {name} the payment in your Pi Wallet, then look for it here again. Don't pay a second time."
+    "refusedBody": "If you did, show {name} the payment in your Pi Wallet, then look for it here again. Don't pay a second time.",
+    "extra": "In Pi Wallet: {amount} Pi. The small extra shows that it's you.",
+    "biggerTitle": "Bigger than any sale so far.",
+    "biggerBody": "No confirmed buyer has paid {name} more than {most, number} Pi here. Start with less if you can, or pay when you have it in your hands.",
+    "filledSafe": "Type it only if the address at the top is exactly wallet.pinet.com. {name}'s wallet address ends in {end}.",
+    "filledAsks": "Pi Wallet asks for your passphrase."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -772,7 +784,8 @@
     "sharePage": "Share my page",
     "backToThings": "Back to things I sell",
     "hidden": "Hidden, because several people reported it. Only you can see it here.",
-    "rules": "Some things can't be sold here. See the terms."
+    "rules": "Some things can't be sold here. See the terms.",
+    "publishedPrivate": "{title} is saved, at {amount} Pi. Nobody else can see it yet, because your record is private. Make it public on the next page."
   },
   "Notify": {
     "trade_received": {
@@ -873,17 +886,18 @@
     "typeAddress": "Open Pi Browser and type this address.",
     "address": "Amanah's address",
     "close": "Close",
-    "says": "{name} says it arrived."
+    "says": "{name} says it arrived.",
+    "seeFakes": "See friends fail to fake a record"
   },
   "Examples": {
     "strip": "Example, not a real person",
     "title": "See how a record works",
-    "intro": "Three made-up sellers. Nothing here is saved or counted, but the numbers come from the same rules as real records.",
+    "intro": "Made-up people. Nothing here is saved or counted, but the numbers come from the same rules as real records.",
     "more": "Look at another example",
     "honest": {
       "title": "An honest seller",
       "short": "23 different buyers, over seven months.",
-      "intro": "Ngozi sells cloth in Lagos. This is what a good record looks like, and how you can check that nobody changed it."
+      "intro": "Amina sells cloth in Lagos. This is what a good record looks like, and how you can check that nobody changed it."
     },
     "circle": {
       "title": "Friends faking sales",
@@ -896,7 +910,7 @@
       "intro": "Minh paid Linh for headphones, and they came broken. Follow what happened to Linh's record."
     },
     "graphTitle": "Who paid whom",
-    "honestGraph": "{count} different people bought from Ngozi, {trades} times in all. Someone who comes back is still one buyer.",
+    "honestGraph": "{count} different people bought from Amina, {trades} times in all. Someone who comes back is still one buyer.",
     "honestAlt": "{count} faces in a ring, each with an arrow to {name} in the middle.",
     "legendCounted": "Counts as a different buyer",
     "legendLeft": "Not counted",
@@ -908,7 +922,7 @@
     "checkSame": "They match. Nobody changed this record.",
     "checkDiffers": "They don't match. Someone changed this record.",
     "checkWhere": "Your phone works this out by itself. In this example the saved fingerprint is on this page, not on Pi's blockchain.",
-    "payments": "Payments to Dayo",
+    "payments": "Payments to {name}",
     "received": "Pi received",
     "counted": "Buyers who count",
     "again": "Send the Pi round again",
@@ -924,7 +938,7 @@
     "problemPicture": "Six buyers say it arrived. The sign is Minh's report.",
     "stepsTitle": "What happened",
     "recordSays": "{seller}'s record at this point:",
-    "stepPaid": "{buyer} pays {seller} 8 Pi for headphones.",
+    "stepPaid": "{buyer} pays {seller} 150 Pi for headphones.",
     "stepReport": "They come broken, and {buyer} reports it.",
     "saidBuyer": "The left side makes no sound. This is not what I paid for.",
     "stepAnswer": "{seller} answers.",
@@ -932,6 +946,38 @@
     "stepAi": "An AI reads both sides and suggests an outcome.",
     "aiSummary": "The buyer says the left side makes no sound. The seller says the box was damaged on the way and offers a new part. Both agree that the headphones came broken.",
     "stepAgree": "Both agree, so it comes off the record.",
-    "noRefund": "Amanah never holds Pi and can't give it back. It decides only what the record says."
+    "noRefund": "Amanah never holds Pi and can't give it back. It decides only what the record says.",
+    "try": {
+      "title": "Try a whole trade",
+      "short": "Pay, say it arrived, and watch the record grow.",
+      "intro": "You buy cloth from Amina, a made-up seller. Both phones are on this page. No Pi moves and you don't sign in."
+    },
+    "sendBack": "Send the strangers' Pi back to them",
+    "whyReturned": "The strangers got their Pi back outside Amanah. The blockchain shows it, so they don't count either.",
+    "yourPhone": "Your phone",
+    "herPhone": "{name}'s phone",
+    "tryScanBody": "{name} asks for {amount} Pi for this: {item}. Scan the code on the other phone.",
+    "tryScan": "Scan the code",
+    "tryWallet": "Pretend wallet",
+    "tryWalletBody": "In the real app your own Pi Wallet opens here, with everything filled in. On this page no Pi moves.",
+    "tryTo": "to {name}",
+    "tryExtra": "The odd amount is on purpose. It tells {name}'s phone which buyer paid, so you don't have to copy a memo.",
+    "trySend": "Send the pretend Pi",
+    "tryNever": "It never came",
+    "tryCame": "It came after all",
+    "tryYou": "The last person on the line is you. {name} can't add anyone, only a buyer can.",
+    "tryReported": "Everyone sees this before they pay {name}, straight away. {name} can answer it, but can't remove it.",
+    "herProblem": "A buyer reported a problem. {name} can answer it now.",
+    "cheatTitle": "Now try to push the number up",
+    "tryAgain": "Buy from {name} again",
+    "trySelf": "Let {name} pay herself",
+    "tryBack": "Let {name} send your Pi back",
+    "cheat": {
+      "again": "One more payment, but you are still one buyer. The number stays at {count}.",
+      "self": "{name} paid her own request. Nobody joins, so the number stays at {count}.",
+      "returned": "{name} sent your Pi back outside Amanah. The blockchain shows it, so you don't count any more. The number is {count}."
+    },
+    "cloth": "Ankara fabric, 6 yards",
+    "tryBuyer": "your_name"
   }
 }

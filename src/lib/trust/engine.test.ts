@@ -297,6 +297,7 @@ describe("explain", () => {
       unconfirmed: 0,
       smallSales: 0,
       returnedSales: 0,
+      sizes: null,
     };
     expect(
       explain({

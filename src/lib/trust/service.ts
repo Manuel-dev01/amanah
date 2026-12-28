@@ -18,6 +18,7 @@ import {
   type TrustTrade,
 } from "./engine";
 import { problemState, type ProblemState } from "./problem";
+import { rangeOf, type SaleSizes } from "./sizes";
 
 const { trades, ratings, disputes, users, trustScores } = schema;
 const buyers = alias(users, "buyers");
@@ -52,6 +53,8 @@ export interface PublicTrust {
   smallSales: number;
   /** Arrived, but the Pi went back to the buyer. */
   returnedSales: number;
+  /** Ranges, never sums. Null until three buyers count. */
+  sizes: SaleSizes | null;
   /** The newest problem, in fixed words. Never who reported it or what they wrote. */
   latestProblem: { at: string; reason: DisputeReason | null; state: ProblemState } | null;
   explanation: string;
@@ -158,6 +161,8 @@ export async function recomputeTrust(db: Db, userId: string, now = new Date()) {
     problems: result.problems,
     smallSales: result.smallSales,
     returnedSales: result.returnedSales,
+    usualSize: result.sizes?.usual ?? null,
+    largestSize: result.sizes?.largest ?? null,
     explanation: explain(result),
     flags: result.flags.map(({ code, reason }) => ({ code, reason })),
     computedAt: now,
@@ -287,6 +292,10 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     problems: stored?.problems ?? 0,
     smallSales: stored?.smallSales ?? 0,
     returnedSales: stored?.returnedSales ?? 0,
+    sizes:
+      stored?.usualSize != null && stored.largestSize != null
+        ? { usual: rangeOf(stored.usualSize), largest: rangeOf(stored.largestSize) }
+        : null,
     latestProblem: stored?.problems ? await latestProblem(db, user.id) : null,
     explanation: stored?.explanation ?? NO_RECORD,
     networkRank: stored?.networkRank ?? null,

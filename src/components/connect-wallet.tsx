@@ -133,6 +133,7 @@ export function AddWallet({
   onBack?: () => void;
 }) {
   const t = useTranslations("Wallet");
+  const pay = useTranslations("Pay");
   const errorText = useErrorText();
   const [linking, setLinking] = useState(false);
   const [address, setAddress] = useState("");
@@ -175,6 +176,14 @@ export function AddWallet({
       >
         <h1 className="text-3xl">{t("whereTitle")}</h1>
         <p className="text-lg">{t("whereBody")}</p>
+        <a
+          href="https://wallet.pinet.com"
+          target="_blank"
+          rel="noopener"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          {pay("openWallet")}
+        </a>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="payout">{t("addressLabel")}</Label>
           <Textarea

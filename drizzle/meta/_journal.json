@@ -71,6 +71,13 @@
       "when": 1798470818847,
       "tag": "0009_hard_to_fake",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798472615743,
+      "tag": "0010_sale_sizes",
+      "breakpoints": true
     }
   ]
 }

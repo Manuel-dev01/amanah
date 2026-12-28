@@ -8,6 +8,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
 import { publicOrigin, shareText } from "@/lib/client/share";
 import { useErrorText } from "@/lib/client/use-error-text";
+import { useGrew } from "@/lib/client/use-grew";
 import { useIntent } from "@/lib/client/use-intent";
 import { useWallet } from "@/lib/client/use-wallet";
 import { useOnline } from "@/lib/client/use-online";
@@ -491,6 +492,7 @@ function Got({ intent }: { intent: IntentView }) {
   const words = useTranslations("Trade");
   const { seller, trade } = intent;
   const count = seller.independentCounterparties;
+  const joined = useGrew(count);
   const name = trade?.buyer ?? common("someone");
   // The record grows once the buyer says it arrived, so nothing joins it yet.
   const counts = trade?.counted && !seller.team;
@@ -516,7 +518,7 @@ function Got({ intent }: { intent: IntentView }) {
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-3 px-4 py-4">
           <p className="text-lg font-semibold">{t("inWallet")}</p>
-          <People count={count} problems={seller.problems} />
+          <People count={count} problems={seller.problems} fresh={joined} />
           <h2 className="text-2xl">
             {seller.settledTrades > 0 ? trust("people", { count }) : trust("newTitle")}
           </h2>

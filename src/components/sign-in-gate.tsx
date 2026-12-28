@@ -9,7 +9,7 @@ import { publicPage } from "@/lib/client/share";
 import { insidePiApp } from "@/lib/pi/sdk";
 import { DevBar } from "./dev-bar";
 import { Screen } from "./frame";
-import { ErrorLine, Notice } from "./notice";
+import { ErrorLine } from "./notice";
 import { People } from "./people";
 import { PiBrowserSteps } from "./pi-browser-steps";
 import { Loading } from "./states";
@@ -87,19 +87,40 @@ export function SignInScreen({ onBack }: { onBack?: () => void }) {
   );
 }
 
-/** Shown to a signed-out buyer: without it their payment can't join a record. */
-export function SignInToCount({ name }: { name: string }) {
+/** Before a signed-out buyer pays: without a name their payment can't join a record. */
+export function SignInFirst({
+  name,
+  onBack,
+  onSkip,
+}: {
+  name: string;
+  onBack: () => void;
+  onSkip: () => void;
+}) {
   const t = useTranslations("SignIn");
-  const viewer = useViewer();
   const { start, busy, error } = useSignIn();
-  if (viewer !== null || !insidePiApp()) return null;
   return (
-    <Notice className="flex flex-col gap-2.5">
-      <p>{t("countNote", { name })}</p>
-      <Button size="sm" variant="outline" onClick={start} disabled={busy}>
-        {busy ? t("busy") : t("button")}
-      </Button>
-      {error && <ErrorLine>{error}</ErrorLine>}
-    </Notice>
+    <Screen
+      arrive
+      title=""
+      onBack={onBack}
+      className="justify-center"
+      actions={
+        <>
+          {error && <ErrorLine>{error}</ErrorLine>}
+          <Button onClick={start} disabled={busy}>
+            {busy ? t("busy") : t("button")}
+          </Button>
+          <Button variant="link" size="sm" onClick={onSkip} disabled={busy}>
+            {t("skip")}
+          </Button>
+        </>
+      }
+    >
+      <People count={1} perRow={2} width={190} className="mx-auto max-w-48" />
+      <h1 className="text-3xl">{t("firstTitle")}</h1>
+      <p className="text-lg">{t("countNote", { name })}</p>
+      <p>{t("skipNote", { name })}</p>
+    </Screen>
   );
 }

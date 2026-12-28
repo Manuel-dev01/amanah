@@ -305,6 +305,9 @@ export const trustScores = pgTable("trust_scores", {
   /** Sales that arrived but add no buyer: too small, or the Pi went back. */
   smallSales: integer("small_sales").notNull().default(0),
   returnedSales: integer("returned_sales").notNull().default(0),
+  /** Steps in lib/trust/sizes.ts, never the sums themselves. */
+  usualSize: integer("usual_size"),
+  largestSize: integer("largest_size"),
   explanation: text("explanation").notNull(),
   /** Trust engine v2: percentile (0 to 100) in the trade graph. Null if unranked. */
   networkRank: real("network_rank"),

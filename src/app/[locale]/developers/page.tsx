@@ -39,6 +39,10 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
   "problems": 0,
   "smallSales": 0,
   "returnedSales": 1,
+  "sizes": {
+    "usual": { "from": 10, "to": 50 },
+    "largest": { "from": 100, "to": 500 }
+  },
   "latestProblem": null,
   "score": 86.1,
   "explanation": "30 sales confirmed by their buyers: 23 different buyers paying from their own wallet in 6 cities over 41 days. 2 more buyers say it arrived, but not whose wallet paid.",
@@ -62,7 +66,8 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
         <code>record_private</code>. <code>problems</code> counts different buyers who reported one.
         Two kinds of sale never add a buyer: <code>smallSales</code>, under 0.1 Pi, and{" "}
         <code>returnedSales</code>, where the blockchain shows about the same Pi going from the
-        seller&apos;s wallet to the buyer&apos;s within 30 days. After a reported problem,{" "}
+        seller&apos;s wallet to the buyer&apos;s within 30 days. <code>sizes</code> gives ranges in
+        Pi, never exact sums, and is null until three buyers count. After a reported problem,{" "}
         <code>latestProblem</code> has <code>at</code>, <code>reason</code> and <code>state</code>.
       </p>
 

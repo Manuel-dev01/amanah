@@ -10,6 +10,7 @@ import { getPersona } from "@/lib/client/persona";
 import { signIn } from "@/lib/client/pi-sign-in";
 import { getSession, useViewer } from "@/lib/client/session";
 import { publicOrigin } from "@/lib/client/share";
+import { useGrew } from "@/lib/client/use-grew";
 import { useErrorText } from "@/lib/client/use-error-text";
 import { useBuyerStage, useIntent } from "@/lib/client/use-intent";
 import type { IntentView } from "@/lib/intents/view";
@@ -17,6 +18,7 @@ import { fromStroops, toStroops } from "@/lib/money";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { insidePiApp } from "@/lib/pi/sdk";
 import { walletLink } from "@/lib/pi/wallet-link";
+import { biggerThanAny } from "@/lib/trust/sizes";
 import type { WalletStatus } from "@/lib/payments/terms";
 import { ConnectWallet } from "./connect-wallet";
 import { CopyButton } from "./copy-button";
@@ -29,7 +31,7 @@ import { People } from "./people";
 import { PiAmount } from "./pi-amount";
 import { PiBrowserSteps } from "./pi-browser-steps";
 import { PersonHead, ProblemDetails, Record } from "./record";
-import { SignInToCount } from "./sign-in-gate";
+import { SignInFirst } from "./sign-in-gate";
 import { LEFT_OUT } from "./trade-view";
 import { Button, buttonVariants } from "./ui/button";
 import { Input } from "./ui/input";
@@ -67,6 +69,8 @@ export function PayFlow({ initial }: { initial: IntentView }) {
   const [sent, setSent] = useState(false);
   /** After the seller's "not theirs", the buyer says that nothing left their wallet. */
   const [notPaid, setNotPaid] = useState(false);
+  /** They chose to pay without signing in, knowing what they lose. */
+  const [unsigned, setUnsigned] = useState(false);
   /** How far the button got. From "sending" on, the Pi may have left. */
   const [step, setStep] = useState<PayStep | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -295,19 +299,28 @@ export function PayFlow({ initial }: { initial: IntentView }) {
       </Screen>
     );
   }
+  // Without a name on the payment nobody can say afterwards that it arrived.
+  if ((view === "filled" || view === "hand") && viewer === null && !outside && !unsigned) {
+    return (
+      <SignInFirst
+        name={seller.username}
+        onBack={() => go("review")}
+        onSkip={() => setUnsigned(true)}
+      />
+    );
+  }
   if (view === "filled" && filledLink && intent.payAmount) {
     return (
       <Filled
         name={seller.username}
         amount={intent.payAmount}
+        address={intent.sellerWallet}
         link={filledLink}
         checking={checking}
         onBack={() => go("review")}
         onSent={lookNow}
         onHand={() => go("hand")}
-      >
-        <SignInToCount name={seller.username} />
-      </Filled>
+      />
     );
   }
   if (view === "hand") {
@@ -319,9 +332,7 @@ export function PayFlow({ initial }: { initial: IntentView }) {
         onBack={() => go("review")}
         onSent={lookNow}
         onWallet={canUseWallet ? payWithWallet : filledLink ? () => go("filled") : null}
-      >
-        <SignInToCount name={seller.username} />
-      </ByHand>
+      />
     );
   }
 
@@ -332,12 +343,23 @@ export function PayFlow({ initial }: { initial: IntentView }) {
       {!seller.walletLinked && (
         <Notice tone="care">{t("typedAddress", { name: seller.username })}</Notice>
       )}
+      {seller.sizes && biggerThanAny(intent.amount, seller.sizes) && (
+        <Notice tone="care">
+          <b>{t("biggerTitle")}</b>{" "}
+          {t("biggerBody", { name: seller.username, most: seller.sizes.largest.to! })}
+        </Notice>
+      )}
       {/* Not fixed to the bottom: it's tall, and would cover the record it is about. */}
       <Actions className="border-line static -mx-4 mt-auto -mb-4 border-t-2 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <span className="min-w-0 text-sm break-words">{intent.item}</span>
           <PiAmount amount={intent.amount} />
         </div>
+        {intent.payAmount && (
+          <p className="text-sm">
+            {t("extra", { amount: intent.payAmount, name: seller.username })}
+          </p>
+        )}
         <Link
           href={`/shield?with=${encodeURIComponent(seller.username)}`}
           className="flex min-h-12 items-center gap-2.5 border-y text-sm font-semibold"
@@ -377,22 +399,21 @@ export function PayFlow({ initial }: { initial: IntentView }) {
 function Filled({
   name,
   amount,
+  address,
   link,
   checking,
   onBack,
   onSent,
   onHand,
-  children,
 }: {
   name: string;
   amount: string;
+  address: string;
   link: string;
   checking: boolean;
   onBack: () => void;
   onSent: () => void;
   onHand: () => void;
-  /** What to do first, so the payment counts. */
-  children: ReactNode;
 }) {
   const t = useTranslations("Pay");
   return (
@@ -417,7 +438,9 @@ function Filled({
       <h1 className="text-3xl">{t("filledHeading")}</h1>
       <p className="text-lg">{t("filledBody", { name, amount })}</p>
       <p>{t("filledExtra", { name })}</p>
-      {children}
+      <Notice>
+        <b>{t("filledAsks")}</b> {t("filledSafe", { end: address.slice(-6), name })}
+      </Notice>
       {PI_NETWORK === "testnet" && (
         <Notice tone="care">
           <b>{t("testTitle")}</b> {t("filledTest")}
@@ -590,7 +613,6 @@ function ByHand({
   onBack,
   onSent,
   onWallet,
-  children,
 }: {
   intent: IntentView;
   checking: boolean;
@@ -598,8 +620,6 @@ function ByHand({
   onBack: () => void;
   onSent: () => void;
   onWallet: (() => void) | null;
-  /** What to do first, so the payment counts. */
-  children: ReactNode;
 }) {
   const t = useTranslations("Pay");
   return (
@@ -632,7 +652,6 @@ function ByHand({
         </div>
       )}
       <p>{t("byHandIntro")}</p>
-      {children}
       {outside && <Notice>{t("countOutside")}</Notice>}
       <HandSteps
         intent={intent}
@@ -783,6 +802,7 @@ function Sent({ intent, check }: { intent: IntentView; check: () => Promise<Inte
   const [error, setError] = useState<string | null>(null);
   const [later, setLater] = useState(() => trade !== null && putOff().includes(trade.id));
   const [arrived, setArrived] = useState(false);
+  const joined = useGrew(seller.independentCounterparties);
   const said = arrived ? "good" : (trade?.buyerSaid ?? null);
   const counts = trade !== null && trade.counted && !seller.team;
   const asking = trade !== null && trade.counted && !said && !later;
@@ -832,7 +852,11 @@ function Sent({ intent, check }: { intent: IntentView; check: () => Promise<Inte
       <PaidBanner title={t("paid")} sum={t("paidTo", { amount: intent.amount, name })} />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-3 px-4 py-4">
-          <People count={seller.independentCounterparties} problems={seller.problems} />
+          <People
+            count={seller.independentCounterparties}
+            problems={seller.problems}
+            fresh={joined}
+          />
           <div role="status" className="flex flex-col gap-3">
             <h2 className="text-3xl">{heading}</h2>
             <p className="text-lg break-words">{body}</p>

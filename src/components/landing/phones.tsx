@@ -67,7 +67,7 @@ function AskScreen() {
       <Bar title={t("show")} />
       <div className="flex flex-1 flex-col gap-4 px-4 pt-2">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="display text-4xl">14.5 Pi</span>
+          <span className="display text-4xl">180 Pi</span>
           <span className="text-sm">{landing("fabric")}</span>
         </p>
         {/* Anyone who scans the picture ends up at the real thing. */}
@@ -104,7 +104,7 @@ function ArrivedScreen() {
           <DrawnTick />
           <span className="display text-5xl">{words("arrived")}</span>
         </p>
-        <p className="mt-2 text-xl font-semibold">{landing("fabric")}, 14.5 Pi</p>
+        <p className="mt-2 text-xl font-semibold">{landing("fabric")}, 180 Pi</p>
       </div>
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4">
         <People count={24} />

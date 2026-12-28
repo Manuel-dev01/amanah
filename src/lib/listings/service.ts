@@ -20,6 +20,8 @@ export const listingLimit = (seller: User, now = new Date()) =>
 export interface MyListings {
   items: ListingView[];
   limit: number;
+  /** Whether anyone else can see them yet. */
+  isPublic: boolean;
 }
 
 export interface ListingView {
@@ -58,6 +60,7 @@ export async function listingsOf(
 export const myListings = async (db: Db, seller: User): Promise<MyListings> => ({
   items: await listingsOf(db, seller.id, { all: true }),
   limit: listingLimit(seller),
+  isPublic: seller.recordPublicAt !== null,
 });
 
 export async function createListing(

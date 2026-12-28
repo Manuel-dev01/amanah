@@ -34,6 +34,14 @@ const SCREENS = [
   ["safety", "/safety", null],
   ["examples", "/examples", null],
   [
+    "example, try",
+    "/examples/try",
+    null,
+    `const press = async () => { document.querySelector("article section:nth-of-type(2) button").click(); await wait(300); };
+     await press(); await press(); await press(); await press();
+     document.querySelectorAll("article section button")[0].click(); await wait(300);`,
+  ],
+  [
     "example, honest",
     "/examples/honest",
     null,

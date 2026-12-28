@@ -65,7 +65,7 @@
   },
   "SignIn": {
     "title": "Masuk untuk menerima atau membayar.",
-    "body": "Amanah menerima nama pengguna Pi dan alamat dompetmu. Amanah tidak pernah melihat frasa sandimu.",
+    "body": "Amanah hanya mendapatkan username Pi kamu, tidak ada data lain dari akun Pi kamu. Amanah tidak pernah melihat frasa sandi kamu.",
     "personaLabel": "Pengguna uji (hanya untuk pengembangan lokal)",
     "signedOut": "Belum masuk",
     "button": "Masuk dengan Pi",
@@ -73,8 +73,11 @@
     "openInPi": "Buka Amanah di Pi Browser untuk masuk.",
     "signOut": "Keluar",
     "independent": "Amanah adalah aplikasi independen. Tidak dibuat atau didukung oleh Pi Network.",
-    "countNote": "Masuk sebelum kamu membayar. Setelah itu, kamu bisa bilang barangnya sudah sampai atau melaporkan masalah.",
-    "openInPi3": "Tempel alamatnya dan masuk dengan Pi."
+    "countNote": "Lalu kamu bisa bilang barangnya sudah tiba, atau melaporkan masalah, dan pembeli berikutnya dari {name} akan melihatnya.",
+    "openInPi3": "Tempel alamatnya dan masuk dengan Pi.",
+    "firstTitle": "Masuk sebelum kamu membayar.",
+    "skipNote": "Jika kamu membayar tanpa masuk, {name} tetap menerima Pi. Tapi kami tidak tahu siapa yang membayar, jadi pembayaranmu tidak pernah masuk ke catatan.",
+    "skip": "Bayar tanpa masuk"
   },
   "Wallet": {
     "row": "Dompet Pi",
@@ -256,7 +259,7 @@
     "privateTitle": "{name} menjaga catatannya tetap privat.",
     "privateBody": "Itu bukan pertanda buruk, tetapi kami tidak bisa menampilkan apa pun di sini. Sebelum kamu membayar, minta {name} permintaan pembayaran yang dibuat di aplikasi Amanah. Saat kamu membukanya, kamu melihat catatannya.",
     "publicTitle": "Sejauh ini hanya kamu yang bisa melihat ini.",
-    "publicBody": "Untuk membagikannya, buat catatanmu publik. Dengan begitu, siapa pun bisa melihat nama Pi-mu, kotamu, apa yang kamu jual, totalmu, dan masalah apa pun yang dilaporkan, serta bisa menemukanmu lewat alamat dompetmu. Kamu bisa mematikannya di Pengaturan.",
+    "publicBody": "Untuk membagikannya, jadikan catatanmu publik. Lalu siapa pun bisa melihat nama Pi kamu, kota kamu, apa yang kamu jual, totalmu, kira-kira seberapa besar penjualanmu, dan masalah apa pun yang dilaporkan, serta bisa menemukanmu lewat alamat wallet kamu. Kamu bisa mematikannya di Pengaturan.",
     "publicButton": "Buat catatan saya publik",
     "report": "Laporkan ini",
     "reportTitle": "Apa yang salah dengan ini?",
@@ -268,7 +271,11 @@
     },
     "reported": "Terima kasih. Kami menyembunyikan hal-hal yang dilaporkan beberapa orang.",
     "smallSales": "{count, plural, other {# penjualan di bawah 0,1 Pi, jadi tidak menambah pembeli.}}",
-    "returnedSales": "{count, plural, other {# penjualan tidak dihitung, karena Pi kembali ke pembeli.}}"
+    "returnedSales": "{count, plural, other {# penjualan tidak dihitung, karena Pi kembali ke pembeli.}}",
+    "range": "{from} sampai {to} Pi",
+    "rangeOver": "lebih dari {from} Pi",
+    "sizes": "Biasanya ukuran satu penjualan: {usual}. Terbesar: {largest}.",
+    "sizesSame": "Biasanya ukuran satu penjualan: {usual}."
   },
   "Receive": {
     "title": "Terima uang",
@@ -428,7 +435,12 @@
     "offeredTitle": "Kami menemukan pembayaran. {name} harus mengonfirmasinya.",
     "offeredBody": "Pembayaran itu berasal dari dompet yang kamu masukkan, tapi kami tidak bisa yakin dompet itu milikmu. Minta {name} membuka permintaan ini di ponselnya.",
     "refusedTitle": "{name} bilang kamu tidak mengirim pembayaran itu.",
-    "refusedBody": "Kalau kamu memang mengirimnya, tunjukkan pembayaran itu kepada {name} di dompet Pi kamu, lalu cari lagi pembayaran itu di sini. Jangan bayar dua kali."
+    "refusedBody": "Kalau kamu memang mengirimnya, tunjukkan pembayaran itu kepada {name} di dompet Pi kamu, lalu cari lagi pembayaran itu di sini. Jangan bayar dua kali.",
+    "extra": "Di Pi Wallet: {amount} Pi. Tambahan kecil menunjukkan bahwa itu kamu.",
+    "biggerTitle": "Lebih besar dari penjualan mana pun sejauh ini.",
+    "biggerBody": "Belum ada pembeli terkonfirmasi yang membayar {name} lebih dari {most, number} Pi di sini. Mulai dengan jumlah yang lebih kecil kalau bisa, atau bayar setelah barangnya ada di tanganmu.",
+    "filledSafe": "Ketik ini hanya jika alamat di bagian atas tepat wallet.pinet.com. Alamat dompet {name} berakhiran {end}.",
+    "filledAsks": "Dompet Pi meminta frasa sandi kamu."
   },
   "Shield": {
     "title": "Perisai Penipuan",
@@ -772,7 +784,8 @@
     "sharePage": "Bagikan halamanku",
     "backToThings": "Kembali ke barang yang kujual",
     "hidden": "Tersembunyi karena beberapa orang melaporkannya. Hanya kamu yang bisa melihatnya di sini.",
-    "rules": "Beberapa barang tidak bisa dijual di sini. Lihat ketentuannya."
+    "rules": "Beberapa barang tidak bisa dijual di sini. Lihat ketentuannya.",
+    "publishedPrivate": "{title} sudah disimpan, dengan harga {amount} Pi. Belum ada orang lain yang bisa melihatnya, karena catatanmu privat. Jadikan publik di halaman berikutnya."
   },
   "Notify": {
     "trade_received": {
@@ -873,17 +886,18 @@
     "typeAddress": "Buka Pi Browser dan ketik alamat ini.",
     "address": "Alamat Amanah",
     "close": "Tutup",
-    "says": "{name} bilang barangnya sudah sampai."
+    "says": "{name} bilang barangnya sudah sampai.",
+    "seeFakes": "Lihat teman-teman gagal memalsukan catatan"
   },
   "Examples": {
     "strip": "Contoh, bukan orang sungguhan",
     "title": "Lihat cara kerja catatan",
-    "intro": "Tiga penjual rekaan. Tidak ada yang disimpan atau dihitung di sini, tetapi angkanya berasal dari aturan yang sama dengan catatan nyata.",
+    "intro": "Orang-orang fiktif. Tidak ada yang disimpan atau dihitung di sini, tetapi angkanya berasal dari aturan yang sama dengan catatan nyata.",
     "more": "Lihat contoh lain",
     "honest": {
       "title": "Penjual yang jujur",
       "short": "23 pembeli berbeda, selama tujuh bulan.",
-      "intro": "Ngozi menjual kain di Lagos. Beginilah bentuk catatan yang baik, dan cara kamu bisa memeriksa bahwa tidak ada yang mengubahnya."
+      "intro": "Amina menjual kain di Lagos. Seperti inilah catatan yang bagus, dan begini cara kamu bisa memeriksa bahwa tidak ada yang mengubahnya."
     },
     "circle": {
       "title": "Teman-teman yang memalsukan penjualan",
@@ -896,7 +910,7 @@
       "intro": "Minh membayar Linh untuk headphone, dan headphone itu datang dalam keadaan rusak. Ikuti apa yang terjadi pada catatan Linh."
     },
     "graphTitle": "Siapa membayar siapa",
-    "honestGraph": "{count} orang berbeda membeli dari Ngozi, total {trades} kali. Orang yang kembali tetap satu pembeli.",
+    "honestGraph": "{count} orang berbeda membeli dari Amina, total {trades} kali. Orang yang datang lagi tetap dihitung sebagai satu pembeli.",
     "honestAlt": "{count} wajah dalam sebuah lingkaran, masing-masing dengan panah menuju {name} di tengah.",
     "legendCounted": "Dihitung sebagai pembeli berbeda",
     "legendLeft": "Tidak dihitung",
@@ -908,7 +922,7 @@
     "checkSame": "Cocok. Tidak ada yang mengubah catatan ini.",
     "checkDiffers": "Tidak cocok. Ada yang mengubah catatan ini.",
     "checkWhere": "Ponselmu menghitung ini sendiri. Dalam contoh ini, sidik jari yang tersimpan ada di halaman ini, bukan di blockchain Pi.",
-    "payments": "Pembayaran ke Dayo",
+    "payments": "Pembayaran ke {name}",
     "received": "Pi diterima",
     "counted": "Pembeli yang dihitung",
     "again": "Kirim Pi berkeliling lagi",
@@ -924,7 +938,7 @@
     "problemPicture": "Enam pembeli bilang barangnya sudah sampai. Tandanya adalah laporan Minh.",
     "stepsTitle": "Apa yang terjadi",
     "recordSays": "Catatan {seller} pada titik ini:",
-    "stepPaid": "{buyer} membayar {seller} 8 Pi untuk headphone.",
+    "stepPaid": "{buyer} membayar {seller} 150 Pi untuk headphone.",
     "stepReport": "Barangnya datang rusak, dan {buyer} melaporkannya.",
     "saidBuyer": "Sisi kiri tidak mengeluarkan suara. Ini bukan yang saya bayar.",
     "stepAnswer": "{seller} menjawab.",
@@ -932,6 +946,38 @@
     "stepAi": "AI membaca kedua sisi cerita dan menyarankan hasil.",
     "aiSummary": "Pembeli bilang sisi kiri tidak mengeluarkan suara. Penjual bilang kotaknya rusak di perjalanan dan menawarkan bagian baru. Keduanya setuju bahwa headphone-nya datang rusak.",
     "stepAgree": "Keduanya setuju, jadi itu dikeluarkan dari catatan.",
-    "noRefund": "Amanah tidak pernah memegang Pi dan tidak bisa mengembalikannya. Amanah hanya memutuskan apa yang dikatakan catatan."
+    "noRefund": "Amanah tidak pernah memegang Pi dan tidak bisa mengembalikannya. Amanah hanya memutuskan apa yang dikatakan catatan.",
+    "try": {
+      "title": "Coba satu transaksi lengkap",
+      "short": "Bayar, bilang barangnya sudah tiba, dan lihat catatannya bertambah.",
+      "intro": "Kamu membeli kain dari Amina, penjual rekaan. Kedua ponsel ada di halaman ini. Tidak ada Pi yang berpindah dan kamu tidak masuk ke akun."
+    },
+    "sendBack": "Kembalikan Pi milik orang-orang tak dikenal itu kepada mereka",
+    "whyReturned": "Orang-orang tak dikenal itu mendapatkan kembali Pi mereka di luar Amanah. Blockchain menunjukkan itu, jadi mereka juga tidak dihitung.",
+    "yourPhone": "Ponselmu",
+    "herPhone": "Ponsel {name}",
+    "tryScanBody": "{name} meminta {amount} Pi untuk ini: {item}. Pindai kode di ponsel yang lain.",
+    "tryScan": "Pindai kode",
+    "tryWallet": "Dompet pura-pura",
+    "tryWalletBody": "Di aplikasi asli, Pi Wallet milikmu sendiri terbuka di sini, dengan semuanya sudah terisi. Di halaman ini tidak ada Pi yang berpindah.",
+    "tryTo": "ke {name}",
+    "tryExtra": "Jumlah yang tidak biasa itu memang disengaja. Itu memberi tahu ponsel {name} pembeli mana yang membayar, jadi kamu tidak perlu menyalin memo.",
+    "trySend": "Kirim Pi pura-pura",
+    "tryNever": "Tidak pernah tiba",
+    "tryCame": "Ternyata barangnya datang juga",
+    "tryYou": "Kamu orang terakhir di barisan itu. {name} tidak bisa menambah siapa pun, hanya pembeli yang bisa.",
+    "tryReported": "Semua orang langsung melihat ini sebelum membayar {name}. {name} bisa menjawabnya, tapi tidak bisa menghapusnya.",
+    "herProblem": "Seorang pembeli melaporkan masalah. {name} bisa menjawabnya sekarang.",
+    "cheatTitle": "Sekarang coba naikkan angkanya",
+    "tryAgain": "Beli dari {name} lagi",
+    "trySelf": "Biarkan {name} membayar dirinya sendiri",
+    "tryBack": "Biarkan {name} mengirim kembali Pi kamu",
+    "cheat": {
+      "again": "Satu pembayaran lagi, tapi kamu tetap satu pembeli. Angkanya tetap {count}.",
+      "self": "{name} membayar permintaannya sendiri. Tidak ada yang ikut, jadi angkanya tetap {count}.",
+      "returned": "{name} mengirim kembali Pi kamu di luar Amanah. Blockchain menunjukkannya, jadi kamu tidak dihitung lagi. Angkanya {count}."
+    },
+    "cloth": "Kain Ankara, 6 yard",
+    "tryBuyer": "nama_kamu"
   }
 }

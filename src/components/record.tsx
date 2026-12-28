@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { PublicTrust } from "@/lib/trust/service";
+import type { SizeRange } from "@/lib/trust/sizes";
 import { Icon, ProblemSign } from "./icons";
 import { LineDrawing } from "./lines";
 import { Notice } from "./notice";
@@ -44,6 +45,28 @@ export function TrustSentence({ trust }: { trust: PublicTrust }) {
     days: trust.daysActive,
   };
   return <>{trust.cities > 0 ? t("sentenceCities", values) : t("sentence", values)}</>;
+}
+
+/** "10 to 50 Pi" */
+function useSizeRange() {
+  const t = useTranslations("Trust");
+  const format = useFormatter();
+  return ({ from, to }: SizeRange) =>
+    to === null
+      ? t("rangeOver", { from: format.number(from) })
+      : t("range", { from: format.number(from), to: format.number(to) });
+}
+
+/** How big their sales usually are, as ranges. */
+export function SaleSizes({ sizes }: { sizes: NonNullable<PublicTrust["sizes"]> }) {
+  const t = useTranslations("Trust");
+  const range = useSizeRange();
+  const usual = range(sizes.usual);
+  return sizes.usual.from === sizes.largest.from ? (
+    <>{t("sizesSame", { usual })}</>
+  ) : (
+    <>{t("sizes", { usual, largest: range(sizes.largest) })}</>
+  );
 }
 
 /** What the big number leaves out, said beside it so nobody is misled. */
@@ -95,6 +118,12 @@ export function Record({
       {!drawingFirst && drawing}
       <p className="text-sm">
         <TrustSentence trust={trust} />
+        {trust.sizes && (
+          <>
+            {" "}
+            <SaleSizes sizes={trust.sizes} />
+          </>
+        )}
       </p>
       <RecordNotes trust={trust} />
       <ProblemLine problems={trust.problems} onOpen={onProblem} />

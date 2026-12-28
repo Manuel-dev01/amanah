@@ -5,6 +5,7 @@ import { CircleExample } from "@/components/examples/circle";
 import { ExampleLinks, ExamplePage } from "@/components/examples/frame";
 import { HonestExample } from "@/components/examples/honest";
 import { ProblemExample } from "@/components/examples/problem";
+import { TryExample } from "@/components/examples/try";
 import { pageLocale } from "@/i18n/page";
 import { isExample } from "@/lib/examples";
 
@@ -22,7 +23,12 @@ export async function generateMetadata({
   };
 }
 
-const PARTS = { honest: HonestExample, circle: CircleExample, problem: ProblemExample };
+const PARTS = {
+  try: TryExample,
+  honest: HonestExample,
+  circle: CircleExample,
+  problem: ProblemExample,
+};
 
 export default async function OneExamplePage({ params }: PageProps<"/[locale]/examples/[who]">) {
   await pageLocale(params);

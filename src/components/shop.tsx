@@ -46,7 +46,10 @@ export function Shop() {
     );
   }
   if (!mine) return <Loading />;
-  if (published) return <Published item={published} onBack={() => setPublished(null)} />;
+  if (published)
+    return (
+      <Published item={published} isPublic={mine.isPublic} onBack={() => setPublished(null)} />
+    );
   if (adding) {
     return (
       <AddThing
@@ -170,7 +173,15 @@ function MyThings({
   );
 }
 
-function Published({ item, onBack }: { item: ListingView; onBack: () => void }) {
+function Published({
+  item,
+  isPublic,
+  onBack,
+}: {
+  item: ListingView;
+  isPublic: boolean;
+  onBack: () => void;
+}) {
   const t = useTranslations("Shop");
   return (
     <Screen
@@ -192,7 +203,10 @@ function Published({ item, onBack }: { item: ListingView; onBack: () => void }) 
       <ListingPhoto item={item} className="size-33 rounded-3xl" />
       <h1 className="text-4xl">{t("published")}</h1>
       <p className="text-lg break-words">
-        {t("publishedBody", { title: item.title, amount: item.price })}
+        {t(isPublic ? "publishedBody" : "publishedPrivate", {
+          title: item.title,
+          amount: item.price,
+        })}
       </p>
     </Screen>
   );
