@@ -49,6 +49,7 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
   "latestProblem": null,
   "praise": { "quick": 12, "described": 9 },
   "checkable": true,
+  "earlierProblems": 0,
   "score": 86.1,
   "explanation": "30 sales confirmed by their buyers: 23 different buyers paying from their own wallet in 6 cities over 41 days. 2 more buyers say it arrived, but not whose wallet paid.",
   "network": "${PI_NETWORK}",
@@ -60,7 +61,9 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
         different buyers who paid from their own wallet and say it arrived. It is the hardest to
         fake, so show that one first. <code>unconfirmed</code> sales are paid, but the buyer
         hasn&apos;t said anything yet, and <code>unanswered</code> those of them older than 30 days.{" "}
-        <code>praise</code> counts different buyers for each fixed phrase they can pick.{" "}
+        <code>earlierProblems</code> counts buyers who reported a problem on a record that the same
+        person deleted. <code>praise</code> counts different buyers for each fixed phrase they can
+        pick.{" "}
         {PI_NETWORK === "testnet" && (
           <>
             When <code>network</code> is <code>testnet</code>, the record comes from Test Pi and

@@ -290,7 +290,8 @@
     "givenBackSome": "{count, plural, other {Người bán đã trả lại Pi cho # trong số đó.}}",
     "thePi": "Pi",
     "givenBackProof": "Người bán đã trả lại Pi. Chuỗi khối của Pi cho thấy khoản thanh toán.",
-    "unanswered": "{count, plural, other {# lượt bán đã quá 30 ngày và người mua chưa từng nói gì.}}"
+    "unanswered": "{count, plural, other {# lượt bán đã quá 30 ngày và người mua chưa từng nói gì.}}",
+    "startedAgain": "{count, plural, other {Bắt đầu lại. # người mua đã báo có vấn đề về hồ sơ trước đây của người này.}}"
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -699,7 +700,8 @@
     "startAgain": "Bắt đầu lại",
     "deleteAnyway": "Vẫn xóa",
     "showRecord": "Cho mọi người xem hồ sơ của tôi",
-    "showRecordHint": "Nếu tắt, chỉ những người mở yêu cầu thanh toán của bạn mới thấy hồ sơ của bạn."
+    "showRecordHint": "Nếu tắt, chỉ những người mở yêu cầu thanh toán của bạn mới thấy hồ sơ của bạn.",
+    "comeBack": "Nhưng nó vẫn cho biết có bao nhiêu người mua đã gặp vấn đề với cái cũ."
   },
   "Errors": {
     "generic": "Không thực hiện được. Hãy kiểm tra kết nối rồi thử lại.",

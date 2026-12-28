@@ -101,7 +101,7 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
             <p className={SENTENCE}>
               <TrustSentence trust={trust} />
             </p>
-            {trust.problems === 0 && <ProblemLine problems={0} />}
+            {trust.problems === 0 && <ProblemLine problems={0} earlier={trust.earlierProblems} />}
           </>
         )}
         <PraiseLine praise={trust.praise} className="text-base" />

@@ -290,7 +290,8 @@
     "givenBackSome": "{count, plural, other {Binalik ng seller ang Pi para sa # sa mga ito.}}",
     "thePi": "Ang Pi",
     "givenBackProof": "Binalik ito ng seller. Makikita sa blockchain ng Pi ang bayad.",
-    "unanswered": "{count, plural, =1 {# benta ang mahigit 30 days na, at walang sinabi ang buyer nito.} other {# benta ang mahigit 30 days na, at walang sinabi ang mga buyer nito.}}"
+    "unanswered": "{count, plural, =1 {# benta ang mahigit 30 days na, at walang sinabi ang buyer nito.} other {# benta ang mahigit 30 days na, at walang sinabi ang mga buyer nito.}}",
+    "startedAgain": "{count, plural, other {Nagsimula ulit. May # buyer na nag-report ng problema sa naunang record ng taong ito.}}"
   },
   "Receive": {
     "title": "Tumanggap ng bayad",
@@ -699,7 +700,8 @@
     "startAgain": "Magsimula ulit",
     "deleteAnyway": "Burahin pa rin",
     "showRecord": "Ipakita ang record ko sa lahat",
-    "showRecordHint": "Kapag naka-off ito, makikita lang ito ng mga taong nagbubukas ng payment requests mo."
+    "showRecordHint": "Kapag naka-off ito, makikita lang ito ng mga taong nagbubukas ng payment requests mo.",
+    "comeBack": "Pero sinasabi pa rin nito kung ilang buyer ang nagkaproblema sa luma."
   },
   "Errors": {
     "generic": "Hindi gumana. Check mo ang connection mo at subukan ulit.",

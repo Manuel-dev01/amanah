@@ -84,6 +84,11 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
               : t("sentence", figures)}
         </div>
       </div>
+      {trust.earlierProblems > 0 && (
+        <div style={{ padding: `10px ${EDGE}px 0`, color: INK.problem, fontWeight: 700 }}>
+          {t("startedAgain", { count: trust.earlierProblems })}
+        </div>
+      )}
       <div style={{ ...ROW, flex: 1, justifyContent: "center" }}>
         <Crowd
           count={count}

@@ -64,7 +64,12 @@ export default async function ItemPage({ params }: Props) {
           <People count={count} problems={trust.problems} />
           <p>{trust.settledTrades === 0 ? t("newBody") : <TrustSentence trust={trust} />}</p>
           <RecordNotes trust={trust} />
-          <ProblemLine problems={trust.problems} givenBack={trust.problemsGivenBack} plain />
+          <ProblemLine
+            problems={trust.problems}
+            givenBack={trust.problemsGivenBack}
+            earlier={trust.earlierProblems}
+            plain
+          />
           <Link
             href={`/u/${name}`}
             className="flex min-h-12 items-center self-start font-bold underline underline-offset-4"

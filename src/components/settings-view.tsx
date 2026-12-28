@@ -363,7 +363,7 @@ function Delete({ onBack, onGone }: { onBack: () => void; onGone: () => void }) 
         <p>{t("staysBody")}</p>
       </section>
       <Notice tone="care" className="text-base font-semibold">
-        {t("recordGoes")}
+        {t("recordGoes")} {t("comeBack")}
       </Notice>
     </Screen>
   );

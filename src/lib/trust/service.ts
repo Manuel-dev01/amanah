@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ApiError } from "@/lib/api/errors";
 import { PI_NETWORK } from "@/lib/pi/network";
@@ -70,6 +70,11 @@ export interface PublicTrust {
   explanation: string;
   /** Percentile by who trusts whom, 0 to 100. Null until there's enough data. */
   networkRank: number | null;
+  /**
+   * Buyers with a problem on earlier records of the same person, who deleted
+   * their data and came back. Otherwise deleting would wipe a bad record clean.
+   */
+  earlierProblems: number;
   /** Fixed phrases buyers picked, with how many different buyers did. */
   praise: Partial<Record<Praise, number>>;
   /** They let anyone count the record again and look payments up. */
@@ -289,6 +294,30 @@ async function latestProblem(db: Db, sellerId: string): Promise<PublicTrust["lat
   return null;
 }
 
+/** Different buyers with a problem on the records this person deleted. */
+async function earlierProblems(db: Db, user: Pick<User, "id" | "personKey">): Promise<number> {
+  if (!user.personKey) return 0;
+  const before = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      and(eq(users.personKey, user.personKey), ne(users.id, user.id), isNotNull(users.deletedAt)),
+    );
+  if (before.length === 0) return 0;
+  const rows = await selectTrades(
+    db,
+    inArray(
+      trades.sellerId,
+      before.map(({ id }) => id),
+    ),
+  );
+  const unhappy = rows
+    .filter((row) => isBetweenPeople(toTrustTrade(row)) && problemState(row) !== null)
+    .map(({ buyerId }) => buyerId!);
+  const personOf = await peopleBehind(db, [...new Set(unhappy)]);
+  return new Set(unhappy.map(personOf)).size;
+}
+
 /** Where to send someone Pi: the wallet they proved, or else the one they typed in. */
 export const payoutOf = (user: Pick<User, "walletAddress" | "payoutAddress">) =>
   user.walletAddress ?? user.payoutAddress;
@@ -307,6 +336,7 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     .from(trustScores)
     .where(eq(trustScores.userId, user.id))
     .limit(1);
+  const before = await earlierProblems(db, user);
   return {
     username: user.username,
     walletLinked: user.walletAddress !== null && user.verifiedAt !== null,
@@ -331,7 +361,12 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
         ? { usual: rangeOf(stored.usualSize), largest: rangeOf(stored.largestSize) }
         : null,
     latestProblem: stored?.problems ? await latestProblem(db, user.id) : null,
-    explanation: stored?.explanation ?? NO_RECORD,
+    earlierProblems: before,
+    explanation:
+      (stored?.explanation ?? NO_RECORD) +
+      (before > 0
+        ? ` This person deleted an earlier record, on which ${before === 1 ? "1 buyer" : `${before} buyers`} reported a problem.`
+        : ""),
     networkRank: stored?.networkRank ?? null,
     praise: stored?.praise ?? {},
     checkable: user.checkableAt !== null && user.recordPublicAt !== null,

@@ -132,10 +132,12 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         Use &quot;Delete my data&quot; in Settings. Your username, wallet address, city, listings
         and problem reports are removed straight away. The code we make from your Pi ID stays, as
         explained above. So does a code for each wallet you paid from, so that one wallet can&apos;t
-        come back as a new buyer. Trades stay without your name, but with the number of their
-        payment on Pi&apos;s blockchain, so other people&apos;s records remain correct. Nobody can
-        remove a payment from the Pi blockchain. If your Pro renews by itself, stop it first,
-        because deleting your account here can&apos;t stop payments you approved in your wallet.
+        come back as a new buyer. If buyers had reported problems and you come back later, your new
+        record says that you started again and how many buyers there were, so that nobody can wipe a
+        bad record clean. Trades stay without your name, but with the number of their payment on
+        Pi&apos;s blockchain, so other people&apos;s records remain correct. Nobody can remove a
+        payment from the Pi blockchain. If your Pro renews by itself, stop it first, because
+        deleting your account here can&apos;t stop payments you approved in your wallet.
       </p>
     </Prose>
   );

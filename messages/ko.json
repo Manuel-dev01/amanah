@@ -290,7 +290,8 @@
     "givenBackSome": "{count, plural, other {판매자가 그중 #건은 Pi를 돌려줬어요.}}",
     "thePi": "Pi",
     "givenBackProof": "판매자가 돌려줬어요. Pi 블록체인에 그 송금이 보여요.",
-    "unanswered": "{count, plural, other {#건의 판매가 30일이 넘었는데 구매자들이 아무 말도 하지 않았어요.}}"
+    "unanswered": "{count, plural, other {#건의 판매가 30일이 넘었는데 구매자들이 아무 말도 하지 않았어요.}}",
+    "startedAgain": "{count, plural, other {다시 시작됐어요. 이 사람의 이전 기록에 문제가 있다고 구매자 #명이 신고했어요.}}"
   },
   "Receive": {
     "title": "결제받기",
@@ -699,7 +700,8 @@
     "startAgain": "다시 시작",
     "deleteAnyway": "그래도 삭제하기",
     "showRecord": "내 거래 기록 모두에게 보여주기",
-    "showRecordHint": "끄면 결제 요청을 연 사람만 볼 수 있어요."
+    "showRecordHint": "끄면 결제 요청을 연 사람만 볼 수 있어요.",
+    "comeBack": "하지만 예전 것에 문제를 겪은 구매자가 몇 명인지는 여전히 알려줘요."
   },
   "Errors": {
     "generic": "안 됐어요. 연결을 확인하고 다시 해 보세요.",

@@ -187,6 +187,7 @@ export function trustOf(world: World): PublicTrust {
     explanation: explain(result),
     networkRank: null,
     praise: {},
+    earlierProblems: 0,
     checkable: false,
     computedAt: EXAMPLE_NOW.toISOString(),
   };

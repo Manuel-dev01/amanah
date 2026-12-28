@@ -290,7 +290,8 @@
     "givenBackSome": "{count, plural, other {Penjual sudah mengembalikan Pi untuk # di antaranya.}}",
     "thePi": "Pi",
     "givenBackProof": "Penjual sudah mengembalikannya. Blockchain Pi menunjukkan pembayaran itu.",
-    "unanswered": "{count, plural, other {# penjualan sudah berumur lebih dari 30 hari, dan pembelinya tidak pernah mengatakan apa pun.}}"
+    "unanswered": "{count, plural, other {# penjualan sudah berumur lebih dari 30 hari, dan pembelinya tidak pernah mengatakan apa pun.}}",
+    "startedAgain": "{count, plural, other {Dimulai lagi. # pembeli melaporkan masalah pada catatan sebelumnya milik orang ini.}}"
   },
   "Receive": {
     "title": "Terima uang",
@@ -699,7 +700,8 @@
     "startAgain": "Mulai lagi",
     "deleteAnyway": "Tetap hapus",
     "showRecord": "Tampilkan catatan saya ke semua orang",
-    "showRecordHint": "Kalau nonaktif, hanya orang yang membuka permintaan pembayaranmu yang melihatnya."
+    "showRecordHint": "Kalau nonaktif, hanya orang yang membuka permintaan pembayaranmu yang melihatnya.",
+    "comeBack": "Tapi tetap tertulis berapa pembeli yang punya masalah dengan yang lama."
   },
   "Errors": {
     "generic": "Belum berhasil. Periksa koneksimu lalu coba lagi.",

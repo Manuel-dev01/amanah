@@ -130,6 +130,34 @@ describe("someone Pi knows under a new uid", () => {
   });
 });
 
+describe("someone who deletes a bad record and starts again", () => {
+  it("shows how many buyers had a problem, and nothing after good sales only", async () => {
+    const quiet = { wallets: null, migratedWallets: null };
+    const first = (await startSession(db, pioneer(), "en", NOW)).user;
+    const [ada, bola] = [await addUser("buyer_a"), await addUser("buyer_b")];
+    for (const buyer of [ada, ada, bola]) {
+      await rateTrade(db, await pay(first, buyer), buyer, "problem", NOW);
+    }
+    await rateTrade(db, await pay(first, bola), bola, "good", NOW);
+    expect((await publicTrust(db, first)).earlierProblems).toBe(0);
+    await deleteUser(db, first, NOW);
+
+    const again = (await startSession(db, pioneer(quiet), "en", NOW)).user;
+    expect(again.id).not.toBe(first.id);
+    const trust = await publicTrust(db, again);
+    expect(trust).toMatchObject({ earlierProblems: 2, problems: 0, settledTrades: 0 });
+    expect(trust.explanation).toContain("2 buyers reported a problem");
+
+    const other = await startSession(
+      db,
+      pioneer({ uid: "uid-9", username: "Zed", ...quiet }),
+      "en",
+      NOW,
+    );
+    expect((await publicTrust(db, other.user)).earlierProblems).toBe(0);
+  });
+});
+
 describe("one person over Pi's quota", () => {
   const note = (user_uid: string) => ({ user_uid, title: "t", body: "b", subroute: "/" });
 

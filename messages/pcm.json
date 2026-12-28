@@ -290,7 +290,8 @@
     "givenBackSome": "{count, plural, other {Seller don give the Pi back for # of dem.}}",
     "thePi": "The Pi",
     "givenBackProof": "Seller don give am back. Pi blockchain dey show the payment.",
-    "unanswered": "{count, plural, =1 {# sale don pass 30 days, and the buyer never talk anything.} other {# sales don pass 30 days, and their buyers never talk anything.}}"
+    "unanswered": "{count, plural, =1 {# sale don pass 30 days, and the buyer never talk anything.} other {# sales don pass 30 days, and their buyers never talk anything.}}",
+    "startedAgain": "{count, plural, other {E don start again. # buyer don report problem on the record wey this person get before.}}"
   },
   "Receive": {
     "title": "Collect money",
@@ -699,7 +700,8 @@
     "startAgain": "Start again",
     "deleteAnyway": "Delete am anyway",
     "showRecord": "Make everybody see my record",
-    "showRecordHint": "If e off, na only people wey open your payment request go see am."
+    "showRecordHint": "If e off, na only people wey open your payment request go see am.",
+    "comeBack": "But e still talk how many buyers bin get problem with the old one."
   },
   "Errors": {
     "generic": "E no work. Check your connection and try again.",

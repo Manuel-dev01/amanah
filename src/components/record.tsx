@@ -75,10 +75,25 @@ export function RecordNotes({ trust, className }: { trust: PublicTrust; classNam
   const t = useTranslations("Trust");
   const { team, unlinkedCounterparties: unlinked, smallSales, returnedSales, unanswered } = trust;
   const unconfirmed = trust.unconfirmed - unanswered;
-  if (!team && !unlinked && !unconfirmed && !smallSales && !returnedSales && !unanswered)
+  const earlier = trust.earlierProblems;
+  if (
+    !team &&
+    !unlinked &&
+    !unconfirmed &&
+    !smallSales &&
+    !returnedSales &&
+    !unanswered &&
+    !earlier
+  )
     return null;
   return (
     <div className={cn("text-soft flex flex-col gap-1 text-sm", className)}>
+      {earlier > 0 && (
+        <p className="text-problem flex items-start gap-2 font-bold">
+          <ProblemSign className="mt-0.5 size-5 shrink-0" />
+          <span className="min-w-0">{t("startedAgain", { count: earlier })}</span>
+        </p>
+      )}
       {team && <p className="font-semibold">{t("team")}</p>}
       {unlinked > 0 && <p>{t("unlinked", { count: unlinked })}</p>}
       {returnedSales > 0 && <p>{t("returnedSales", { count: returnedSales })}</p>}
@@ -162,6 +177,7 @@ export function Record({
       <ProblemLine
         problems={trust.problems}
         givenBack={trust.problemsGivenBack}
+        earlier={trust.earlierProblems}
         onOpen={onProblem}
       />
     </section>
@@ -177,12 +193,15 @@ export function GivenBack({ problems, givenBack }: { problems: number; givenBack
 export function ProblemLine({
   problems,
   givenBack = 0,
+  earlier = 0,
   onOpen,
   plain = false,
 }: {
   problems: number;
   /** How many of them got their Pi back. */
   givenBack?: number;
+  /** On a record they deleted. "No problems" would then mislead. */
+  earlier?: number;
   onOpen?: () => void;
   /** Just the words, where there is nothing to open. */
   plain?: boolean;
@@ -207,6 +226,7 @@ export function ProblemLine({
     );
   }
   if (problems === 0) {
+    if (earlier > 0) return null;
     return (
       <p className="flex min-h-8 items-center gap-2.5 text-sm font-semibold">
         <LineDrawing shape="flat" className="w-8" />

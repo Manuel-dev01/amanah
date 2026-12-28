@@ -318,6 +318,7 @@ describe("the report an agent buys", () => {
     settledTrades: 30,
     independentCounterparties: 20,
     problems: 0,
+    earlierProblems: 0,
     latestProblem: null,
   };
   it("says what matters in codes", () => {

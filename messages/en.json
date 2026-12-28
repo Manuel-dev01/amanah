@@ -290,7 +290,8 @@
     "givenBackSome": "{count, plural, one {The seller gave the Pi back for # of them.} other {The seller gave the Pi back for # of them.}}",
     "thePi": "The Pi",
     "givenBackProof": "The seller gave it back. Pi's blockchain shows the payment.",
-    "unanswered": "{count, plural, one {# sale is over 30 days old, and its buyer never said anything.} other {# sales are over 30 days old, and their buyers never said anything.}}"
+    "unanswered": "{count, plural, one {# sale is over 30 days old, and its buyer never said anything.} other {# sales are over 30 days old, and their buyers never said anything.}}",
+    "startedAgain": "{count, plural, one {Started again. # buyer reported a problem on this person's earlier record.} other {Started again. # buyers reported a problem on this person's earlier record.}}"
   },
   "Receive": {
     "title": "Get paid",
@@ -699,7 +700,8 @@
     "startAgain": "Start again",
     "deleteAnyway": "Delete anyway",
     "showRecord": "Show my record to everyone",
-    "showRecordHint": "If it's off, only people who open your payment requests see it."
+    "showRecordHint": "If it's off, only people who open your payment requests see it.",
+    "comeBack": "But it still says how many buyers had a problem with the old one."
   },
   "Errors": {
     "generic": "That didn't work. Check your connection and try again.",

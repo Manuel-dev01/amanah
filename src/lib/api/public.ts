@@ -48,6 +48,7 @@ export type ReportSignal =
   | "wallet_not_linked"
   | "new_here"
   | "few_buyers"
+  | "started_again"
   | "recent_problem"
   | "unanswered_problem"
   | "quiet_lately"
@@ -64,6 +65,7 @@ export function signalsOf(
     | "independentCounterparties"
     | "problems"
     | "latestProblem"
+    | "earlierProblems"
   >,
   months: Pick<TrustMonth, "month">[],
   now = new Date(),
@@ -77,6 +79,7 @@ export function signalsOf(
   if (trust.settledTrades > 0 && people < 3) signals.push("few_buyers");
   if (problem && age(problem.at) < 90) signals.push("recent_problem");
   if (problem?.state === "waiting") signals.push("unanswered_problem");
+  if (trust.earlierProblems > 0) signals.push("started_again");
   if (trust.settledTrades > 0 && !months.some(({ month }) => age(`${month}-28`) < 90)) {
     signals.push("quiet_lately");
   }
