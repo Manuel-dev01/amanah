@@ -32,7 +32,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         <li>
           Your trades made through Amanah: the amount, the item text, the time, the wallets and the
           other person. For each one we look on Pi&apos;s public blockchain whether the Pi went back
-          to the buyer, and keep the answer.
+          to the buyer, and keep the answer. If a seller gives Pi back after a problem, we also keep
+          that payment, and whether you said the wallet is yours.
         </li>
         <li>
           Listings you publish, whether you said that something arrived, and reports you make about
@@ -63,8 +64,23 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         exact sums), and totals such as how many different buyers said that something arrived. You
         can switch it off again. If a buyer reports a problem, it shows the date, the kind of
         problem and where it stands, but not who reported it or what they wrote. It doesn&apos;t
-        list your trades or who you traded with. Apps and AI agents can get the same facts about a
-        public record, and how many trades, buyers and problems there were in each month.
+        list your trades or who you traded with, unless you allow the check described next. If the
+        seller gave the Pi back after a problem, the record says so. Apps and AI agents can get the
+        same facts about a public record, and how many trades, buyers and problems there were in
+        each month.
+      </p>
+      <p>
+        <b>Letting people check your record</b> is off until you switch it on. Then anyone can get a
+        list of your sales with the month, whether it arrived and whether it counts, and a code for
+        each buyer that means nothing outside your record. It has no names, dates or amounts.
+      </p>
+      <p>
+        <b>As a buyer</b>, you can let others check one payment you made to such a seller. That is
+        off too until you tick it. Then anyone who checks the record can be shown that payment on
+        Pi&apos;s blockchain: your wallet address, the seller&apos;s, the amount and the time. It
+        doesn&apos;t show your name, but if your own record is public and your wallet is linked,
+        someone can find your record with that address. Problems you report are never shown this
+        way. You can untick it, but people who already looked have seen it.
       </p>
       <p>
         We can save one fingerprint of all public records together on Pi&apos;s blockchain, so

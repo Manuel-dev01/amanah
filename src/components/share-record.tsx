@@ -12,6 +12,7 @@ import type { WalletStatus } from "@/lib/payments/terms";
 import { AddWalletFirst } from "./connect-wallet";
 import { ErrorLine, Notice } from "./notice";
 import { SharePicture } from "./share-picture";
+import { Switch } from "./switch";
 import { Button } from "./ui/button";
 
 export function ShareRecord() {
@@ -23,7 +24,12 @@ export function ShareRecord() {
  * A record is private until its owner says otherwise, so the first time they
  * share something this asks them. `ask` takes the place of the share buttons.
  */
-export function usePublicRecord(): { ask: ReactNode; notes: ReactNode } {
+export function usePublicRecord(): {
+  ask: ReactNode;
+  notes: ReactNode;
+  settings: MySettings | null;
+  change: (changes: object) => Promise<void>;
+} {
   const t = useTranslations("Trust");
   const common = useTranslations("Common");
   const errorText = useErrorText();
@@ -37,13 +43,13 @@ export function usePublicRecord(): { ask: ReactNode; notes: ReactNode } {
   );
   useEffect(() => void load(), [load]);
 
-  async function makePublic() {
+  async function change(changes: object) {
     setBusy(true);
     setError(null);
     try {
       const settings = await api<MySettings>("/api/me", {
         method: "PATCH",
-        json: { recordPublic: true },
+        json: changes,
       });
       setMe((old) => old && { ...old, settings });
     } catch (failure) {
@@ -54,11 +60,13 @@ export function usePublicRecord(): { ask: ReactNode; notes: ReactNode } {
   }
   const shown = me?.settings.recordPublic;
   return {
+    settings: me?.settings ?? null,
+    change,
     ask: shown ? null : (
       <>
         {error && <ErrorLine>{error}</ErrorLine>}
         {me ? (
-          <Button onClick={makePublic} disabled={busy}>
+          <Button onClick={() => change({ recordPublic: true })} disabled={busy}>
             {t("publicButton")}
           </Button>
         ) : (
@@ -91,7 +99,8 @@ export function usePublicRecord(): { ask: ReactNode; notes: ReactNode } {
 function ShareCard({ username }: { username: string }) {
   const t = useTranslations("Trust");
   const locale = useLocale();
-  const { ask, notes } = usePublicRecord();
+  const check = useTranslations("Check");
+  const { ask, notes, settings, change } = usePublicRecord();
   const url = publicOrigin() + getPathname({ locale, href: `/u/${username}` });
   return (
     <SharePicture
@@ -107,6 +116,14 @@ function ShareCard({ username }: { username: string }) {
       <Notice>
         <b>{t("cardHonest")}</b> {t("cardHonestBody")}
       </Notice>
+      {settings?.recordPublic && (
+        <Switch
+          label={check("letCheck")}
+          hint={check("letCheckHint")}
+          on={settings.checkable}
+          onChange={(on) => change({ checkable: on })}
+        />
+      )}
     </SharePicture>
   );
 }

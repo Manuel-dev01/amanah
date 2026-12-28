@@ -1037,5 +1037,34 @@
     "doneTheirs": "{name} gave your Pi back",
     "proof": "Pi's blockchain shows the payment.",
     "answer": "Answer"
+  },
+  "Check": {
+    "title": "Check it yourself",
+    "body": "You don't have to trust Amanah. Your phone counts the buyers again, picks a few sales at random and asks Pi's own server whether those payments happened.",
+    "start": "Check now",
+    "busy": "Checking",
+    "again": "Check again with others",
+    "counted": "{count, plural, =0 {No buyers yet, counted again on your phone.} one {# buyer, counted again on your phone.} other {# different buyers, counted again on your phone.}}",
+    "noneOpen": "No buyer has allowed others to look up their payment yet, so there is nothing to open.",
+    "picked": "{count, plural, one {Your phone picked # sale} other {Your phone picked # sales}} from the {all} whose buyers allow it.",
+    "line": {
+      "looking": "Sale {number}, {month}",
+      "found": "Sale {number}, {month}: paid from the wallet ending in {end}",
+      "missing": "Sale {number}, {month}: Pi knows no such payment",
+      "unreachable": "Sale {number}, {month}: Pi's server didn't answer"
+    },
+    "allThere": "{count, plural, one {Pi's blockchain has the payment.} other {Pi's blockchain has all # payments, from {wallets, plural, one {# wallet} other {# different wallets}}.}}",
+    "into": "They went to the wallet ending in {end}. Check that you pay {name} at the same one.",
+    "limits": "This shows that the payments happened. That something arrived is each buyer's own word.",
+    "differs": "Your phone counts {count}, and that is not what this record says. Be careful.",
+    "notThere": "At least one payment isn't on Pi's blockchain as this record says. Be careful.",
+    "failed": "Not everything could be checked. Try again in a moment.",
+    "savedTitle": "Compare it with what was saved",
+    "mineThere": "Your answer is on {name}'s record. Your phone checked.",
+    "mineMissing": "Your phone can't find your answer on {name}'s record. Look again in a few minutes. If it's still missing, the record is wrong.",
+    "allow": "Let others check this payment",
+    "allowHint": "They see your wallet address and the amount, not your name. If your own record is public, your wallet can lead to it.",
+    "letCheck": "Let people check my record",
+    "letCheckHint": "Their phone counts your buyers again. For sales whose buyer agrees, they also see the payment on Pi's blockchain, with your wallet address and the amount."
   }
 }

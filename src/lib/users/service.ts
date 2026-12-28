@@ -13,7 +13,15 @@ export async function updateSettings(
   db: Db,
   user: User,
   changes: Partial<
-    Pick<User, "city" | "notifyPayments" | "notifyProblems" | "payoutAddress" | "recordPublicAt">
+    Pick<
+      User,
+      | "city"
+      | "notifyPayments"
+      | "notifyProblems"
+      | "payoutAddress"
+      | "recordPublicAt"
+      | "checkableAt"
+    >
   >,
 ) {
   await db.update(users).set(changes).where(eq(users.id, user.id));
@@ -75,6 +83,10 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
         .set({ buyerWallet: walletMark(wallet) })
         .where(and(eq(trades.buyerId, user.id), eq(trades.buyerWallet, wallet)));
     }
+    await tx
+      .update(trades)
+      .set({ checkSalt: null })
+      .where(or(eq(trades.buyerId, user.id), eq(trades.sellerId, user.id)));
     await tx.update(ratings).set({ note: null }).where(eq(ratings.raterId, user.id));
 
     const own = await tx
@@ -104,6 +116,7 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
         walletAddress: null,
         payoutAddress: null,
         recordPublicAt: null,
+        checkableAt: null,
         locale: null,
         city: null,
         proUntil: null,

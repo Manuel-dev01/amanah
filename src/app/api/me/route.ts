@@ -19,16 +19,19 @@ export interface MySettings {
   notify: { payments: boolean; problems: boolean } | null;
   /** Anyone may see their record, not only people they ask for a payment. */
   recordPublic: boolean;
+  /** Anyone may count it again and look payments up on the blockchain. */
+  checkable: boolean;
 }
 
 const settingsOf = (
-  user: Pick<User, "city" | "notifyPayments" | "notifyProblems" | "recordPublicAt">,
+  user: Pick<User, "city" | "notifyPayments" | "notifyProblems" | "recordPublicAt" | "checkableAt">,
 ): MySettings => ({
   city: user.city,
   notify: notificationsEnabled()
     ? { payments: user.notifyPayments, problems: user.notifyProblems }
     : null,
   recordPublic: user.recordPublicAt !== null,
+  checkable: user.checkableAt !== null,
 });
 
 /** How long the home page waits for the blockchain before showing what we know. */
@@ -75,15 +78,19 @@ const Changes = z.object({
   notifyPayments: z.boolean().optional(),
   notifyProblems: z.boolean().optional(),
   recordPublic: z.boolean().optional(),
+  checkable: z.boolean().optional(),
 });
 
 export const PATCH = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
-  const { recordPublic, ...rest } = await readJson(request, Changes);
+  const { recordPublic, checkable, ...rest } = await readJson(request, Changes);
   const changes = {
     ...rest,
     ...(recordPublic !== undefined && {
       recordPublicAt: recordPublic ? (viewer.recordPublicAt ?? new Date()) : null,
+    }),
+    ...(checkable !== undefined && {
+      checkableAt: checkable ? (viewer.checkableAt ?? new Date()) : null,
     }),
   };
   if (Object.values(changes).some((value) => value !== undefined)) {

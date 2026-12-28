@@ -79,6 +79,8 @@ export const users = pgTable(
     proUntil: ts("pro_until"),
     /** When they chose to show their record to everyone. Null means they haven't. */
     recordPublicAt: ts("record_public_at"),
+    /** When they let people count their record again and look payments up. Off by default. */
+    checkableAt: ts("checkable_at"),
     /** Amanah's own people. Labelled, and never counted on any record. */
     isTeam: boolean("is_team").notNull().default(false),
     /** What to send through Pi's notifications. */
@@ -242,6 +244,8 @@ export const trades = pgTable(
     /** The payment that proves it. One payment can't stand for two trades. */
     givenBackTx: text("given_back_tx").unique(),
     givenBackAt: ts("given_back_at"),
+    /** Set only while the buyer lets others look this payment up. Closes the envelope. */
+    checkSalt: text("check_salt"),
   },
   (t) => [
     index("trades_seller").on(t.sellerId, t.settledAt),

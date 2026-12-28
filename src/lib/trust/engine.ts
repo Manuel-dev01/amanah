@@ -80,6 +80,18 @@ export interface TrustResult {
   sizes: { usual: number; largest: number } | null;
   purchases: number;
   flags: TrustFlag[];
+  /** Each answered sale, and what it did to the number. */
+  verdicts: SaleVerdict[];
+}
+
+export interface SaleVerdict {
+  id: string;
+  /** Whoever counts as its buyer, once accounts and wallets are joined. */
+  buyerId: string;
+  problem: boolean;
+  /** It adds its buyer to `independentCounterparties`. */
+  counts: boolean;
+  why: "small" | "returned" | "circle" | "unlinked" | null;
 }
 
 const FLAG_WEIGHT: Record<FlagCode, number> = {
@@ -436,6 +448,21 @@ export function computeTrust(
         : null,
     purchases: purchases.length,
     flags,
+    verdicts: sales.map((t) => {
+      const why = t.problem
+        ? null
+        : t.returned
+          ? "returned"
+          : !addsBuyer(t)
+            ? "small"
+            : ring.has(t.buyerId)
+              ? "circle"
+              : !t.buyerLinked
+                ? "unlinked"
+                : null;
+      const counts = !t.problem && why === null;
+      return { id: t.id, buyerId: t.buyerId, problem: t.problem, counts, why };
+    }),
   };
 }
 
@@ -444,7 +471,7 @@ export const NO_RECORD = "No buyer has confirmed a sale yet.";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** English sentence for APIs. The app renders its own localised version. */
-export function explain(r: TrustResult): string {
+export function explain(r: Omit<TrustResult, "verdicts">): string {
   if (r.settledTrades === 0) return NO_RECORD;
   const parts = [
     `${plural(r.settledTrades, "sale", "sales")} confirmed by their buyers`,

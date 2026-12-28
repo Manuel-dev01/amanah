@@ -1037,5 +1037,34 @@
     "doneTheirs": "{name} sudah mengembalikan Pi kamu",
     "proof": "Blockchain Pi menunjukkan pembayaran itu.",
     "answer": "Jawab"
+  },
+  "Check": {
+    "title": "Cek sendiri",
+    "body": "Kamu tidak perlu percaya Amanah. HP kamu menghitung ulang jumlah pembelinya, memilih beberapa penjualan secara acak, dan menanyakan ke server Pi sendiri apakah pembayaran-pembayaran itu terjadi.",
+    "start": "Cek sekarang",
+    "busy": "Sedang mengecek",
+    "again": "Cek lagi dengan yang lain",
+    "counted": "{count, plural, =0 {Belum ada pembeli, dihitung ulang di HP kamu.} =1 {# pembeli, dihitung ulang di HP kamu.} other {# pembeli berbeda, dihitung ulang di HP kamu.}}",
+    "noneOpen": "Belum ada pembeli yang mengizinkan orang lain memeriksa pembayaran mereka, jadi tidak ada yang bisa dibuka.",
+    "picked": "{count, plural, other {HP kamu memilih # penjualan}} dari {all} yang pembelinya mengizinkan.",
+    "line": {
+      "looking": "Penjualan {number}, {month}",
+      "found": "Penjualan {number}, {month}: dibayar dari dompet berakhiran {end}",
+      "missing": "Penjualan {number}, {month}: Pi tidak tahu ada pembayaran seperti itu",
+      "unreachable": "Penjualan {number}, {month}: server Pi tidak menjawab"
+    },
+    "allThere": "{count, plural, =1 {Pembayaran itu ada di blockchain Pi.} other {Semua # pembayaran ada di blockchain Pi, dari {wallets, plural, =1 {# dompet} other {# dompet berbeda}}}}",
+    "into": "Pembayaran itu masuk ke dompet berakhiran {end}. Pastikan kamu membayar {name} ke dompet yang sama.",
+    "limits": "Ini menunjukkan bahwa pembayaran itu terjadi. Soal barangnya sampai, itu kata pembeli masing-masing.",
+    "differs": "HP kamu menghitung {count}, dan itu tidak sesuai dengan yang tertulis di catatan ini. Hati-hati.",
+    "notThere": "Setidaknya ada satu pembayaran yang menurut catatan ini ada di blockchain Pi, padahal tidak. Hati-hati.",
+    "failed": "Tidak semua bisa diperiksa. Coba lagi sebentar lagi.",
+    "savedTitle": "Bandingkan dengan yang tersimpan",
+    "mineThere": "Jawabanmu ada di catatan {name}. Ponselmu sudah mengeceknya.",
+    "mineMissing": "Ponselmu tidak menemukan jawabanmu di catatan {name}. Lihat lagi dalam beberapa menit. Kalau masih belum ketemu, catatannya salah.",
+    "allow": "Izinkan orang lain mengecek pembayaran ini",
+    "allowHint": "Mereka melihat alamat dompetmu dan jumlahnya, bukan namamu. Kalau catatanmu sendiri publik, dompetmu bisa mengarah ke catatan itu.",
+    "letCheck": "Izinkan orang mengecek catatanku",
+    "letCheckHint": "Ponsel mereka menghitung ulang jumlah pembelimu. Untuk penjualan yang pembelinya setuju, mereka juga melihat pembayaran di blockchain Pi, dengan alamat dompetmu dan jumlahnya."
   }
 }

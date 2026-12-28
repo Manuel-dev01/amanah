@@ -24,9 +24,11 @@ interface Options {
 
 export function contentSecurityPolicy({ dev, piNetwork }: Options): string {
   // Pi.SmartContract simulates and polls from the browser, where contracts exist.
-  const { rpcUrl } = NETWORKS[piNetwork];
+  const { rpcUrl, horizonUrl } = NETWORKS[piNetwork];
   const connect = [
     ...CONNECT_SRC,
+    // Readers look payments up themselves, at Pi and not with us.
+    horizonUrl,
     ...(rpcUrl ? [rpcUrl] : []),
     ...(dev ? ["ws://localhost:*", "ws://127.0.0.1:*"] : []),
   ];

@@ -1037,5 +1037,34 @@
     "doneTheirs": "{name} don give your Pi back",
     "proof": "Pi blockchain show the payment.",
     "answer": "Answer"
+  },
+  "Check": {
+    "title": "Check am yourself",
+    "body": "You no need to trust Amanah. Your phone go count the buyers again, pick some sales by chance, and ask Pi own server if those payments happen.",
+    "start": "Check now",
+    "busy": "Dey check",
+    "again": "Check again with other people",
+    "counted": "{count, plural, =0 {No buyer yet, your phone don count again.} =1 {# buyer, your phone don count am again.} other {# different buyers, your phone don count dem again.}}",
+    "noneOpen": "No buyer don allow other people to look up dia payment yet, so nothing dey to open.",
+    "picked": "{count, plural, =1 {Your phone don pick # sale} other {Your phone don pick # sales}} from the {all} wey dia buyers allow am.",
+    "line": {
+      "looking": "Sale {number}, {month}",
+      "found": "Sale {number}, {month}: dem pay from the wallet wey end in {end}",
+      "missing": "Sale {number}, {month}: Pi no know any payment like that",
+      "unreachable": "Sale {number}, {month}: Pi own server no answer"
+    },
+    "allThere": "{count, plural, =1 {Pi own blockchain get the payment.} other {Pi own blockchain get all # payments, from {wallets, plural, =1 {# wallet} other {# different wallets}}.}}",
+    "into": "Dem go to the wallet wey end in {end}. Check say you pay {name} to the same wallet.",
+    "limits": "This show say the payments don happen. Say something arrive na each buyer own word.",
+    "differs": "Your phone count {count}, and that no be wetin this record talk. Be careful.",
+    "notThere": "At least one payment no dey on Pi own blockchain as this record talk. Be careful.",
+    "failed": "Dem no fit check everything. Try again small time.",
+    "savedTitle": "Compare am with wetin dem save",
+    "mineThere": "Your answer dey on the record wey {name} get. Your phone check am.",
+    "mineMissing": "Your phone no fit find your answer on the record wey {name} get. Look again in a few minutes. If e still no dey, the record wrong.",
+    "allow": "Make others check this payment",
+    "allowHint": "Dem dey see your wallet address and the amount, not your name. If your own record dey public, your wallet fit lead to am.",
+    "letCheck": "Make people check my record",
+    "letCheckHint": "Their phone dey count your buyers again. For sales wey the buyer gree, dem also dey see the payment on the blockchain wey Pi get, with your wallet address and the amount."
   }
 }

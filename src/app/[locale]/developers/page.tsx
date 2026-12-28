@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/prose";
+import { Link } from "@/i18n/navigation";
 import { pageLocale } from "@/i18n/page";
 import { PI_NETWORK } from "@/lib/pi/network";
 import { hostUrl, siteUrl } from "@/lib/site";
@@ -72,6 +73,22 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
         in Pi, never exact sums, and is null until three buyers count. After a reported problem,{" "}
         <code>latestProblem</code> has <code>at</code>, <code>reason</code>, <code>state</code> and{" "}
         <code>givenBack</code>.
+      </p>
+
+      <h2>Count a record again</h2>
+      <pre tabIndex={0}>
+        <code>{`GET ${base}/api/v1/sales/{username}
+GET ${base}/api/v1/sales/{username}?open={key},{key}`}</code>
+      </pre>
+      <p>
+        For sellers who allow it (<code>checkable</code> is true). The first answer lists every sale
+        that its buyer spoke for: a <code>key</code>, the month, <code>said</code>, whether it{" "}
+        <code>counts</code>, and a <code>buyer</code> code that works only within this record.
+        Different codes among the sales that count make <code>independentCounterparties</code>.{" "}
+        <code>sealed</code> is a hash of the payment, for buyers who let others check it. Pick up to
+        five keys <em>after</em> you have the list, open them, compare the hashes, and look the
+        payments up at Pi. The page at <code>/u/{"{username}"}</code> does this on the reader&apos;s
+        own phone.
       </p>
 
       {terms && (
@@ -175,6 +192,9 @@ Authorization: Bearer amn_...
       <p>
         Errors are JSON with a stable <code>reason</code>, such as <code>user_not_found</code>,{" "}
         <code>record_private</code> or <code>rate_limited</code>.
+      </p>
+      <p>
+        <Link href="/evidence">What has really run on this site, and how to check it</Link>
       </p>
     </Prose>
   );

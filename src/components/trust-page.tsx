@@ -5,6 +5,7 @@ import { CheckRecord } from "./check-record";
 import { ProblemSign } from "./icons";
 import { PayFromPage } from "./pay-from-page";
 import { Face, People } from "./people";
+import { Recount } from "./recount";
 import { RememberInvite } from "./remember-invite";
 import { GivenBack, ProblemLine, RecordNotes, TrustSentence, Who } from "./record";
 import { getPathname, Link } from "@/i18n/navigation";
@@ -48,6 +49,7 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
   const t = await getTranslations("Trust");
   const signIn = await getTranslations("SignIn");
   const format = await getFormatter();
+  const check = await getTranslations("Check");
   const { username: name, independentCounterparties: people, latestProblem } = trust;
   const url = siteUrl() + getPathname({ locale, href: `/u/${name}` });
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "long" });
@@ -133,9 +135,11 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
           {trust.canBePaid && <p className="max-w-[40em] text-lg font-bold">{t("payOnly")}</p>}
           <p className="text-soft text-sm">{t("since", { date: date(trust.memberSince) })}</p>
         </section>
+        {trust.checkable && <Recount name={name} />}
         {trust.canCheck && (
           <CheckRecord
             name={name}
+            title={trust.checkable ? check("savedTitle") : undefined}
             now={{ people, trades: trust.settledTrades, problems: trust.problems }}
           />
         )}

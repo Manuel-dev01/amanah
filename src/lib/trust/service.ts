@@ -67,6 +67,8 @@ export interface PublicTrust {
   explanation: string;
   /** Percentile by who trusts whom, 0 to 100. Null until there's enough data. */
   networkRank: number | null;
+  /** They let anyone count the record again and look payments up. */
+  checkable: boolean;
   computedAt: string | null;
 }
 
@@ -311,6 +313,7 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     latestProblem: stored?.problems ? await latestProblem(db, user.id) : null,
     explanation: stored?.explanation ?? NO_RECORD,
     networkRank: stored?.networkRank ?? null,
+    checkable: user.checkableAt !== null && user.recordPublicAt !== null,
     computedAt: stored?.computedAt.toISOString() ?? null,
   };
 }

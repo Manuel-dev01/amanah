@@ -14,9 +14,11 @@ import { Button } from "./ui/button";
 export function CheckRecord({
   name,
   now,
+  title,
 }: {
   name: string;
   now: { people: number; trades: number; problems: number };
+  title?: string;
 }) {
   const t = useTranslations("Trust");
   const format = useFormatter();
@@ -36,7 +38,7 @@ export function CheckRecord({
   const done = typeof state === "object" ? state : null;
   return (
     <section className="page flex flex-col items-start gap-2.5">
-      <h2 className="text-3xl">{t("checkTitle")}</h2>
+      <h2 className="text-3xl">{title ?? t("checkTitle")}</h2>
       <p className="max-w-[40em] text-lg text-pretty">{t("checkBody", { name })}</p>
       <div role="status" className="max-w-[40em]">
         {done?.matches && (

@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
 import { useErrorText } from "@/lib/client/use-error-text";
 import type { TradeDetail } from "@/lib/trades/service";
+import { AllowCheck } from "./allow-check";
 import { AskBuyer } from "./ask-buyer";
 import { rowClass, Screen } from "./frame";
 import { GiveBack } from "./give-back";
@@ -252,6 +253,7 @@ function Payment({
             trade.counts &&
             trade.buyerLinked &&
             !trade.leftOut && <p>{t("joined", { name })}</p>}
+          <AllowCheck trade={trade} send={send} />
           {trade.feedbackOpen && (
             <div className="flex flex-col items-start">
               <Button

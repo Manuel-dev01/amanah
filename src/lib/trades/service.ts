@@ -51,6 +51,11 @@ export interface TradeDetail {
   onRecord: boolean;
   /** Whether and how the seller gives the Pi back. Null when it's not about that. */
   giveBack: GiveBack | null;
+  /**
+   * The seller lets people check their record, and this buyer said it arrived.
+   * `allowed` is whether others may look up this payment. Null for everyone else.
+   */
+  check: { allowed: boolean } | null;
   dispute: {
     status: "open" | "reviewing" | "resolved";
     withdrawn: boolean;
@@ -167,6 +172,15 @@ export async function tradeDetail(
     myRating: ratingBy(viewer.id),
     onRecord,
     giveBack: giveBackOf(trade, { role, troubled }),
+    check:
+      role === "buyer" &&
+      otherId !== viewer.id &&
+      !onRecord &&
+      ratingBy(viewer.id) === "good" &&
+      other?.checkableAt &&
+      other.recordPublicAt
+        ? { allowed: trade.checkSalt !== null }
+        : null,
     dispute: dispute
       ? {
           status: dispute.status,

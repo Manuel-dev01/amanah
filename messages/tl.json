@@ -1037,5 +1037,34 @@
     "doneTheirs": "Ibinalik ni {name} ang Pi mo",
     "proof": "Ipinapakita ng blockchain ng Pi ang bayad.",
     "answer": "Sagutin"
+  },
+  "Check": {
+    "title": "I-check mo mismo",
+    "body": "Hindi mo kailangang magtiwala sa Amanah. Binibilang ulit ng phone mo ang mga buyer, pumipili ng ilang sale nang random, at tinatanong ang sariling server ng Pi kung nangyari ang mga payment na iyon.",
+    "start": "I-check ngayon",
+    "busy": "Nagche-check",
+    "again": "I-check ulit sa iba",
+    "counted": "{count, plural, =0 {Wala pang buyer, binilang ulit sa phone mo.} =1 {# buyer, binilang ulit sa phone mo.} other {# magkakaibang buyer, binilang ulit sa phone mo.}}",
+    "noneOpen": "Wala pang buyer na pumapayag na tingnan ng iba ang payment niya, kaya walang puwedeng buksan.",
+    "picked": "{count, plural, =1 {Pumili ang phone mo ng # sale} other {Pumili ang phone mo ng # sales}} mula sa {all} na sale na pinapayagan ng mga buyer.",
+    "line": {
+      "looking": "Sale {number}, {month}",
+      "found": "Sale {number}, {month}: bayad mula sa wallet na nagtatapos sa {end}",
+      "missing": "Sale {number}, {month}: hindi alam ng Pi ang ganoong payment",
+      "unreachable": "Sale {number}, {month}: hindi sumagot ang server ng Pi"
+    },
+    "allThere": "{count, plural, =1 {Nasa blockchain ng Pi ang payment.} other {Nasa blockchain ng Pi ang lahat ng # payment, mula sa {wallets, plural, =1 {# wallet} other {# magkakaibang wallet}}.}}",
+    "into": "Napunta sila sa wallet na nagtatapos sa {end}. I-check mo na magbabayad ka kay {name} sa parehong wallet.",
+    "limits": "Ipinapakita nito na nangyari ang mga payment. Ang sinasabi na may dumating ay salita lang ng bawat buyer.",
+    "differs": "Binibilang ng phone mo ang {count}, at hindi iyon ang sinasabi ng record na ito. Mag-ingat ka.",
+    "notThere": "May kahit isang payment na wala sa blockchain ng Pi gaya ng sinasabi ng record na ito. Mag-ingat ka.",
+    "failed": "Hindi lahat ay na-check. Subukan ulit maya-maya.",
+    "savedTitle": "Ihambing ito sa na-save",
+    "mineThere": "Nasa record ni {name} ang sagot mo. Nag-check ang phone mo.",
+    "mineMissing": "Hindi makita ng phone mo ang sagot mo sa record ni {name}. Tingnan ulit pagkalipas ng ilang minuto. Kung wala pa rin ito, mali ang record.",
+    "allow": "Hayaang i-check ng iba ang bayad na ito",
+    "allowHint": "Nakikita nila ang wallet address mo at ang amount, hindi ang pangalan mo. Kung public ang record mo, puwedeng magturo sa record mo ang wallet mo.",
+    "letCheck": "Hayaang i-check ng mga tao ang record ko",
+    "letCheckHint": "Binibilang ulit ng phone nila ang mga buyer mo. Para sa mga sale kung saan pumayag ang buyer, nakikita rin nila ang bayad sa blockchain ng Pi, kasama ang wallet address mo at ang amount."
   }
 }

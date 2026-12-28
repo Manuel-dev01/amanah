@@ -88,6 +88,7 @@ async function main() {
         memo: memoFor(shortCode),
         settledAt,
         buyerLinked: buyer.walletAddress !== null,
+        checkSalt: arrived && n % 3 > 0 ? sha(`salt ${id}`).toString("hex").slice(0, 32) : null,
       })
       .returning();
     if (arrived) {
@@ -98,7 +99,8 @@ async function main() {
     return created;
   };
 
-  const amina = await addUser("amina_stores", { city: "Lagos" });
+  // Lets people check her record. Two in three of her buyers allow it too.
+  const amina = await addUser("amina_stores", { city: "Lagos", checkableAt: new Date(now) });
   const tunde = await addUser("tunde_buys", { city: "Ibadan" });
   const linh = await addUser("linh_shop", { city: "Hanoi", locale: "vi" });
   await addUser("new_pioneer", {

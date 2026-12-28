@@ -1037,5 +1037,34 @@
     "doneTheirs": "{name} đã trả lại Pi cho bạn",
     "proof": "Chuỗi khối của Pi cho thấy khoản thanh toán.",
     "answer": "Trả lời"
+  },
+  "Check": {
+    "title": "Tự bạn kiểm tra",
+    "body": "Bạn không cần tin Amanah. Điện thoại của bạn đếm lại người mua, chọn ngẫu nhiên vài lần bán và hỏi máy chủ của chính Pi xem các khoản thanh toán đó có xảy ra không.",
+    "start": "Kiểm tra ngay",
+    "busy": "Đang kiểm tra",
+    "again": "Kiểm tra lại với người khác",
+    "counted": "{count, plural, =0 {Chưa có người mua nào, đã đếm lại trên điện thoại của bạn.} other {# người mua khác nhau, đã đếm lại trên điện thoại của bạn.}}",
+    "noneOpen": "Chưa có người mua nào cho phép người khác tra cứu khoản thanh toán của họ, nên không có gì để mở.",
+    "picked": "{count, plural, other {Điện thoại của bạn đã chọn # lần bán}} trong số {all} lần bán mà người mua cho phép.",
+    "line": {
+      "looking": "Lần bán {number}, {month}",
+      "found": "Lần bán {number}, {month}: đã thanh toán từ ví kết thúc bằng {end}",
+      "missing": "Lần bán {number}, {month}: Pi không biết khoản thanh toán nào như vậy",
+      "unreachable": "Lần bán {number}, {month}: máy chủ của Pi không trả lời"
+    },
+    "allThere": "{count, plural, other {Chuỗi khối của Pi có tất cả # khoản thanh toán, từ {wallets, plural, other {# ví khác nhau}}.}}",
+    "into": "Chúng đã vào ví kết thúc bằng {end}. Hãy kiểm tra rằng bạn thanh toán cho {name} vào cùng ví đó.",
+    "limits": "Điều này cho thấy các khoản thanh toán đã xảy ra. Việc hàng đã đến là lời của chính từng người mua.",
+    "differs": "Điện thoại của bạn đếm được {count}, và đó không phải là điều bản ghi này nói. Hãy cẩn thận.",
+    "notThere": "Ít nhất một khoản thanh toán không có trên chuỗi khối của Pi như bản ghi này nói. Hãy cẩn thận.",
+    "failed": "Không thể kiểm tra hết mọi thứ. Hãy thử lại sau một chút.",
+    "savedTitle": "So sánh với thông tin đã lưu",
+    "mineThere": "Câu trả lời của bạn có trong hồ sơ của {name}. Điện thoại của bạn đã kiểm tra.",
+    "mineMissing": "Điện thoại của bạn không tìm thấy câu trả lời của bạn trong hồ sơ của {name}. Hãy xem lại sau vài phút. Nếu vẫn không thấy, hồ sơ đó sai.",
+    "allow": "Cho phép người khác kiểm tra khoản thanh toán này",
+    "allowHint": "Họ thấy địa chỉ ví của bạn và số tiền, không thấy tên bạn. Nếu hồ sơ của chính bạn được công khai, ví của bạn có thể dẫn đến hồ sơ đó.",
+    "letCheck": "Cho phép người khác kiểm tra hồ sơ của tôi",
+    "letCheckHint": "Điện thoại của họ đếm lại số người mua của bạn. Với những lần bán mà người mua đồng ý, họ cũng thấy khoản thanh toán trên blockchain của Pi, cùng với địa chỉ ví của bạn và số tiền."
   }
 }

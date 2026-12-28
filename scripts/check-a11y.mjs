@@ -69,6 +69,7 @@ const SCREENS = [
   ["unknown person", "/u/nobody_here", null],
   ["unknown page", "/nothing/here", null],
   ["developers", "/developers", null],
+  ["evidence", "/evidence", null],
   ["privacy", "/privacy", null],
   ["terms", "/terms", null],
   ["signed out", "/receive", null],
