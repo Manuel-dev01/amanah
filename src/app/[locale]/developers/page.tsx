@@ -59,8 +59,11 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
         )}
         Someone with no trades is unknown, not untrustworthy. <code>canBePaid</code> is false until
         the person adds a wallet. Someone who keeps their record private gives{" "}
-        <code>record_private</code>. After a reported problem, <code>latestProblem</code> has{" "}
-        <code>at</code>, <code>reason</code> and <code>state</code>.
+        <code>record_private</code>. <code>problems</code> counts different buyers who reported one.
+        Two kinds of sale never add a buyer: <code>smallSales</code>, under 0.1 Pi, and{" "}
+        <code>returnedSales</code>, where the blockchain shows about the same Pi going from the
+        seller&apos;s wallet to the buyer&apos;s within 30 days. After a reported problem,{" "}
+        <code>latestProblem</code> has <code>at</code>, <code>reason</code> and <code>state</code>.
       </p>
 
       {terms && (
