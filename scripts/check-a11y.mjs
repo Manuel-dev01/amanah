@@ -64,6 +64,7 @@ const SCREENS = [
   ],
   ["record, private", "/u/no_wallet", null],
   ["pay from page", "/u/amina_stores/pay", null],
+  ["item page", "@item", null],
   ["join", "/join/amina_stores", null],
   ["unknown person", "/u/nobody_here", null],
   ["unknown page", "/nothing/here", null],
@@ -247,7 +248,11 @@ const WIDE = `
 async function check({ run, open }, [name, address, who, before]) {
   const key = JSON.stringify("amanah.dev-persona");
   await run(who ? `localStorage.setItem(${key}, "${who}")` : `localStorage.clear()`);
-  if (address === "@trade") {
+  if (address === "@item") {
+    const headers = { "x-amanah-dev-persona": "amina_stores" };
+    const { items } = await (await fetch(`${BASE}/api/listings`, { headers })).json();
+    await open(`${prefix}/l/${items[0].id}`);
+  } else if (address === "@trade") {
     await open(`${prefix}/`);
     const link = await run(
       `return document.querySelector('main a[href*="/trades/"]')?.getAttribute("href")`,

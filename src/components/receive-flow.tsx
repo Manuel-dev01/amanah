@@ -36,6 +36,9 @@ interface Draft {
   item: string;
 }
 
+/** More than the hour that a code on the screen gets. */
+const LINK_NOTE_MS = 2 * 60 * 60_000;
+
 /** Kept in the address, so a reload or a visit from the home page finds it again. */
 function rememberOpen(id: string | null) {
   const url = new URL(window.location.href);
@@ -286,21 +289,25 @@ function ShowCode({
       </Screen>
     );
   }
-  return <Code intent={intent} lost={lost} onBack={onChange} />;
+  return <Code intent={intent} lost={lost} onBack={onChange} onKept={check} />;
 }
 
 function Code({
   intent,
   lost,
   onBack,
+  onKept,
 }: {
   intent: IntentView;
   /** The last few looks at the server failed. */
   lost: boolean;
   onBack: () => void;
+  /** The request now lasts longer. */
+  onKept: () => Promise<unknown>;
 }) {
   const t = useTranslations("Receive");
   const common = useTranslations("Common");
+  const format = useFormatter();
   const online = useOnline() && !lost;
   const router = useRouter();
   const [closing, setClosing] = useState(false);
@@ -308,6 +315,24 @@ function Code({
   const url = `${publicOrigin()}/i/${intent.id}`;
   const stage = online ? (intent.buyer?.stage ?? "waiting") : "cantSee";
   const name = intent.buyer?.name ?? t("aBuyer");
+
+  /** Read once per change: a clock that ticks here would help nobody. */
+  const until = new Date(intent.expiresAt);
+  const [soon] = useState(() => Date.now() + LINK_NOTE_MS);
+  const lasts = until.getTime() > soon;
+
+  function sendLink() {
+    // Both at once: the share sheet only opens right after a tap.
+    const kept = api(`/api/intents/${intent.id}`, { method: "PATCH" });
+    shareText(t("title"), t("linkText", { amount: intent.amount, url })).then(
+      (how) => how === "copied" && say(common("linkCopied")),
+      () => say(common("copyFailed")),
+    );
+    kept.then(onKept).catch((failure) => {
+      console.warn("[receive]", failure);
+      say(t("linkHour"));
+    });
+  }
 
   /** Closes it for new buyers. A payment already on its way still arrives. */
   async function cancel() {
@@ -329,15 +354,7 @@ function Code({
       onBack={onBack}
       actions={
         <div className="pair">
-          <Button
-            variant="outline"
-            onClick={() =>
-              shareText(t("title"), t("linkText", { amount: intent.amount, url })).then(
-                (how) => how === "copied" && say(common("linkCopied")),
-                () => say(common("copyFailed")),
-              )
-            }
-          >
+          <Button variant="outline" onClick={sendLink}>
             {t("sendLink")}
           </Button>
           <Button variant="link" onClick={cancel} disabled={closing}>
@@ -361,6 +378,22 @@ function Code({
           {t(stage, { name })}
         </p>
       </div>
+      {lasts && (
+        <Notice>
+          <b>
+            {t("linkUntil", {
+              when: format.dateTime(until, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                hour: "numeric",
+                minute: "2-digit",
+              }),
+            })}
+          </b>{" "}
+          {t("linkOne")}
+        </Notice>
+      )}
       {online ? (
         <p className="text-sm">{t("handOver")}</p>
       ) : (

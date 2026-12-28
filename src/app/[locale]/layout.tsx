@@ -6,6 +6,7 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { PiBoot } from "@/components/pi-boot";
 import { TestStrip } from "@/components/test-strip";
 import { routing } from "@/i18n/routing";
+import { generalPicture } from "@/lib/general-picture";
 import { hostUrl } from "@/lib/site";
 import "../globals.css";
 
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
     title: { default: t("title"), template: "%s · Amanah" },
     description: t("description"),
     applicationName: "Amanah",
+    ...generalPicture(locale),
   };
 }
 

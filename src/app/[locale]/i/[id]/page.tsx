@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { PayFlow } from "@/components/pay-flow";
 import { RememberInvite } from "@/components/remember-invite";
@@ -8,14 +7,14 @@ import { pageLocale } from "@/i18n/page";
 import { getDb } from "@/lib/db";
 import { isIntentId } from "@/lib/intents/codes";
 import { getIntent } from "@/lib/intents/service";
+import { requestPreview } from "@/lib/link-previews";
 import { viewIntent } from "@/lib/intents/view";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/i/[id]">): Promise<Metadata> {
   const locale = await pageLocale(params);
-  const t = await getTranslations({ locale, namespace: "Pay" });
-  return { title: t("title"), robots: { index: false } };
+  return requestPreview(locale, (await params).id);
 }
 
 export default async function IntentPage({ params }: PageProps<"/[locale]/i/[id]">) {

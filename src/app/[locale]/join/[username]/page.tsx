@@ -5,12 +5,13 @@ import { JoinButton } from "@/components/join";
 import { Face, People } from "@/components/people";
 import { RememberInvite } from "@/components/remember-invite";
 import { ProblemLine, Who } from "@/components/record";
-import { loadTrust } from "@/components/trust-page";
 import { getPathname, Link } from "@/i18n/navigation";
 import { pageLocale } from "@/i18n/page";
+import { invitePreview } from "@/lib/link-previews";
 import { INVITE_DAYS } from "@/lib/invites/terms";
 import { paymentsOpen } from "@/lib/payments/service";
 import { siteUrl } from "@/lib/site";
+import { loadTrust } from "@/lib/trust/public-page";
 
 /** Where an invite link leads. Works signed out, in any browser. */
 export const dynamic = "force-dynamic";
@@ -20,18 +21,7 @@ const nameIn = async (params: Props["params"]) => decodeURIComponent((await para
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await pageLocale(params);
-  const t = await getTranslations({ locale, namespace: "Invite" });
-  const trust = await loadTrust(await nameIn(params));
-  if (!trust) return { robots: { index: false } };
-  const title = t("joinTitle", { name: trust.username });
-  const about = { title, description: t("joinBody"), robots: { index: false } };
-  if (trust.hidden) return about;
-  const image = `/api/card/${encodeURIComponent(trust.username)}?locale=${locale}`;
-  return {
-    ...about,
-    openGraph: { title, images: [{ url: image, width: 1080, height: 1080 }] },
-    twitter: { card: "summary_large_image", images: [image] },
-  };
+  return invitePreview(locale, await nameIn(params));
 }
 
 export default async function JoinPage({ params }: Props) {

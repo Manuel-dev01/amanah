@@ -13,6 +13,60 @@ import { ListingReport } from "./listing-report";
 import { PiBrowserSteps } from "./pi-browser-steps";
 import { Button } from "./ui/button";
 
+/** Goes to the pay screen in Pi Browser, or shows the way there. */
+function usePay(username: string) {
+  const router = useRouter();
+  const [outside, setOutside] = useState(false);
+  const steps = useRef<HTMLElement>(null);
+  const [busy, setBusy] = useState(false);
+  async function pay(listing?: string) {
+    setBusy(true);
+    const where = await reachPiBrowser().finally(() => setBusy(false));
+    if (where === "inside") {
+      return router.push(`/u/${username}/pay${listing ? `?listing=${listing}` : ""}`);
+    }
+    if (where === "offered") return;
+    flushSync(() => setOutside(true));
+    steps.current?.focus();
+  }
+  return { pay, busy, outside, steps };
+}
+
+/** The one button on the page of a single thing. */
+export function PayForItem({
+  username,
+  listing,
+  canBePaid,
+  url,
+}: {
+  username: string;
+  listing: ListingView;
+  canBePaid: boolean;
+  url: string;
+}) {
+  const t = useTranslations("Trust");
+  const pay = useTranslations("Pay");
+  const { pay: go, busy, outside, steps } = usePay(username);
+  if (!canBePaid) return <p className="font-semibold">{t("cantPayYet", { name: username })}</p>;
+  return (
+    <>
+      <Button onClick={() => go(listing.id)} disabled={busy}>
+        {pay("payAmount", { amount: listing.price })}
+      </Button>
+      {outside && (
+        <div className="-mx-5 md:mx-0">
+          <PiBrowserSteps
+            ref={steps}
+            title={t("onlyPi")}
+            last={t("onlyPi3", { name: username })}
+            url={url}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * Everything on a trust page that leads to paying. Paying needs Pi Browser: on
  * PiNet, Pi offers the download itself, and any other browser gets the steps.
@@ -33,22 +87,9 @@ export function PayFromPage({
 }) {
   const t = useTranslations("Trust");
   const common = useTranslations("Common");
-  const router = useRouter();
-  const [outside, setOutside] = useState(false);
-  const steps = useRef<HTMLElement>(null);
+  const { pay, busy, outside, steps } = usePay(username);
   const [toast, say] = useToast();
-  const [busy, setBusy] = useState(false);
 
-  async function pay(listing?: string) {
-    setBusy(true);
-    const where = await reachPiBrowser().finally(() => setBusy(false));
-    if (where === "inside") {
-      return router.push(`/u/${username}/pay${listing ? `?listing=${listing}` : ""}`);
-    }
-    if (where === "offered") return;
-    flushSync(() => setOutside(true));
-    steps.current?.focus();
-  }
   const share = () =>
     shareText(t("metaTitle", { name: username }), url).then(
       (how) => how === "copied" && say(common("linkCopied")),

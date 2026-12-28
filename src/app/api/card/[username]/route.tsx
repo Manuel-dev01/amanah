@@ -1,80 +1,34 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { ImageResponse } from "next/og";
-import { hasLocale } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { routing } from "@/i18n/routing";
+import { getPathname } from "@/i18n/navigation";
 import { ApiError, handle } from "@/lib/api/errors";
 import { clientIp, enforceLimit } from "@/lib/api/rate-limit";
 import { getViewer } from "@/lib/auth/viewer";
+import {
+  Crowd,
+  DISPLAY,
+  Drawing,
+  fonts,
+  pictureLocale,
+  ProblemBadge,
+  Qr,
+  ROW,
+  SHEET,
+} from "@/lib/card/draw";
 import { getDb } from "@/lib/db";
 import { PI_NETWORK } from "@/lib/pi/network";
-import { drawFace, drawPeople, INK, peopleSvg, type PeopleDrawing } from "@/lib/people";
+import { drawFace, INK } from "@/lib/people";
+import { siteUrl } from "@/lib/site";
 import { findUserByUsername, publicTrust } from "@/lib/trust/service";
 
 const SIZE = 1080;
 const EDGE = 60;
 
-/**
- * Each font comes in three files by alphabet, so all three are listed. The
- * Playpen ones have their GSUB table removed, because Satori can't read it.
- */
-const PARTS = ["latin", "latin-ext", "vietnamese"];
-const FACES = [
-  { family: "Onest", file: "onest", weight: 500 },
-  { family: "Onest", file: "onest", weight: 700 },
-  { family: "Playpen", file: "playpen", weight: 800 },
-] as const;
-const stack = (family: string) => PARTS.map((part) => `${family}-${part}`).join(", ");
-const DISPLAY = { fontFamily: stack("Playpen"), fontWeight: 800, letterSpacing: "-0.01em" };
-
-const fonts = Promise.all(
-  FACES.flatMap(({ family, file, weight }) =>
-    PARTS.map(async (part) => ({
-      name: `${family}-${part}`,
-      weight,
-      data: await readFile(
-        path.join(process.cwd(), "src/assets/fonts", `${file}-${part}-${weight}.woff`),
-      ),
-    })),
-  ),
-);
-fonts.catch(() => {}); // Reported when a request awaits it.
-
-function Drawing({ drawing, width }: { drawing: PeopleDrawing; width: number }) {
-  const [, , boxWidth, boxHeight] = drawing.viewBox.split(" ").map(Number);
-  const svg = Buffer.from(peopleSvg(drawing)).toString("base64");
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- rendered by Satori
-    <img
-      alt=""
-      width={width}
-      height={Math.round((width * boxHeight) / boxWidth)}
-      src={`data:image/svg+xml;base64,${svg}`}
-    />
-  );
-}
-
-/** The widest row that still leaves room for every row. */
-function crowd(count: number, problems: number) {
-  const width = SIZE - 2 * 44;
-  const height = 480;
-  const all = count + problems;
-  for (let perRow = Math.min(8, Math.max(all, 3)); ; perRow++) {
-    const drawing = drawPeople(all, { perRow, width, problems, maxRadius: 58 });
-    if (drawing.height <= height || perRow >= 14)
-      return <Drawing drawing={drawing} width={width} />;
-  }
-}
-
 /** The image sellers post in WhatsApp and Facebook groups. */
 export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/[username]">) => {
   await enforceLimit(`card:${clientIp(request)}`, 30, 60);
   const { username } = await ctx.params;
-  const requested = new URL(request.url).searchParams.get("locale");
-  const wanted = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
-  // Satori can't join Hindi letters and vowel marks, so that card is in English.
-  const locale = wanted === "hi" ? "en" : wanted;
+  const locale = pictureLocale(request);
 
   const db = await getDb();
   const user = await findUserByUsername(db, username);
@@ -92,24 +46,11 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
   const status = common(trust.walletLinked ? "walletLinked" : "walletNotLinked");
   const headline = fresh ? t("newTitle") : t("people", { count });
   const figures = { trades: trust.settledTrades, days: trust.daysActive };
-  const row = { display: "flex", alignItems: "center" } as const;
+  const url = siteUrl() + getPathname({ locale, href: `/u/${trust.username}` });
 
   return new ImageResponse(
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        background: "#ffffff",
-        color: "#14204f",
-        fontFamily: stack("Onest"),
-        fontWeight: 500,
-        fontSize: 36,
-        lineHeight: 1.22,
-      }}
-    >
-      <div style={{ ...row, padding: `44px ${EDGE}px 0` }}>
+    <div style={SHEET}>
+      <div style={{ ...ROW, padding: `44px ${EDGE}px 0` }}>
         <div
           style={{
             display: "flex",
@@ -123,18 +64,19 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
         >
           <Drawing drawing={drawFace(trust.username)} width={118} />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", marginLeft: 28 }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, margin: "0 28px" }}>
           <div style={{ ...DISPLAY, fontSize: trust.username.length > 20 ? 40 : 58 }}>
             {trust.username}
           </div>
           <div>{trust.city ? common("cityLine", { status, city: trust.city }) : status}</div>
         </div>
+        <Qr value={url} size={170} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", padding: `16px ${EDGE}px 0` }}>
         <div style={{ ...DISPLAY, fontSize: headline.length > 26 ? 54 : 64, textWrap: "balance" }}>
           {headline}
         </div>
-        <div>
+        <div style={{ textWrap: "balance" }}>
           {fresh
             ? t("newShort")
             : trust.cities > 0
@@ -142,33 +84,17 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
               : t("sentence", figures)}
         </div>
       </div>
-      <div style={{ ...row, flex: 1, justifyContent: "center" }}>
-        {crowd(count, trust.problems)}
+      <div style={{ ...ROW, flex: 1, justifyContent: "center" }}>
+        <Crowd count={count} problems={trust.problems} width={SIZE - 2 * 44} height={470} />
       </div>
       {trust.problems > 0 && (
-        <div style={{ ...row, justifyContent: "center", padding: `0 ${EDGE}px 24px` }}>
-          <div
-            style={{
-              ...row,
-              background: "#ffeae5",
-              color: INK.problem,
-              borderRadius: 24,
-              padding: "12px 26px 12px 16px",
-              fontSize: 38,
-              fontWeight: 700,
-            }}
-          >
-            <svg width="52" height="52" viewBox="0 0 24 24" style={{ marginRight: 18 }}>
-              <rect width="24" height="24" rx="3" fill={INK.problem} />
-              <path d="M10.4 4.5h3.2v9.5h-3.2zM10.4 16.5h3.2v3h-3.2z" fill="#ffffff" />
-            </svg>
-            {t("problems", { count: trust.problems })}
-          </div>
+        <div style={{ ...ROW, justifyContent: "center", padding: `0 ${EDGE}px 24px` }}>
+          <ProblemBadge>{t("problems", { count: trust.problems })}</ProblemBadge>
         </div>
       )}
       <div
         style={{
-          ...row,
+          ...ROW,
           justifyContent: "space-between",
           background: INK.line,
           color: "#ffffff",

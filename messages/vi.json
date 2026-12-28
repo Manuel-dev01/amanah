@@ -1,7 +1,10 @@
 {
   "Meta": {
     "title": "Amanah: biết rõ bạn đang giao dịch với ai",
-    "description": "Trả tiền trực tiếp cho người khác bằng Pi, và xem các lần bán trước của họ ra sao. Hồ sơ của người bán chỉ tăng khi người mua nói đã nhận được hàng."
+    "description": "Trả tiền trực tiếp cho người khác bằng Pi, và xem các lần bán trước của họ ra sao. Hồ sơ của người bán chỉ tăng khi người mua nói đã nhận được hàng.",
+    "picture": "Kiểm tra trước khi bạn gửi Pi.",
+    "pictureBody": "Xem các lần bán trước của một người diễn ra thế nào. Hồ sơ chỉ được ghi thêm khi người mua nói hàng đã đến.",
+    "pictureFoot": "Đọc miễn phí. Không cần đăng nhập."
   },
   "Nav": {
     "label": "Chính",
@@ -275,7 +278,12 @@
     "range": "từ {from} đến {to} Pi",
     "rangeOver": "hơn {from} Pi",
     "sizes": "Cỡ thường gặp của một lần bán: {usual}. Lớn nhất: {largest}.",
-    "sizesSame": "Cỡ thường gặp của một lần bán: {usual}."
+    "sizesSame": "Cỡ thường gặp của một lần bán: {usual}.",
+    "openPi": "Mở trong Pi Browser",
+    "scanPi": "Dùng camera điện thoại của bạn để quét mã này.",
+    "openPiStuck": "Nó không mở được trong Pi Browser sao?",
+    "wroteThis": "{name} đã viết nội dung này. Amanah chưa xem món hàng.",
+    "wholeRecord": "Xem toàn bộ hồ sơ của {name}"
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -300,7 +308,7 @@
     "offline": "Người mua vẫn quét được. Nhưng bạn chỉ thấy Đã trả khi có mạng lại. Hãy đợi trước khi giao hàng.",
     "handOver": "Chỉ giao hàng khi màn hình này hiện Đã trả.",
     "sendLink": "Gửi liên kết",
-    "linkText": "Trả tôi {amount} Pi qua Amanah. Hãy xem hồ sơ của tôi trước: {url}",
+    "linkText": "Trả cho tôi {amount} Pi trên Amanah. Hãy xem hồ sơ của tôi trước. Liên kết này dành cho một người mua và dùng được trong 3 ngày: {url}",
     "cancel": "Hủy",
     "paidFrom": "{amount} Pi từ {name}",
     "repeat": "{name} đã từng mua của bạn, nên con số này giữ nguyên.",
@@ -327,7 +335,10 @@
     "offerFrom": "Từ ví",
     "offerWhen": "Đã đến",
     "offerYes": "Đúng, {name} đã trả khoản này",
-    "offerNo": "Không, không phải từ họ"
+    "offerNo": "Không, không phải từ họ",
+    "linkUntil": "Liên kết dùng được đến {when}.",
+    "linkOne": "Liên kết này dành cho một người mua. Nếu bán cho một nhóm, hãy đăng món hàng từ mục Những thứ tôi bán thay vào đó.",
+    "linkHour": "Liên kết chỉ dùng được trong một giờ. Hãy thử lại để kéo dài thời hạn."
   },
   "Scan": {
     "title": "Quét để trả",
@@ -440,7 +451,9 @@
     "biggerTitle": "Lớn hơn mọi lần bán cho đến nay.",
     "biggerBody": "Ở đây chưa có người mua nào được xác nhận đã trả cho {name} nhiều hơn {most, number} Pi. Hãy bắt đầu với số tiền ít hơn nếu bạn có thể, hoặc trả tiền khi bạn đã có hàng trong tay.",
     "filledSafe": "Chỉ nhập khi địa chỉ ở trên cùng đúng là wallet.pinet.com. Địa chỉ ví của {name} kết thúc bằng {end}.",
-    "filledAsks": "Pi Wallet yêu cầu cụm mật khẩu ví của bạn."
+    "filledAsks": "Pi Wallet yêu cầu cụm mật khẩu ví của bạn.",
+    "linkTitle": "Trả cho {name} {amount} Pi",
+    "linkBody": "Xem hồ sơ của {name} trước khi bạn trả tiền."
   },
   "Shield": {
     "title": "Lá chắn lừa đảo",
@@ -785,7 +798,14 @@
     "backToThings": "Quay lại hàng tôi bán",
     "hidden": "Đã ẩn vì có một số người báo cáo. Chỉ bạn mới thấy nó ở đây.",
     "rules": "Một số thứ không thể bán ở đây. Xem điều khoản.",
-    "publishedPrivate": "{title} đã được lưu, với giá {amount} Pi. Chưa ai khác có thể thấy nó, vì hồ sơ của bạn đang riêng tư. Hãy làm hồ sơ của bạn công khai ở trang tiếp theo."
+    "publishedPrivate": "{title} đã được lưu, với giá {amount} Pi. Chưa ai khác có thể thấy nó, vì hồ sơ của bạn đang riêng tư. Hãy làm hồ sơ của bạn công khai ở trang tiếp theo.",
+    "postThis": "Đăng bài này",
+    "post": "Đăng {title}",
+    "postTitle": "Đăng ở nơi bạn bán hàng",
+    "postAlt": "Ảnh của {title} với giá {amount} Pi, kèm tên của bạn, hồ sơ của bạn và mã QR.",
+    "postText": "{title}, {amount} Pi. Xem lịch sử giao dịch của tôi, rồi trả tiền cho tôi trên Amanah: {url}",
+    "postEach": "Phù hợp cho nhóm: mỗi người mở nó đều nhận được yêu cầu thanh toán riêng.",
+    "postFoot": "Quét để xem lịch sử giao dịch của tôi và trả tiền"
   },
   "Notify": {
     "trade_received": {
@@ -883,7 +903,7 @@
     "checkOne": "Kiểm tra một người bán trước khi trả tiền.",
     "footer": "Amanah là ứng dụng độc lập, không do Pi Network làm ra hay bảo trợ. Amanah không bao giờ giữ Pi của bạn và không thể hoàn lại khoản đã trả. Amina là một ví dụ.",
     "languages": "Ngôn ngữ",
-    "typeAddress": "Mở Pi Browser và nhập địa chỉ này.",
+    "typeAddress": "Hoặc mở Pi Browser và nhập địa chỉ này:",
     "address": "Địa chỉ của Amanah",
     "close": "Đóng",
     "says": "{name} nói hàng đã đến.",

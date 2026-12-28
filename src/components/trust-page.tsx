@@ -1,6 +1,4 @@
 import "server-only";
-import { cache } from "react";
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { CheckRecord } from "./check-record";
@@ -11,44 +9,8 @@ import { RememberInvite } from "./remember-invite";
 import { ProblemLine, RecordNotes, TrustSentence, Who } from "./record";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { getDb } from "@/lib/db";
-import { listingsOf } from "@/lib/listings/service";
-import { PI_NETWORK } from "@/lib/pi/network";
 import { siteUrl } from "@/lib/site";
-import { proofOf } from "@/lib/trust/anchor";
-import { findUserByUsername, publicTrust } from "@/lib/trust/service";
-
-/** Null when nobody has that name. Only the name of someone who keeps their record private. */
-export const loadTrust = cache(async (username: string) => {
-  const db = await getDb();
-  const user = await findUserByUsername(db, username);
-  if (!user) return null;
-  if (!user.recordPublicAt) return { hidden: true as const, username: user.username };
-  const [trust, listings, proof] = await Promise.all([
-    publicTrust(db, user),
-    listingsOf(db, user.id),
-    proofOf(db, user.id),
-  ]);
-  return { hidden: false as const, ...trust, listings, canCheck: proof !== null };
-});
-
-export async function trustMetadata(locale: Locale, username: string): Promise<Metadata> {
-  const trust = await loadTrust(username);
-  const t = await getTranslations({ locale, namespace: "Trust" });
-  const common = await getTranslations({ locale, namespace: "Common" });
-  if (!trust) return { title: t("notFound"), robots: { index: false } };
-  const title = t("metaTitle", { name: trust.username });
-  if (trust.hidden) return { title, robots: { index: false } };
-  const image = `/api/card/${encodeURIComponent(trust.username)}?locale=${locale}`;
-  return {
-    title,
-    description:
-      t("people", { count: trust.independentCounterparties }) +
-      (PI_NETWORK === "testnet" ? `. ${common("testVersion")}.` : ""),
-    openGraph: { title, images: [{ url: image, width: 1080, height: 1080 }] },
-    twitter: { card: "summary_large_image", images: [image] },
-  };
-}
+import { loadTrust } from "@/lib/trust/public-page";
 
 const HEADLINE = "text-[clamp(2.5rem,7.4vw,5.5rem)] leading-[1.08] text-balance";
 const SENTENCE = "max-w-[44em] text-[clamp(1.125rem,2vw,1.4375rem)] leading-[1.45] text-pretty";

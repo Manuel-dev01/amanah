@@ -1,7 +1,10 @@
 {
   "Meta": {
     "title": "Amanah: know who you're trading with",
-    "description": "Pay people directly in Pi, and see how their earlier sales went. A seller's record grows only when a buyer says it arrived."
+    "description": "Pay people directly in Pi, and see how their earlier sales went. A seller's record grows only when a buyer says it arrived.",
+    "picture": "Check before you send Pi.",
+    "pictureBody": "See how someone's earlier sales went. A record grows only when a buyer says it arrived.",
+    "pictureFoot": "Free to read. No sign-in needed."
   },
   "Nav": {
     "label": "Main",
@@ -275,7 +278,12 @@
     "range": "{from} to {to} Pi",
     "rangeOver": "over {from} Pi",
     "sizes": "Usual size of a sale: {usual}. Largest: {largest}.",
-    "sizesSame": "Usual size of a sale: {usual}."
+    "sizesSame": "Usual size of a sale: {usual}.",
+    "openPi": "Open in Pi Browser",
+    "scanPi": "Scan this with your phone's camera.",
+    "openPiStuck": "Didn't it open in Pi Browser?",
+    "wroteThis": "{name} wrote this. Amanah has not seen the item.",
+    "wholeRecord": "See {name}'s whole record"
   },
   "Receive": {
     "title": "Get paid",
@@ -300,7 +308,7 @@
     "offline": "Your buyer can still scan this. But you can't see Paid until you are back online. Wait before you hand over the goods.",
     "handOver": "Hand over the goods only when this screen says Paid.",
     "sendLink": "Send as link",
-    "linkText": "Pay me {amount} Pi on Amanah. Check my record first: {url}",
+    "linkText": "Pay me {amount} Pi on Amanah. Check my record first. This link is for one buyer and works for 3 days: {url}",
     "cancel": "Cancel",
     "paidFrom": "{amount} Pi from {name}",
     "repeat": "{name} has bought from you before, so the number stays the same.",
@@ -327,7 +335,10 @@
     "offerFrom": "From wallet",
     "offerWhen": "Arrived",
     "offerYes": "Yes, {name} paid this",
-    "offerNo": "No, it's not from them"
+    "offerNo": "No, it's not from them",
+    "linkUntil": "The link works until {when}.",
+    "linkOne": "It is for one buyer. For a group, post the item from Things I sell instead.",
+    "linkHour": "The link works for an hour only. Try again to make it last."
   },
   "Scan": {
     "title": "Scan to pay",
@@ -440,7 +451,9 @@
     "biggerTitle": "Bigger than any sale so far.",
     "biggerBody": "No confirmed buyer has paid {name} more than {most, number} Pi here. Start with less if you can, or pay when you have it in your hands.",
     "filledSafe": "Type it only if the address at the top is exactly wallet.pinet.com. {name}'s wallet address ends in {end}.",
-    "filledAsks": "Pi Wallet asks for your passphrase."
+    "filledAsks": "Pi Wallet asks for your passphrase.",
+    "linkTitle": "Pay {name} {amount} Pi",
+    "linkBody": "See {name}'s record before you pay."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -785,7 +798,14 @@
     "backToThings": "Back to things I sell",
     "hidden": "Hidden, because several people reported it. Only you can see it here.",
     "rules": "Some things can't be sold here. See the terms.",
-    "publishedPrivate": "{title} is saved, at {amount} Pi. Nobody else can see it yet, because your record is private. Make it public on the next page."
+    "publishedPrivate": "{title} is saved, at {amount} Pi. Nobody else can see it yet, because your record is private. Make it public on the next page.",
+    "postThis": "Post this",
+    "post": "Post {title}",
+    "postTitle": "Post it where you sell",
+    "postAlt": "Picture of {title} for {amount} Pi, with your name, your record and a QR code.",
+    "postText": "{title}, {amount} Pi. Check my record, then pay me on Amanah: {url}",
+    "postEach": "Good for groups: everyone who opens it gets their own payment request.",
+    "postFoot": "Scan to see my record and pay"
   },
   "Notify": {
     "trade_received": {
@@ -883,7 +903,7 @@
     "checkOne": "Check one seller before you pay.",
     "footer": "Amanah is an independent app. It is not made or endorsed by Pi Network. It never holds your Pi and can't return a payment. Amina is an example.",
     "languages": "Language",
-    "typeAddress": "Open Pi Browser and type this address.",
+    "typeAddress": "Or open Pi Browser and type this address:",
     "address": "Amanah's address",
     "close": "Close",
     "says": "{name} says it arrived.",

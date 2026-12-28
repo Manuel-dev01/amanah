@@ -24,11 +24,17 @@ const BIG_BUTTON = "min-h-15 px-7.5 text-xl";
 export function Landing() {
   const t = useTranslations("Landing");
   const nav = useTranslations("Nav");
+  const trust = useTranslations("Trust");
   return (
     <div className="landing">
       <OpenInPi
-        address={siteUrl().replace(/^https?:\/\//, "")}
-        words={{ title: t("typeAddress"), address: t("address"), close: t("close") }}
+        url={siteUrl()}
+        words={{
+          title: t("typeAddress"),
+          scan: trust("scanPi"),
+          address: t("address"),
+          close: t("close"),
+        }}
       >
         <LandingHeader
           links={[

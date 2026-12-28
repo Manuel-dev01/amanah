@@ -15,6 +15,8 @@ import { memoFor, newIntentId, newShortCode, shortCodeFromMemo } from "./codes";
 const { intents, trades, users, notifications, ratings, disputes } = schema;
 
 export const INTENT_TTL_MS = 60 * 60_000;
+/** A request sent as a link: the buyer may read their messages tomorrow. */
+export const LINK_TTL_MS = 72 * 60 * 60_000;
 /** Keep watching after expiry: someone may already have sent the payment. */
 export const LATE_PAYMENT_GRACE_MS = 48 * 60 * 60_000;
 const MAX_OPEN_INTENTS = 50;
@@ -163,6 +165,17 @@ export async function createIntent(
     }
     throw new Error("Could not allocate a unique payment code");
   });
+}
+
+/** "Send as link": gives the request days instead of an hour. */
+export async function keepForLink(db: Db, intent: Intent, seller: User, now = new Date()) {
+  if (intent.sellerId !== seller.id) throw new ApiError("not_found", "request_not_found");
+  const [kept] = await db
+    .update(intents)
+    .set({ expiresAt: new Date(now.getTime() + LINK_TTL_MS) })
+    .where(and(eq(intents.id, intent.id), eq(intents.status, "open"), gt(intents.expiresAt, now)))
+    .returning();
+  return kept ?? intent;
 }
 
 /**

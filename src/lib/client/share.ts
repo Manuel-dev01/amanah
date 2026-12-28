@@ -6,11 +6,8 @@ import { insidePiHost, piReady, withTimeout } from "@/lib/pi/sdk";
 export const publicOrigin = () =>
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || window.location.origin;
 
-/** This very page, so opening it in Pi Browser leads to the same place. */
-export const publicPage = () => {
-  const path = window.location.pathname;
-  return publicOrigin() + (/^\/\w*\/?$/.test(path) ? "" : path);
-};
+/** A page of ours, by its path. A home page goes without, which is easier to type. */
+export const publicPage = (path: string) => publicOrigin() + (/^\/\w*\/?$/.test(path) ? "" : path);
 
 export async function copyText(text: string) {
   try {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { signIn } from "@/lib/client/pi-sign-in";
 import { useViewer } from "@/lib/client/session";
@@ -52,6 +53,7 @@ export function useSignIn() {
 
 /** Render only after hydration: what it says depends on where the app is open. */
 export function SignInScreen({ onBack }: { onBack?: () => void }) {
+  const path = usePathname();
   const t = useTranslations("SignIn");
   const common = useTranslations("Common");
   const { start, busy, error } = useSignIn();
@@ -79,7 +81,7 @@ export function SignInScreen({ onBack }: { onBack?: () => void }) {
       <p className="text-lg">{t("body")}</p>
       {!inside && (
         <div className="-mx-4">
-          <PiBrowserSteps title={t("openInPi")} last={t("openInPi3")} url={publicPage()} />
+          <PiBrowserSteps title={t("openInPi")} last={t("openInPi3")} url={publicPage(path)} />
         </div>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}

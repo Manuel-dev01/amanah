@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { api, ApiFailure } from "@/lib/client/api";
+import { publicOrigin } from "@/lib/client/share";
 import { newId } from "@/lib/client/new-id";
 import { shrinkImage } from "@/lib/client/shrink-image";
 import { useErrorText } from "@/lib/client/use-error-text";
@@ -16,6 +17,8 @@ import { Screen, TabScreen, TabTitle } from "./frame";
 import { Icon } from "./icons";
 import { ListingPhoto } from "./listing-photo";
 import { ErrorLine, Notice } from "./notice";
+import { SharePicture } from "./share-picture";
+import { usePublicRecord } from "./share-record";
 import { Failed, Loading } from "./states";
 import { Button, buttonVariants } from "./ui/button";
 import { Input } from "./ui/input";
@@ -29,6 +32,7 @@ export function Shop() {
   const [error, setError] = useState<unknown>(null);
   const [adding, setAdding] = useState(false);
   const [published, setPublished] = useState<ListingView | null>(null);
+  const [posting, setPosting] = useState<ListingView | null>(null);
   const load = useCallback(() => {
     api<MyListings>("/api/listings").then(setMine, setError);
   }, []);
@@ -46,10 +50,20 @@ export function Shop() {
     );
   }
   if (!mine) return <Loading />;
-  if (published)
+  if (posting) return <PostItem item={posting} onBack={() => setPosting(null)} />;
+  if (published) {
     return (
-      <Published item={published} isPublic={mine.isPublic} onBack={() => setPublished(null)} />
+      <Published
+        item={published}
+        isPublic={mine.isPublic}
+        onPost={() => {
+          setPublished(null);
+          setPosting(published);
+        }}
+        onBack={() => setPublished(null)}
+      />
     );
+  }
   if (adding) {
     return (
       <AddThing
@@ -62,17 +76,21 @@ export function Shop() {
       />
     );
   }
-  return <MyThings mine={mine} onChange={setMine} onAdd={() => setAdding(true)} />;
+  return (
+    <MyThings mine={mine} onChange={setMine} onAdd={() => setAdding(true)} onPost={setPosting} />
+  );
 }
 
 function MyThings({
   mine,
   onChange,
   onAdd,
+  onPost,
 }: {
   mine: MyListings;
   onChange: (mine: MyListings) => void;
   onAdd: () => void;
+  onPost: (item: ListingView) => void;
 }) {
   const t = useTranslations("Shop");
   const common = useTranslations("Common");
@@ -131,6 +149,17 @@ function MyThings({
                   <Icon name="bin" />
                 </Button>
               </div>
+              {!item.hidden && removing !== item.id && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-2 w-full"
+                  onClick={() => onPost(item)}
+                >
+                  <Icon name="share" />
+                  <span className="min-w-0 break-words">{t("post", { title: item.title })}</span>
+                </Button>
+              )}
               {removing === item.id && (
                 <div className="pair pt-2">
                   <Button
@@ -176,10 +205,12 @@ function MyThings({
 function Published({
   item,
   isPublic,
+  onPost,
   onBack,
 }: {
   item: ListingView;
   isPublic: boolean;
+  onPost: () => void;
   onBack: () => void;
 }) {
   const t = useTranslations("Shop");
@@ -191,9 +222,10 @@ function Published({
       className="justify-center"
       actions={
         <>
-          <Link href="/share" className={buttonVariants()}>
-            {t("sharePage")}
-          </Link>
+          <Button onClick={onPost}>
+            <Icon name="share" />
+            {t("postThis")}
+          </Button>
           <Button variant="link" size="sm" onClick={onBack}>
             {t("backToThings")}
           </Button>
@@ -209,6 +241,29 @@ function Published({
         })}
       </p>
     </Screen>
+  );
+}
+
+/** A picture with the price and a code, for the groups where people sell. */
+function PostItem({ item, onBack }: { item: ListingView; onBack: () => void }) {
+  const t = useTranslations("Shop");
+  const locale = useLocale();
+  const { ask, notes } = usePublicRecord();
+  const url = publicOrigin() + getPathname({ locale, href: `/l/${item.id}` });
+  return (
+    <SharePicture
+      title={t("postTitle")}
+      src={`/api/post/${item.id}?locale=${locale}`}
+      filename={`amanah-${item.id.slice(0, 8)}.png`}
+      alt={t("postAlt", { title: item.title, amount: item.price })}
+      link={url}
+      message={t("postText", { title: item.title, amount: item.price, url })}
+      onBack={onBack}
+      instead={ask}
+    >
+      {notes}
+      <Notice>{t("postEach")}</Notice>
+    </SharePicture>
   );
 }
 

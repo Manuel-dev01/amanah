@@ -1,9 +1,10 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { TrustPage, trustMetadata } from "@/components/trust-page";
+import { TrustPage } from "@/components/trust-page";
 import { pageLocale } from "@/i18n/page";
 import { getDb } from "@/lib/db";
+import { trustPreview } from "@/lib/link-previews";
 import { usernameAt } from "@/lib/shops/service";
 
 /** A shop's own address. Shows the same record as /u/ and its Pi name. */
@@ -21,7 +22,7 @@ export async function generateMetadata({
   const locale = await pageLocale(params);
   const username = await owner((await params).address);
   return {
-    ...(await trustMetadata(locale, username)),
+    ...(await trustPreview(locale, username)),
     alternates: { canonical: `/u/${encodeURIComponent(username)}` },
   };
 }

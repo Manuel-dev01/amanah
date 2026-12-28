@@ -1,7 +1,10 @@
 {
   "Meta": {
     "title": "Amanah: know who you dey trade with",
-    "description": "Pay people direct with Pi, and see how their sales before go. Seller record dey grow only when buyer talk say e arrive."
+    "description": "Pay people direct with Pi, and see how their sales before go. Seller record dey grow only when buyer talk say e arrive.",
+    "picture": "Check am before you send Pi.",
+    "pictureBody": "See how someone take sell before. Record dey grow only when one buyer talk say e arrive.",
+    "pictureFoot": "E free to read. You no need sign in."
   },
   "Nav": {
     "label": "Main",
@@ -275,7 +278,12 @@
     "range": "{from} to {to} Pi",
     "rangeOver": "over {from} Pi",
     "sizes": "Normal size of one sale: {usual}. The biggest: {largest}.",
-    "sizesSame": "Normal size of one sale: {usual}."
+    "sizesSame": "Normal size of one sale: {usual}.",
+    "openPi": "Open am for Pi Browser",
+    "scanPi": "Scan am with your phone camera.",
+    "openPiStuck": "E no open for Pi Browser?",
+    "wroteThis": "{name} write this. Amanah no see the item.",
+    "wholeRecord": "See the whole record for {name}"
   },
   "Receive": {
     "title": "Collect money",
@@ -300,7 +308,7 @@
     "offline": "Your buyer can still scan this. But you no fit see say dem don pay until you don come back online. Wait before you hand over the goods.",
     "handOver": "Hand over the goods only when this screen talk say Dem don pay.",
     "sendLink": "Send as link",
-    "linkText": "Pay me {amount} Pi on Amanah. Check my record first: {url}",
+    "linkText": "Pay me {amount} Pi on Amanah. Check my record first. This link na for one buyer and e go work for 3 days: {url}",
     "cancel": "Cancel",
     "paidFrom": "{amount} Pi from {name}",
     "repeat": "{name} don buy from you before, so the number no go change.",
@@ -327,7 +335,10 @@
     "offerFrom": "From wallet",
     "offerWhen": "E arrive",
     "offerYes": "Yes, na {name} pay this",
-    "offerNo": "No, e no come from them"
+    "offerNo": "No, e no come from them",
+    "linkUntil": "The link go work until {when}.",
+    "linkOne": "Na for one buyer. If na for group, post the item from Wetin I dey sell instead.",
+    "linkHour": "The link go work for one hour only. Try again so e go last."
   },
   "Scan": {
     "title": "Scan to pay",
@@ -440,7 +451,9 @@
     "biggerTitle": "E big pass any sale so far.",
     "biggerBody": "No confirmed buyer don pay {name} more than {most, number} Pi here. Start with less if you fit, or pay when you don get am for your hand.",
     "filledSafe": "Type am only if di address wey dey top na exactly wallet.pinet.com. {name} wallet address ends with {end}.",
-    "filledAsks": "Pi Wallet dey ask for your passphrase."
+    "filledAsks": "Pi Wallet dey ask for your passphrase.",
+    "linkTitle": "Pay {name} {amount} Pi",
+    "linkBody": "See the record of {name} before you pay."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -785,7 +798,14 @@
     "backToThings": "Back to wetin I dey sell",
     "hidden": "E hidden because plenty people report am. Na only you fit see am here.",
     "rules": "Some things dem no fit sell here. See the terms.",
-    "publishedPrivate": "{title} don save, at {amount} Pi. Nobody else fit see am yet, because your record dey private. Make am public on the next page."
+    "publishedPrivate": "{title} don save, at {amount} Pi. Nobody else fit see am yet, because your record dey private. Make am public on the next page.",
+    "postThis": "Post am",
+    "post": "Post {title}",
+    "postTitle": "Post am where you dey sell",
+    "postAlt": "Picture of {title} for {amount} Pi, with your name, your record and QR code.",
+    "postText": "{title}, {amount} Pi. Check my record, den pay me on Amanah: {url}",
+    "postEach": "E good for groups: everybody wey open am go get their own payment request.",
+    "postFoot": "Scan see my record and pay"
   },
   "Notify": {
     "trade_received": {
@@ -883,7 +903,7 @@
     "checkOne": "Check one seller before you pay.",
     "footer": "Amanah na independent app. Pi Network no make am, and dem no endorse am. E no dey ever hold your Pi, and e no fit return payment. Amina na example.",
     "languages": "Language",
-    "typeAddress": "Open Pi Browser and type this address.",
+    "typeAddress": "Or open Pi Browser and type this address:",
     "address": "Amanah im address",
     "close": "Close",
     "says": "{name} talk say e don reach.",

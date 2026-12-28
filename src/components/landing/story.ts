@@ -322,7 +322,7 @@ export function runStory({
     });
     const final = captions[STAGES - 1];
     const from = final.getBoundingClientRect();
-    const button = final.querySelector("button")!.getBoundingClientRect();
+    const button = final.querySelector("a, button")!.getBoundingClientRect();
     const note = final.querySelector("[data-note]")!.getBoundingClientRect();
     return {
       width: box.width,

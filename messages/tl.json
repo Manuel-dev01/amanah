@@ -1,7 +1,10 @@
 {
   "Meta": {
     "title": "Amanah: kilalanin ang ka-trade mo",
-    "description": "Magbayad nang direkta sa mga tao gamit ang Pi, at tingnan kung ano ang naging takbo ng mga naunang benta nila. Lumalaki lang ang record ng seller kapag sinabi ng buyer na dumating na ito."
+    "description": "Magbayad nang direkta sa mga tao gamit ang Pi, at tingnan kung ano ang naging takbo ng mga naunang benta nila. Lumalaki lang ang record ng seller kapag sinabi ng buyer na dumating na ito.",
+    "picture": "I-check mo muna bago ka mag-send ng Pi.",
+    "pictureBody": "Tingnan kung kumusta ang mga naunang benta ng isang tao. Lumalaki lang ang record kapag sinabi ng buyer na dumating na ang item.",
+    "pictureFoot": "Libreng basahin. Hindi kailangan mag-sign in."
   },
   "Nav": {
     "label": "Pangunahing menu",
@@ -275,7 +278,12 @@
     "range": "{from} hanggang {to} Pi",
     "rangeOver": "mahigit {from} Pi",
     "sizes": "Karaniwang laki ng isang benta: {usual}. Pinakamalaki: {largest}.",
-    "sizesSame": "Karaniwang laki ng isang benta: {usual}."
+    "sizesSame": "Karaniwang laki ng isang benta: {usual}.",
+    "openPi": "Buksan sa Pi Browser",
+    "scanPi": "I-scan ito gamit ang camera ng phone mo.",
+    "openPiStuck": "Hindi ba bumukas ito sa Pi Browser?",
+    "wroteThis": "Si {name} ang nagsulat nito. Hindi pa nakita ng Amanah ang item.",
+    "wholeRecord": "Tingnan ang buong record ni {name}"
   },
   "Receive": {
     "title": "Tumanggap ng bayad",
@@ -300,7 +308,7 @@
     "offline": "Puwede pa ring i-scan ito ng buyer mo. Pero hindi mo makikita ang \"Bayad na\" hanggang bumalik ka online. Maghintay bago ibigay ang mga gamit.",
     "handOver": "Ibigay lang ang mga gamit kapag nakalagay ang “Bayad na” sa screen na ito.",
     "sendLink": "Ipadala bilang link",
-    "linkText": "Bayaran mo ako ng {amount} Pi sa Amanah. I-check muna ang record ko: {url}",
+    "linkText": "Bayaran mo ako ng {amount} Pi sa Amanah. I-check mo muna ang record ko. Ang link na ito ay para sa isang buyer at gagana nang 3 araw: {url}",
     "cancel": "Kanselahin",
     "paidFrom": "{amount} Pi mula kay {name}",
     "repeat": "Nakabili na sa iyo si {name} dati, kaya pareho pa rin ang number.",
@@ -327,7 +335,10 @@
     "offerFrom": "Mula sa wallet",
     "offerWhen": "Dumating",
     "offerYes": "Oo, si {name} ang nagbayad nito",
-    "offerNo": "Hindi, hindi ito galing sa kanya"
+    "offerNo": "Hindi, hindi ito galing sa kanya",
+    "linkUntil": "Gumagana ang link hanggang {when}.",
+    "linkOne": "Para ito sa isang buyer. Kung para sa grupo, i-post ang item mula sa Mga Binebenta Ko sa halip.",
+    "linkHour": "Gumagana lang ang link nang isang oras. Subukan ulit para tumagal ito."
   },
   "Scan": {
     "title": "I-scan para magbayad",
@@ -440,7 +451,9 @@
     "biggerTitle": "Mas malaki kaysa sa anumang benta hanggang ngayon.",
     "biggerBody": "Walang kumpirmadong buyer na nagbayad kay {name} ng higit sa {most, number} Pi dito. Magsimula ka sa mas mababa kung kaya mo, o magbayad ka kapag nasa kamay mo na ang binili mo.",
     "filledSafe": "I-type mo lang ito kung eksaktong wallet.pinet.com ang address sa taas. Ang wallet address ni {name} ay nagtatapos sa {end}.",
-    "filledAsks": "Hinihingi ng Pi Wallet ang passphrase mo."
+    "filledAsks": "Hinihingi ng Pi Wallet ang passphrase mo.",
+    "linkTitle": "Bayaran si {name} ng {amount} Pi",
+    "linkBody": "Tingnan ang record ni {name} bago ka magbayad."
   },
   "Shield": {
     "title": "Scam Shield",
@@ -785,7 +798,14 @@
     "backToThings": "Bumalik sa mga binebenta ko",
     "hidden": "Nakatago, kasi ilang tao ang nag-report nito. Ikaw lang ang makakakita nito dito.",
     "rules": "May mga bagay na hindi puwedeng ibenta dito. Tingnan mo ang terms.",
-    "publishedPrivate": "Naka-save ang {title} sa halagang {amount} Pi. Wala pang ibang makakakita nito, dahil private ang record mo. Gawin mo itong public sa susunod na page."
+    "publishedPrivate": "Naka-save ang {title} sa halagang {amount} Pi. Wala pang ibang makakakita nito, dahil private ang record mo. Gawin mo itong public sa susunod na page.",
+    "postThis": "I-post ito",
+    "post": "I-post ang {title}",
+    "postTitle": "I-post ito kung saan ka nagbebenta",
+    "postAlt": "Larawan ng {title} para sa {amount} Pi, kasama ang pangalan mo, ang record mo, at isang QR code.",
+    "postText": "{title}, {amount} Pi. Check mo ang record ko, tapos bayaran mo ako sa Amanah: {url}",
+    "postEach": "Maganda ito para sa mga grupo: bawat mag-open nito, may sariling payment request.",
+    "postFoot": "I-scan para makita ang record ko at magbayad ka"
   },
   "Notify": {
     "trade_received": {
@@ -883,7 +903,7 @@
     "checkOne": "I-check ang isang seller bago ka magbayad.",
     "footer": "Ang Amanah ay isang independent na app. Hindi ito ginawa o ineendorso ng Pi Network. Hindi nito kailanman hinahawak ang Pi mo at hindi nito maibabalik ang isang payment. Halimbawa lang si Amina.",
     "languages": "Wika",
-    "typeAddress": "Buksan ang Pi Browser at i-type ang address na ito.",
+    "typeAddress": "O kaya, buksan mo ang Pi Browser at i-type ang address na ito:",
     "address": "Address ng Amanah",
     "close": "Isara",
     "says": "Sinasabi ni {name} na dumating na.",

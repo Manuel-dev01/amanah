@@ -1,7 +1,10 @@
 {
   "Meta": {
     "title": "Amanah: kenali dengan siapa kamu bertransaksi",
-    "description": "Bayar orang langsung dengan Pi, dan lihat bagaimana penjualan mereka sebelumnya berjalan. Catatan penjual hanya bertambah kalau pembeli bilang barangnya sudah sampai."
+    "description": "Bayar orang langsung dengan Pi, dan lihat bagaimana penjualan mereka sebelumnya berjalan. Catatan penjual hanya bertambah kalau pembeli bilang barangnya sudah sampai.",
+    "picture": "Cek dulu sebelum kirim Pi.",
+    "pictureBody": "Lihat bagaimana penjualan seseorang sebelumnya berjalan. Rekam jejak hanya bertambah kalau pembeli bilang barangnya sudah sampai.",
+    "pictureFoot": "Gratis dibaca. Tidak perlu masuk akun."
   },
   "Nav": {
     "label": "Utama",
@@ -275,7 +278,12 @@
     "range": "{from} sampai {to} Pi",
     "rangeOver": "lebih dari {from} Pi",
     "sizes": "Biasanya ukuran satu penjualan: {usual}. Terbesar: {largest}.",
-    "sizesSame": "Biasanya ukuran satu penjualan: {usual}."
+    "sizesSame": "Biasanya ukuran satu penjualan: {usual}.",
+    "openPi": "Buka di Pi Browser",
+    "scanPi": "Pindai ini dengan kamera ponselmu.",
+    "openPiStuck": "Tidak terbuka di Pi Browser?",
+    "wroteThis": "{name} menulis ini. Amanah belum melihat barangnya.",
+    "wholeRecord": "Lihat seluruh rekam jejak {name}"
   },
   "Receive": {
     "title": "Terima uang",
@@ -300,7 +308,7 @@
     "offline": "Pembeli masih bisa memindai ini. Tapi tanda Sudah dibayar baru terlihat saat kamu online lagi. Tunggu dulu sebelum menyerahkan barang.",
     "handOver": "Serahkan barang hanya setelah layar ini menulis Sudah dibayar.",
     "sendLink": "Kirim tautan",
-    "linkText": "Bayar saya {amount} Pi lewat Amanah. Lihat catatan saya dulu: {url}",
+    "linkText": "Bayar aku {amount} Pi lewat Amanah. Cek rekam jejakku dulu. Tautan ini untuk satu pembeli dan berlaku 3 hari: {url}",
     "cancel": "Batal",
     "paidFrom": "{amount} Pi dari {name}",
     "repeat": "{name} sudah pernah beli darimu, jadi jumlahnya tetap sama.",
@@ -327,7 +335,10 @@
     "offerFrom": "Dari dompet",
     "offerWhen": "Masuk",
     "offerYes": "Ya, {name} yang membayar ini",
-    "offerNo": "Tidak, bukan dari dia"
+    "offerNo": "Tidak, bukan dari dia",
+    "linkUntil": "Tautan ini berlaku sampai {when}.",
+    "linkOne": "Ini untuk satu pembeli. Untuk grup, pasang barangnya lewat Barang yang Aku Jual sebagai gantinya.",
+    "linkHour": "Tautan ini hanya berlaku satu jam. Coba lagi agar berlaku lebih lama."
   },
   "Scan": {
     "title": "Pindai untuk bayar",
@@ -440,7 +451,9 @@
     "biggerTitle": "Lebih besar dari penjualan mana pun sejauh ini.",
     "biggerBody": "Belum ada pembeli terkonfirmasi yang membayar {name} lebih dari {most, number} Pi di sini. Mulai dengan jumlah yang lebih kecil kalau bisa, atau bayar setelah barangnya ada di tanganmu.",
     "filledSafe": "Ketik ini hanya jika alamat di bagian atas tepat wallet.pinet.com. Alamat dompet {name} berakhiran {end}.",
-    "filledAsks": "Dompet Pi meminta frasa sandi kamu."
+    "filledAsks": "Dompet Pi meminta frasa sandi kamu.",
+    "linkTitle": "Bayar {name} {amount} Pi",
+    "linkBody": "Lihat rekam jejak {name} sebelum membayar."
   },
   "Shield": {
     "title": "Perisai Penipuan",
@@ -785,7 +798,14 @@
     "backToThings": "Kembali ke barang yang kujual",
     "hidden": "Tersembunyi karena beberapa orang melaporkannya. Hanya kamu yang bisa melihatnya di sini.",
     "rules": "Beberapa barang tidak bisa dijual di sini. Lihat ketentuannya.",
-    "publishedPrivate": "{title} sudah disimpan, dengan harga {amount} Pi. Belum ada orang lain yang bisa melihatnya, karena catatanmu privat. Jadikan publik di halaman berikutnya."
+    "publishedPrivate": "{title} sudah disimpan, dengan harga {amount} Pi. Belum ada orang lain yang bisa melihatnya, karena catatanmu privat. Jadikan publik di halaman berikutnya.",
+    "postThis": "Pasang ini",
+    "post": "Pasang {title}",
+    "postTitle": "Pasang di tempat kamu berjualan",
+    "postAlt": "Gambar {title} seharga {amount} Pi, dengan namamu, rekam jejakmu, dan kode QR.",
+    "postText": "{title}, {amount} Pi. Cek catatan saya, lalu bayar saya lewat Amanah: {url}",
+    "postEach": "Cocok untuk grup: setiap orang yang membukanya mendapat permintaan pembayaran masing-masing.",
+    "postFoot": "Pindai untuk melihat catatan saya dan bayar"
   },
   "Notify": {
     "trade_received": {
@@ -883,7 +903,7 @@
     "checkOne": "Periksa satu penjual sebelum membayar.",
     "footer": "Amanah adalah aplikasi independen, tidak dibuat atau didukung oleh Pi Network. Amanah tidak pernah memegang Pi kamu dan tidak bisa mengembalikan pembayaran. Amina hanya contoh.",
     "languages": "Bahasa",
-    "typeAddress": "Buka Pi Browser dan ketik alamat ini.",
+    "typeAddress": "Atau buka Pi Browser dan ketik alamat ini:",
     "address": "Alamat Amanah",
     "close": "Tutup",
     "says": "{name} bilang barangnya sudah sampai.",

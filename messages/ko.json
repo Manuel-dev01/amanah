@@ -1,7 +1,10 @@
 {
   "Meta": {
     "title": "Amanah: 누구와 거래하는지 알아보세요",
-    "description": "Pi로 사람들에게 바로 결제하고, 그 사람들의 이전 판매가 어땠는지 볼 수 있어요. 판매자의 거래 기록은 구매자가 도착했다고 말할 때만 늘어나요."
+    "description": "Pi로 사람들에게 바로 결제하고, 그 사람들의 이전 판매가 어땠는지 볼 수 있어요. 판매자의 거래 기록은 구매자가 도착했다고 말할 때만 늘어나요.",
+    "picture": "Pi를 보내기 전에 확인하세요.",
+    "pictureBody": "누군가가 예전에 판매한 것이 어땠는지 보세요. 구매자가 물건이 도착했다고 말할 때만 거래 기록이 늘어나요.",
+    "pictureFoot": "무료로 볼 수 있어요. 로그인은 필요 없어요."
   },
   "Nav": {
     "label": "메인",
@@ -275,7 +278,12 @@
     "range": "{from}에서 {to} Pi 사이",
     "rangeOver": "{from} Pi 초과",
     "sizes": "보통 거래 규모: {usual}. 가장 큰 거래: {largest}.",
-    "sizesSame": "보통 거래 규모: {usual}."
+    "sizesSame": "보통 거래 규모: {usual}.",
+    "openPi": "Pi Browser에서 열기",
+    "scanPi": "휴대폰 카메라로 스캔하세요.",
+    "openPiStuck": "Pi Browser에서 열리지 않았나요?",
+    "wroteThis": "{name}님이 이 글을 썼어요. Amanah는 물건을 보지 않았어요.",
+    "wholeRecord": "{name}님의 전체 거래 기록 보기"
   },
   "Receive": {
     "title": "결제받기",
@@ -300,7 +308,7 @@
     "offline": "구매자는 이것을 계속 스캔할 수 있어요. 하지만 다시 온라인 상태가 되기 전까지는 '결제 완료'를 볼 수 없어요. 물건을 건네기 전에 기다리세요.",
     "handOver": "이 화면에 '결제 완료'가 표시될 때만 물건을 건네세요.",
     "sendLink": "링크로 보내기",
-    "linkText": "Amanah에서 저에게 {amount} Pi를 결제해 주세요. 먼저 제 거래 기록을 확인해 주세요: {url}",
+    "linkText": "Amanah에서 저에게 {amount} Pi를 결제하세요. 먼저 제 거래 기록을 확인하세요. 이 링크는 구매자 한 명을 위한 것이고 3일 동안 사용할 수 있어요: {url}",
     "cancel": "취소",
     "paidFrom": "{name}님에게서 {amount} Pi",
     "repeat": "{name}님이 전에 구매한 적이 있어서 숫자는 그대로예요.",
@@ -327,7 +335,10 @@
     "offerFrom": "보낸 지갑",
     "offerWhen": "받은 시각",
     "offerYes": "네, {name}님이 결제했어요",
-    "offerNo": "아니요, 그 사람들이 보낸 게 아니에요"
+    "offerNo": "아니요, 그 사람들이 보낸 게 아니에요",
+    "linkUntil": "이 링크는 {when}까지 사용할 수 있어요.",
+    "linkOne": "이 링크는 구매자 한 명을 위한 거예요. 여러 명에게 팔 거라면 대신 '내가 파는 물건'에서 물건을 올리세요.",
+    "linkHour": "이 링크는 1시간 동안만 사용할 수 있어요. 더 오래 사용할 수 있도록 다시 시도하세요."
   },
   "Scan": {
     "title": "결제하려면 스캔하세요",
@@ -440,7 +451,9 @@
     "biggerTitle": "지금까지 어떤 거래보다 커요.",
     "biggerBody": "여기에서 확인된 구매자가 {name}님에게 {most, number} Pi보다 더 많이 지불한 적은 없어요. 가능하면 더 적은 금액으로 시작하거나, 물건을 손에 들었을 때 지불하세요.",
     "filledSafe": "맨 위 주소가 정확히 wallet.pinet.com일 때만 입력하세요. {name}님의 지갑 주소 끝은 {end}예요.",
-    "filledAsks": "Pi 지갑이 비밀구절을 요구해요."
+    "filledAsks": "Pi 지갑이 비밀구절을 요구해요.",
+    "linkTitle": "{name}님께 {amount} Pi 결제하기",
+    "linkBody": "결제하기 전에 {name}님의 거래 기록을 보세요."
   },
   "Shield": {
     "title": "스캠 실드",
@@ -785,7 +798,14 @@
     "backToThings": "내가 파는 물건으로 돌아가기",
     "hidden": "여러 사람이 신고해서 숨겨졌어요. 여기서는 나만 볼 수 있어요.",
     "rules": "여기서 팔 수 없는 물건이 있어요. 약관을 보세요.",
-    "publishedPrivate": "{title} 항목을 {amount} Pi에 저장했어요. 거래 기록이 비공개라서 아직 다른 사람은 볼 수 없어요. 다음 페이지에서 공개로 바꾸세요."
+    "publishedPrivate": "{title} 항목을 {amount} Pi에 저장했어요. 거래 기록이 비공개라서 아직 다른 사람은 볼 수 없어요. 다음 페이지에서 공개로 바꾸세요.",
+    "postThis": "이것 올리기",
+    "post": "{title} 올리기",
+    "postTitle": "파는 곳에 올리세요",
+    "postAlt": "{amount} Pi에 파는 {title} 사진이에요. 본인의 이름과 거래 기록, QR 코드가 함께 있어요.",
+    "postText": "{title}, {amount} Pi. 제 거래 기록을 확인한 다음 Amanah에서 저에게 결제하세요: {url}",
+    "postEach": "단체에 쓰기 좋아요: 여는 사람마다 각자의 결제 요청을 받아요.",
+    "postFoot": "스캔해서 제 거래 기록을 확인하고 결제하세요"
   },
   "Notify": {
     "trade_received": {
@@ -883,7 +903,7 @@
     "checkOne": "결제하기 전에 판매자 한 명을 확인하세요.",
     "footer": "Amanah는 독립적인 앱이에요. Pi Network가 만들거나 보증한 앱이 아니에요. Pi를 절대 보관하지 않고 결제를 돌려줄 수 없어요. Amina는 예시예요.",
     "languages": "언어",
-    "typeAddress": "Pi Browser를 열고 이 주소를 입력하세요.",
+    "typeAddress": "또는 Pi Browser를 열고 이 주소를 입력하세요:",
     "address": "Amanah 주소",
     "close": "닫기",
     "says": "{name}님이 도착했다고 말했어요.",

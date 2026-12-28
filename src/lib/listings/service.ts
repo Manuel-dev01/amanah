@@ -56,6 +56,19 @@ export async function listingsOf(
   return rows.map((row) => ({ ...row, price: normalizeAmount(row.price) }));
 }
 
+/** One item and who sells it, hidden or not: the caller decides who may see it. */
+export async function findItem(
+  db: Db,
+  id: string,
+): Promise<{ item: ListingView; seller: User } | null> {
+  const [row] = await db
+    .select({ item: columns, seller: users })
+    .from(listings)
+    .innerJoin(users, eq(users.id, listings.sellerId))
+    .where(and(eq(listings.id, id), isNull(users.deletedAt)));
+  return row ? { ...row, item: { ...row.item, price: normalizeAmount(row.item.price) } } : null;
+}
+
 /** What the seller's own screen needs. */
 export const myListings = async (db: Db, seller: User): Promise<MyListings> => ({
   items: await listingsOf(db, seller.id, { all: true }),

@@ -25,7 +25,7 @@ export const config = {
   // (such as Pi's /validation-key.txt). Usernames may contain dots, so trust
   // pages are matched on their own.
   matcher: [
-    "/((?!api|_next|_vercel|.*\\..*).*)",
+    "/((?!api|pinet|_next|_vercel|.*\\..*).*)",
     "/:page(u|join)/:username",
     "/:locale(en|pcm|vi|id|tl|ko|hi)/:page(u|join)/:username",
   ],
