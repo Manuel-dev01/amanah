@@ -12,6 +12,8 @@ export interface PiIdentity {
   wallets: string[] | null;
   /** Wallets that passed KYC and moved to Mainnet. Null as above. */
   migratedWallets: string[] | null;
+  /** Pi said that this sign-in is for our app, and not only that it's valid. */
+  ourApp?: boolean;
 }
 
 const meSchema = z.object({
@@ -88,5 +90,6 @@ export async function identifyPioneer(accessToken: string): Promise<PiIdentity> 
     preferredLanguage: preferred_language ?? null,
     wallets: wallets ?? fromMe,
     migratedWallets,
+    ourApp: Boolean(ours) && app_id === ours,
   };
 }

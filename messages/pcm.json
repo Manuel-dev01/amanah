@@ -121,7 +121,9 @@
     "payoutTitle": "Buyers dey pay to this address.",
     "payoutBody": "You type am in, so we tell buyers say we no fit be sure say na your own.",
     "payoutLink": "Link your wallet to change that.",
-    "changeAddress": "Change the address"
+    "changeAddress": "Change the address",
+    "returnTitle": "You don come back.",
+    "returnBody": "Pi don give you new sign-in, so we need check say na still you. Link the wallet wey you bin get here before, and your record go come back."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -287,7 +289,8 @@
     "givenBack": "Seller don give the Pi back.",
     "givenBackSome": "{count, plural, other {Seller don give the Pi back for # of dem.}}",
     "thePi": "The Pi",
-    "givenBackProof": "Seller don give am back. Pi blockchain dey show the payment."
+    "givenBackProof": "Seller don give am back. Pi blockchain dey show the payment.",
+    "unanswered": "{count, plural, =1 {# sale don pass 30 days, and the buyer never talk anything.} other {# sales don pass 30 days, and their buyers never talk anything.}}"
   },
   "Receive": {
     "title": "Collect money",
@@ -724,7 +727,7 @@
     "pi_token_invalid": "Pi no accept this sign-in. Close Amanah, open am again and try again.",
     "pi_unavailable": "Pi no dey answer right now. Try again after one minute.",
     "username_required": "Amanah need your Pi username. Sign in again and allow am.",
-    "account_conflict": "This username already belong to another Amanah account, so we no sign you in.",
+    "account_conflict": "This username don already belong to another Amanah account, so we no sign you in. Close Amanah, open am again and try again.",
     "pi_api_key_missing": "Paying Amanah never open yet. Abeg come back soon.",
     "wallet_taken": "This wallet already belong to another Amanah account. One wallet na one person, so use another one.",
     "payment_cancelled": "You cancel. Dem no pay anything.",
@@ -763,7 +766,8 @@
     "chain_unavailable": "Pi blockchain no dey answer. Try again after one minute.",
     "request_taken": "Another buyer don dey pay this request already.",
     "amount_too_small": "The smallest amount you fit pay here na 0.1 Pi.",
-    "offer_changed": "Something don change since then. Open this request again."
+    "offer_changed": "Something don change since then. Open this request again.",
+    "earlier_wallet_needed": "First link the wallet wey you bin get here before. E dey show say na still your account."
   },
   "Shop": {
     "title": "Things I dey sell",
@@ -847,6 +851,10 @@
     "trade_given_back": {
       "title": "Your Pi don come back",
       "body": "{amount} Pi don come back to your wallet."
+    },
+    "trade_did_it_arrive": {
+      "title": "E don arrive?",
+      "body": "You don pay {amount} Pi. Tell us how e turn out. Na one tap e take."
     }
   },
   "Start": {
@@ -1066,5 +1074,19 @@
     "allowHint": "Dem dey see your wallet address and the amount, not your name. If your own record dey public, your wallet fit lead to am.",
     "letCheck": "Make people check my record",
     "letCheckHint": "Their phone dey count your buyers again. For sales wey the buyer gree, dem also dey see the payment on the blockchain wey Pi get, with your wallet address and the amount."
+  },
+  "Praise": {
+    "title": "How e be?",
+    "hint": "Pick no pass two. {name} record dey show how many buyers talk am, but e no dey show who.",
+    "phrase": {
+      "quick": "E come quick",
+      "described": "Just as dem describe am",
+      "packed": "Dem pack am well",
+      "answers": "E dey answer messages"
+    },
+    "seeShop": "See wetin {name} dey sell",
+    "payAgain": "Pay {name} again",
+    "buyersSay": "Buyers talk say:",
+    "counted": "{phrase} ({count})"
   }
 }

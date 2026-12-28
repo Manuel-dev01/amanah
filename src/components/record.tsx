@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { PublicTrust } from "@/lib/trust/service";
+import { PRAISE } from "@/lib/trust/praise";
 import type { SizeRange } from "@/lib/trust/sizes";
 import { Icon, ProblemSign } from "./icons";
 import { LineDrawing } from "./lines";
@@ -72,8 +73,10 @@ export function SaleSizes({ sizes }: { sizes: NonNullable<PublicTrust["sizes"]> 
 /** What the big number leaves out, said beside it so nobody is misled. */
 export function RecordNotes({ trust, className }: { trust: PublicTrust; className?: string }) {
   const t = useTranslations("Trust");
-  const { team, unlinkedCounterparties: unlinked, unconfirmed, smallSales, returnedSales } = trust;
-  if (!team && !unlinked && !unconfirmed && !smallSales && !returnedSales) return null;
+  const { team, unlinkedCounterparties: unlinked, smallSales, returnedSales, unanswered } = trust;
+  const unconfirmed = trust.unconfirmed - unanswered;
+  if (!team && !unlinked && !unconfirmed && !smallSales && !returnedSales && !unanswered)
+    return null;
   return (
     <div className={cn("text-soft flex flex-col gap-1 text-sm", className)}>
       {team && <p className="font-semibold">{t("team")}</p>}
@@ -81,6 +84,35 @@ export function RecordNotes({ trust, className }: { trust: PublicTrust; classNam
       {returnedSales > 0 && <p>{t("returnedSales", { count: returnedSales })}</p>}
       {smallSales > 0 && <p>{t("smallSales", { count: smallSales })}</p>}
       {unconfirmed > 0 && <p>{t("unconfirmed", { count: unconfirmed })}</p>}
+      {unanswered > 0 && <p>{t("unanswered", { count: unanswered })}</p>}
+    </div>
+  );
+}
+
+/** "Came quickly (7)": what buyers picked, never what they wrote. */
+export function PraiseLine({
+  praise,
+  className,
+}: {
+  praise: PublicTrust["praise"];
+  className?: string;
+}) {
+  const t = useTranslations("Praise");
+  const said = PRAISE.flatMap((phrase) => {
+    const count = praise[phrase];
+    return count ? [{ phrase, count }] : [];
+  }).sort((a, b) => b.count - a.count);
+  if (said.length === 0) return null;
+  return (
+    <div className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm", className)}>
+      <span>{t("buyersSay")}</span>
+      <ul className="flex flex-wrap gap-1.5">
+        {said.slice(0, 3).map(({ phrase, count }) => (
+          <li key={phrase} className="bg-wash rounded-full px-3 py-1 font-semibold">
+            {t("counted", { phrase: t(`phrase.${phrase}`), count })}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -125,6 +157,7 @@ export function Record({
           </>
         )}
       </p>
+      <PraiseLine praise={trust.praise} />
       <RecordNotes trust={trust} />
       <ProblemLine
         problems={trust.problems}

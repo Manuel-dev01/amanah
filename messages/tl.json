@@ -121,7 +121,9 @@
     "payoutTitle": "Sa address na ito nagbabayad ang mga buyer.",
     "payoutBody": "Ikaw ang nag-type nito, kaya sinasabi namin sa mga buyer na hindi kami makakasigurado na sa iyo ito.",
     "payoutLink": "I-link ang wallet mo para mabago iyon.",
-    "changeAddress": "Palitan ang address"
+    "changeAddress": "Palitan ang address",
+    "returnTitle": "Welcome back.",
+    "returnBody": "Nagbigay ang Pi ng bagong sign-in sa'yo, kaya kailangan naming makita na ikaw pa rin ito. I-link mo ang wallet na meron ka rito dati, at babalik ang record mo."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -287,7 +289,8 @@
     "givenBack": "Binalik ng seller ang Pi.",
     "givenBackSome": "{count, plural, other {Binalik ng seller ang Pi para sa # sa mga ito.}}",
     "thePi": "Ang Pi",
-    "givenBackProof": "Binalik ito ng seller. Makikita sa blockchain ng Pi ang bayad."
+    "givenBackProof": "Binalik ito ng seller. Makikita sa blockchain ng Pi ang bayad.",
+    "unanswered": "{count, plural, =1 {# benta ang mahigit 30 days na, at walang sinabi ang buyer nito.} other {# benta ang mahigit 30 days na, at walang sinabi ang mga buyer nito.}}"
   },
   "Receive": {
     "title": "Tumanggap ng bayad",
@@ -724,7 +727,7 @@
     "pi_token_invalid": "Hindi tinanggap ng Pi ang sign-in na ito. Isara mo ang Amanah, buksan ulit at subukan ulit.",
     "pi_unavailable": "Hindi sumasagot ang Pi ngayon. Subukan ulit sa isang minuto.",
     "username_required": "Kailangan ng Amanah ang Pi username mo. Mag-sign in ulit at i-allow ito.",
-    "account_conflict": "Pag-aari na ng ibang Amanah account ang username na ito, kaya hindi ka namin na-sign in.",
+    "account_conflict": "May ibang Amanah account na ang username na ito, kaya hindi ka namin na-sign in. Isara ang Amanah, buksan ulit, at subukan ulit.",
     "pi_api_key_missing": "Hindi pa open ang pagbabayad sa Amanah. Bumalik ka na lang soon.",
     "wallet_taken": "Pag-aari na ng ibang Amanah account ang wallet na ito. Isang wallet, isang tao, kaya gumamit ka ng ibang wallet.",
     "payment_cancelled": "Kinansela mo. Walang nabayaran.",
@@ -763,7 +766,8 @@
     "chain_unavailable": "Hindi sumasagot ang blockchain ng Pi. Subukan mo ulit pagkatapos ng isang minuto.",
     "request_taken": "May ibang buyer na nagbabayad na sa request na ito.",
     "amount_too_small": "Ang pinakamaliit na amount na puwede mong bayaran dito ay 0.1 Pi.",
-    "offer_changed": "May nagbago habang naghihintay ka. Buksan ulit ang request na ito."
+    "offer_changed": "May nagbago habang naghihintay ka. Buksan ulit ang request na ito.",
+    "earlier_wallet_needed": "I-link mo muna ang wallet na meron ka rito dati. Ipinapakita nito na account mo pa rin ito."
   },
   "Shop": {
     "title": "Mga binebenta ko",
@@ -847,6 +851,10 @@
     "trade_given_back": {
       "title": "Bumalik na ang Pi mo",
       "body": "Bumalik sa wallet mo ang {amount} Pi."
+    },
+    "trade_did_it_arrive": {
+      "title": "Dumating ba?",
+      "body": "Nagbayad ka ng {amount} Pi. Sabihin mo sa amin kung ano ang nangyari. Isang tap lang."
     }
   },
   "Start": {
@@ -1066,5 +1074,19 @@
     "allowHint": "Nakikita nila ang wallet address mo at ang amount, hindi ang pangalan mo. Kung public ang record mo, puwedeng magturo sa record mo ang wallet mo.",
     "letCheck": "Hayaang i-check ng mga tao ang record ko",
     "letCheckHint": "Binibilang ulit ng phone nila ang mga buyer mo. Para sa mga sale kung saan pumayag ang buyer, nakikita rin nila ang bayad sa blockchain ng Pi, kasama ang wallet address mo at ang amount."
+  },
+  "Praise": {
+    "title": "Kumusta ang trade?",
+    "hint": "Pumili ng hanggang dalawa. Ipinapakita ng record ni {name} kung ilang buyers ang nagsabi nito, hindi kung sino.",
+    "phrase": {
+      "quick": "Mabilis dumating",
+      "described": "Gaya ng inilarawan",
+      "packed": "Maayos ang pagkaka-pack",
+      "answers": "Sumasagot sa messages"
+    },
+    "seeShop": "Tingnan ang binebenta ni {name}",
+    "payAgain": "Magbayad ulit kay {name}",
+    "buyersSay": "Ang sabi ng buyers:",
+    "counted": "{phrase} ({count})"
   }
 }

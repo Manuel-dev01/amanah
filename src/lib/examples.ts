@@ -172,6 +172,7 @@ export function trustOf(world: World): PublicTrust {
     unlinkedCounterparties: result.unlinkedCounterparties,
     settledTrades: result.settledTrades,
     unconfirmed: result.unconfirmed,
+    unanswered: result.unanswered,
     cities: result.cities,
     daysActive: result.daysActive,
     problems: result.problems,
@@ -185,6 +186,7 @@ export function trustOf(world: World): PublicTrust {
     latestProblem: null,
     explanation: explain(result),
     networkRank: null,
+    praise: {},
     checkable: false,
     computedAt: EXAMPLE_NOW.toISOString(),
   };

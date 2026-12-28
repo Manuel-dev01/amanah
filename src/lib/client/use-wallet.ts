@@ -19,7 +19,8 @@ export function useWallet() {
   useEffect(() => void reload(), [reload]);
   /** After connecting one, which already told us the address. */
   const connected = useCallback(
-    (address: string) => setWallet((old) => ({ open: true, ...old, address, payout: null })),
+    (address: string) =>
+      setWallet((old) => ({ open: true, ...old, address, payout: null, returning: false })),
     [],
   );
   return { wallet, error, reload, connected, setWallet };

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, isNotNull, isNull, max, ne } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, isNotNull, isNull, max, ne } from "drizzle-orm";
 import { schema, type Db } from "@/lib/db";
 import { network, PI_NETWORK } from "@/lib/pi/network";
 
@@ -24,7 +24,7 @@ export async function gatherEvidence(db: Db) {
       .from(trades)
       .where(and(here, isNotNull(trades.givenBackAt))),
     db
-      .select(onlyCount)
+      .select({ n: countDistinct(walletLinks.userId) })
       .from(walletLinks)
       .where(and(eq(walletLinks.network, PI_NETWORK), isNotNull(walletLinks.linkedAt))),
     db.select(onlyCount).from(proRenewals),

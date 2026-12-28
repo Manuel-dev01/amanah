@@ -92,9 +92,12 @@ async function main() {
       })
       .returning();
     if (arrived) {
-      await db
-        .insert(schema.ratings)
-        .values({ tradeId: created.id, raterId: buyer.id, value: "good" });
+      await db.insert(schema.ratings).values({
+        tradeId: created.id,
+        raterId: buyer.id,
+        value: "good",
+        praise: n % 2 ? null : n % 4 ? ["quick"] : ["described", "answers"],
+      });
     }
     return created;
   };

@@ -8,6 +8,7 @@ import { creditEarlierPayments, recomputeSellers } from "@/lib/intents/service";
 import { noteInvite } from "@/lib/invites/service";
 import { PI_NETWORK, type PiNetwork } from "@/lib/pi/network";
 import type { PiIdentity } from "@/lib/pi/identity";
+import { walletMark } from "@/lib/users/gone";
 import { locales, type Locale } from "@/i18n/routing";
 
 const { users, sessions } = schema;
@@ -52,6 +53,28 @@ function language(preferred: string | null, appLocale: Locale): Locale {
   return locales.find((locale) => locale === wanted) ?? appLocale;
 }
 
+/**
+ * Hands an account to the uid Pi uses for its owner now. Pi vouches for the
+ * username, but a name alone mustn't inherit a good record: it goes private,
+ * loses its wallet and can't be paid until the same wallet is linked again.
+ */
+async function moveAccount(tx: Pick<Db, "select" | "update" | "delete">, id: string, uid: string) {
+  const [old] = await tx.select().from(users).where(eq(users.id, id)).for("update");
+  await tx
+    .update(users)
+    .set({
+      piUid: uid,
+      returnWallet: old.walletAddress ? walletMark(old.walletAddress) : old.returnWallet,
+      walletAddress: null,
+      verifiedAt: null,
+      payoutAddress: null,
+      recordPublicAt: null,
+      checkableAt: null,
+    })
+    .where(eq(users.id, id));
+  await tx.delete(sessions).where(eq(sessions.userId, id));
+}
+
 /** Creates or updates the person Pi confirmed, and starts a session for them. */
 export async function startSession(
   db: Db,
@@ -75,9 +98,14 @@ export async function startSession(
         ),
       )
       .limit(1);
-    if (taken) throw new ApiError("conflict", "account_conflict");
-
-    const [existing] = await tx.select().from(users).where(eq(users.piUid, identity.uid)).limit(1);
+    const own = () => tx.select().from(users).where(eq(users.piUid, identity.uid)).limit(1);
+    let [existing] = await own();
+    if (taken) {
+      // Pi changes the uid of someone who takes back our permission and returns.
+      if (!identity.ourApp || existing) throw new ApiError("conflict", "account_conflict");
+      await moveAccount(tx, taken.id, identity.uid);
+      [existing] = await own();
+    }
 
     let walletAddress = chooseWallet(existing?.walletAddress ?? null, identity);
     let verifiedAt = existing?.verifiedAt ?? null;
@@ -97,14 +125,23 @@ export async function startSession(
       }
     }
 
+    // After a move, only the wallet they had before shows that it's them.
+    const waiting = existing?.returnWallet ?? null;
+    if (waiting && (!walletAddress || walletMark(walletAddress) !== waiting)) {
+      walletAddress = null;
+      verifiedAt = null;
+    }
+
     const walletChanged = walletAddress !== (existing?.walletAddress ?? null);
-    const personKey = personKeyOf(identity.uid);
+    // Stays the same through a new uid, or their buyers would count them twice.
+    const personKey = existing?.personKey ?? personKeyOf(identity.uid);
     const values = {
       personKey,
       username: identity.username,
       walletAddress,
       verifiedAt,
       walletFirstSeenAt: walletChanged ? null : (existing?.walletFirstSeenAt ?? null),
+      returnWallet: walletAddress ? null : waiting,
       locale: language(identity.preferredLanguage, appLocale),
     };
     const [user] = await tx

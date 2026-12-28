@@ -16,6 +16,8 @@ const DAY_MS = 86_400_000;
 export const HALF_LIFE_DAYS = 90;
 /** Below this a sale is history, but it adds no buyer and no weight (dust). */
 export const MIN_COUNTED_AMOUNT = 0.1;
+/** By then most things have come, so silence says something of its own. */
+export const UNANSWERED_DAYS = 30;
 const SCORE_SCALE = 25;
 
 export interface TrustTrade {
@@ -66,6 +68,8 @@ export interface TrustResult {
   settledTrades: number;
   /** Paid, but the buyer hasn't said anything yet. */
   unconfirmed: number;
+  /** Those of them paid more than UNANSWERED_DAYS ago. */
+  unanswered: number;
   cities: number;
   daysActive: number;
   /** Different buyers with a problem, so that one person can't add ten. */
@@ -435,6 +439,9 @@ export function computeTrust(
     unlinkedCounterparties: unlinked.size,
     settledTrades: sales.length,
     unconfirmed: paid.length - sales.length,
+    unanswered: paid.filter(
+      (t) => !isAnswered(t) && now.getTime() - t.settledAt.getTime() > UNANSWERED_DAYS * DAY_MS,
+    ).length,
     cities: cities.size,
     daysActive: sales.length === 0 ? 0 : Math.max(1, Math.ceil((now.getTime() - first) / DAY_MS)),
     problems,

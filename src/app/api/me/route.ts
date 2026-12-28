@@ -10,7 +10,7 @@ import { teamItem } from "@/lib/listings/service";
 import { notificationsEnabled, notifySoon } from "@/lib/notifications";
 import { renewalOf } from "@/lib/payments/renewal";
 import { publicTrust } from "@/lib/trust/service";
-import { deleteUser, noteVisit, updateSettings } from "@/lib/users/service";
+import { deleteUser, updateSettings } from "@/lib/users/service";
 import { walletStatus } from "@/lib/payments/service";
 
 export interface MySettings {
@@ -40,7 +40,6 @@ const CHAIN_WAIT_MS = 2500;
 export const GET = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
   const db = await getDb();
-  after(() => noteVisit(db, viewer).catch((error) => console.warn("[me]", error)));
   // Catches payments that arrived after either of them closed the screen.
   if (await withinLimit(`me-watch:${viewer.id}`, 1, 10)) {
     const check = watchableIntents(db, { personId: viewer.id, limit: 100 })
@@ -84,6 +83,7 @@ const Changes = z.object({
 export const PATCH = handle(async (request: Request) => {
   const viewer = await requireViewer(request);
   const { recordPublic, checkable, ...rest } = await readJson(request, Changes);
+  if (recordPublic && viewer.returnWallet) throw new ApiError("conflict", "earlier_wallet_needed");
   const changes = {
     ...rest,
     ...(recordPublic !== undefined && {

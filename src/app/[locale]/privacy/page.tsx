@@ -16,7 +16,9 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         <li>
           Your Pi username, and an ID for you that Pi creates only for this app. From that ID we
           make a code that stays after you delete your data, so one person can&apos;t come back and
-          count as a new buyer. It doesn&apos;t contain your name.
+          count as a new buyer. It doesn&apos;t contain your name. If you take back Amanah&apos;s
+          permission in Pi and return, Pi gives you a new ID. We then keep a code of the wallet you
+          had linked, until you link it again.
         </li>
         <li>
           Your Pi wallet address, if you give us one. You type it in so that buyers can pay you, or
@@ -36,8 +38,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
           that payment, and whether you said the wallet is yours.
         </li>
         <li>
-          Listings you publish, whether you said that something arrived, and reports you make about
-          a trade or a listing.
+          Listings you publish, whether you said that something arrived, the short phrases you
+          picked about a sale, and reports you make about a trade or a listing.
         </li>
         <li>
           Who brought you to Amanah, if you joined through someone&apos;s invite, shop page or
@@ -61,13 +63,13 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         then only people who open one of your payment requests see it. Once it&apos;s public, anyone
         can see your username, whether your wallet is linked, your city if you added one, when you
         joined, what you sell, roughly how big your sales are (a range such as 10 to 50 Pi, never
-        exact sums), and totals such as how many different buyers said that something arrived. You
-        can switch it off again. If a buyer reports a problem, it shows the date, the kind of
-        problem and where it stands, but not who reported it or what they wrote. It doesn&apos;t
-        list your trades or who you traded with, unless you allow the check described next. If the
-        seller gave the Pi back after a problem, the record says so. Apps and AI agents can get the
-        same facts about a public record, and how many trades, buyers and problems there were in
-        each month.
+        exact sums), and totals such as how many different buyers said that something arrived or
+        picked a phrase like &quot;Came quickly&quot;. You can switch it off again. If a buyer
+        reports a problem, it shows the date, the kind of problem and where it stands, but not who
+        reported it or what they wrote. It doesn&apos;t list your trades or who you traded with,
+        unless you allow the check described next. If the seller gave the Pi back after a problem,
+        the record says so. Apps and AI agents can get the same facts about a public record, and how
+        many trades, buyers and problems there were in each month.
       </p>
       <p>
         <b>Letting people check your record</b> is off until you switch it on. Then anyone can get a

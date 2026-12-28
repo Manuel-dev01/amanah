@@ -151,6 +151,7 @@ describe("identifyPioneer", () => {
     });
     expect(await identifyPioneer("t")).toEqual({
       uid: "u",
+      ourApp: false,
       username: "Ada",
       preferredLanguage: null,
       wallets: [A],

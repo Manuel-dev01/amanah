@@ -8,7 +8,9 @@ import { normalizeAmount } from "@/lib/money";
 import { isPro } from "@/lib/payments/pro";
 import { MIN_COUNTED_AMOUNT } from "@/lib/trust/engine";
 import { problemState } from "@/lib/trust/problem";
-import { recomputeTrust } from "@/lib/trust/service";
+import { MAX_PRAISE, type Praise } from "@/lib/trust/praise";
+import { payoutOf, recomputeTrust } from "@/lib/trust/service";
+import { listingsOf } from "@/lib/listings/service";
 import { GONE } from "@/lib/users/gone";
 import { giveBackOf, type GiveBack } from "./give-back";
 
@@ -47,6 +49,10 @@ export interface TradeDetail {
   /** What the buyer said. It decides what the seller's record shows. */
   buyerSaid: "good" | "problem" | null;
   myRating: "good" | "problem" | null;
+  /** Phrases this buyer picked, and whether they may still pick. */
+  praise: { picked: Praise[]; open: boolean } | null;
+  /** What else the seller has on sale, for a buyer who was happy. */
+  sellerShop: { things: number; canBePaid: boolean } | null;
   /** Whether this trade stands as a problem on the seller's record right now. */
   onRecord: boolean;
   /** Whether and how the seller gives the Pi back. Null when it's not about that. */
@@ -149,6 +155,8 @@ export async function tradeDetail(
     trade.buyerId !== null &&
     problemState({ buyerId: trade.buyerId, buyerRating: ratingBy(trade.buyerId), dispute }) !==
       null;
+  const happyBuyer =
+    role === "buyer" && !onRecord && otherId !== viewer.id && ratingBy(viewer.id) === "good";
   const troubled = onRecord || (dispute !== null && dispute.resolution !== "withdrawn");
   return {
     id: trade.id,
@@ -170,15 +178,24 @@ export async function tradeDetail(
     feedbackUntil: new Date(trade.settledAt.getTime() + FEEDBACK_WINDOW_MS).toISOString(),
     buyerSaid: ratingBy(trade.buyerId),
     myRating: ratingBy(viewer.id),
+    praise:
+      happyBuyer && !team && leftOut(trade) === null
+        ? {
+            picked: given.find((r) => r.raterId === viewer.id)?.praise ?? [],
+            open: feedbackOpen(trade.settledAt, now),
+          }
+        : null,
+    sellerShop:
+      happyBuyer && other && !other.deletedAt && other.recordPublicAt
+        ? {
+            things: (await listingsOf(db, other.id)).length,
+            canBePaid: payoutOf(other) !== null,
+          }
+        : null,
     onRecord,
     giveBack: giveBackOf(trade, { role, troubled }),
     check:
-      role === "buyer" &&
-      otherId !== viewer.id &&
-      !onRecord &&
-      ratingBy(viewer.id) === "good" &&
-      other?.checkableAt &&
-      other.recordPublicAt
+      happyBuyer && other?.checkableAt && other.recordPublicAt
         ? { allowed: trade.checkSalt !== null }
         : null,
     dispute: dispute
@@ -232,13 +249,40 @@ export async function rateTrade(
   await db
     .insert(ratings)
     .values({ tradeId, raterId: viewer.id, value })
-    .onConflictDoUpdate({ target: [ratings.tradeId, ratings.raterId], set: { value } });
+    .onConflictDoUpdate({
+      target: [ratings.tradeId, ratings.raterId],
+      // Kind words don't outlive a changed mind.
+      set: { value, ...(value === "problem" && { praise: null }) },
+    });
   await recomputeTrust(db, trade.sellerId, now);
   if (trade.buyerId === viewer.id && value === "good" && before?.value !== "good") {
     await db
       .insert(schema.notifications)
       .values({ userId: trade.sellerId, kind: "trade_arrived", payload: { tradeId } });
   }
+}
+
+/** A happy buyer adds up to two fixed phrases, or takes them back. */
+export async function praiseTrade(
+  db: Db,
+  tradeId: string,
+  viewer: User,
+  praise: Praise[],
+  now = new Date(),
+) {
+  const { trade } = await loadForParty(db, tradeId, viewer);
+  if (trade.buyerId !== viewer.id) throw new ApiError("forbidden", "not_your_trade");
+  if (!feedbackOpen(trade.settledAt, now)) throw new ApiError("conflict", "feedback_closed");
+  const picked = [...new Set(praise)].slice(0, MAX_PRAISE);
+  const [saved] = await db
+    .update(ratings)
+    .set({ praise: picked.length > 0 ? picked : null })
+    .where(
+      and(eq(ratings.tradeId, tradeId), eq(ratings.raterId, viewer.id), eq(ratings.value, "good")),
+    )
+    .returning();
+  if (!saved) throw new ApiError("conflict", "say_it_arrived_first");
+  await recomputeTrust(db, trade.sellerId, now);
 }
 
 export async function openDispute(

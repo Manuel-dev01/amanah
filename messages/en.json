@@ -121,7 +121,9 @@
     "payoutTitle": "Buyers pay to this address.",
     "payoutBody": "You typed it in, so we tell buyers that we can't be sure it's yours.",
     "payoutLink": "Link your wallet to change that.",
-    "changeAddress": "Change the address"
+    "changeAddress": "Change the address",
+    "returnTitle": "Welcome back.",
+    "returnBody": "Pi gave you a new sign-in, so we need to see that it's still you. Link the wallet you had here before, and your record comes back."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -287,7 +289,8 @@
     "givenBack": "The seller gave the Pi back.",
     "givenBackSome": "{count, plural, one {The seller gave the Pi back for # of them.} other {The seller gave the Pi back for # of them.}}",
     "thePi": "The Pi",
-    "givenBackProof": "The seller gave it back. Pi's blockchain shows the payment."
+    "givenBackProof": "The seller gave it back. Pi's blockchain shows the payment.",
+    "unanswered": "{count, plural, one {# sale is over 30 days old, and its buyer never said anything.} other {# sales are over 30 days old, and their buyers never said anything.}}"
   },
   "Receive": {
     "title": "Get paid",
@@ -724,7 +727,7 @@
     "pi_token_invalid": "Pi didn't accept this sign-in. Close Amanah, open it again and retry.",
     "pi_unavailable": "Pi isn't answering right now. Try again in a minute.",
     "username_required": "Amanah needs your Pi username. Sign in again and allow it.",
-    "account_conflict": "This username already belongs to another Amanah account, so we didn't sign you in.",
+    "account_conflict": "This username already belongs to another Amanah account, so we didn't sign you in. Close Amanah, open it again and retry.",
     "pi_api_key_missing": "Paying Amanah isn't open yet. Please come back soon.",
     "wallet_taken": "This wallet already belongs to another Amanah account. One wallet counts as one person, so use a different one.",
     "payment_cancelled": "You cancelled. Nothing was paid.",
@@ -763,7 +766,8 @@
     "chain_unavailable": "Pi's blockchain isn't answering. Try again in a minute.",
     "request_taken": "Another buyer is already paying this request.",
     "amount_too_small": "The smallest amount you can pay here is 0.1 Pi.",
-    "offer_changed": "Something changed in the meantime. Open this request again."
+    "offer_changed": "Something changed in the meantime. Open this request again.",
+    "earlier_wallet_needed": "First link the wallet you had here before. It shows that this is still your account."
   },
   "Shop": {
     "title": "Things I sell",
@@ -847,6 +851,10 @@
     "trade_given_back": {
       "title": "Your Pi is back",
       "body": "{amount} Pi came back to your wallet."
+    },
+    "trade_did_it_arrive": {
+      "title": "Did it arrive?",
+      "body": "You paid {amount} Pi. Tell us how it went. It takes one tap."
     }
   },
   "Start": {
@@ -1066,5 +1074,19 @@
     "allowHint": "They see your wallet address and the amount, not your name. If your own record is public, your wallet can lead to it.",
     "letCheck": "Let people check my record",
     "letCheckHint": "Their phone counts your buyers again. For sales whose buyer agrees, they also see the payment on Pi's blockchain, with your wallet address and the amount."
+  },
+  "Praise": {
+    "title": "How was it?",
+    "hint": "Pick up to two. {name}'s record shows how many buyers said it, not who.",
+    "phrase": {
+      "quick": "Came quickly",
+      "described": "Just as described",
+      "packed": "Well packed",
+      "answers": "Answers messages"
+    },
+    "seeShop": "See what {name} sells",
+    "payAgain": "Pay {name} again",
+    "buyersSay": "Buyers say:",
+    "counted": "{phrase} ({count})"
   }
 }

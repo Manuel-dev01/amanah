@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ApiError } from "@/lib/api/errors";
 import { PI_NETWORK } from "@/lib/pi/network";
@@ -17,6 +17,7 @@ import {
   type TrustResult,
   type TrustTrade,
 } from "./engine";
+import { countPraise, type Praise } from "./praise";
 import { problemState, type ProblemState } from "./problem";
 import { rangeOf, type SaleSizes } from "./sizes";
 
@@ -45,6 +46,8 @@ export interface PublicTrust {
   settledTrades: number;
   /** Paid, and still waiting for the buyer's word. */
   unconfirmed: number;
+  /** Those of them paid more than 30 days ago. */
+  unanswered: number;
   cities: number;
   daysActive: number;
   /** Different buyers who reported a problem that still stands. */
@@ -67,6 +70,8 @@ export interface PublicTrust {
   explanation: string;
   /** Percentile by who trusts whom, 0 to 100. Null until there's enough data. */
   networkRank: number | null;
+  /** Fixed phrases buyers picked, with how many different buyers did. */
+  praise: Partial<Record<Praise, number>>;
   /** They let anyone count the record again and look payments up. */
   checkable: boolean;
   computedAt: string | null;
@@ -159,6 +164,18 @@ export async function calculateTrust(
   return computeTrust(userId, all, people, now);
 }
 
+/** Only from buyers who are in the number, so that friends can't write it. */
+async function praiseOf(db: Db, { verdicts }: TrustResult) {
+  const buyerOf = new Map(verdicts.filter((v) => v.counts).map((v) => [v.id, v.buyerId]));
+  if (buyerOf.size === 0) return {};
+  const rows = await db
+    .select({ tradeId: ratings.tradeId, praise: ratings.praise })
+    .from(ratings)
+    .innerJoin(trades, and(eq(trades.id, ratings.tradeId), eq(trades.buyerId, ratings.raterId)))
+    .where(and(inArray(ratings.tradeId, [...buyerOf.keys()]), isNotNull(ratings.praise)));
+  return countPraise(rows.map(({ tradeId, praise }) => ({ buyer: buyerOf.get(tradeId)!, praise })));
+}
+
 export async function recomputeTrust(db: Db, userId: string, now = new Date()) {
   const result = await calculateTrust(db, userId, now);
   const row = {
@@ -167,6 +184,8 @@ export async function recomputeTrust(db: Db, userId: string, now = new Date()) {
     unlinkedCounterparties: result.unlinkedCounterparties,
     settledTrades: result.settledTrades,
     unconfirmed: result.unconfirmed,
+    unanswered: result.unanswered,
+    praise: await praiseOf(db, result),
     cities: result.cities,
     daysActive: result.daysActive,
     problems: result.problems,
@@ -300,6 +319,7 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     unlinkedCounterparties: stored?.unlinkedCounterparties ?? 0,
     settledTrades: stored?.settledTrades ?? 0,
     unconfirmed: stored?.unconfirmed ?? 0,
+    unanswered: stored?.unanswered ?? 0,
     cities: stored?.cities ?? 0,
     daysActive: stored?.daysActive ?? 0,
     problems: stored?.problems ?? 0,
@@ -313,6 +333,7 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     latestProblem: stored?.problems ? await latestProblem(db, user.id) : null,
     explanation: stored?.explanation ?? NO_RECORD,
     networkRank: stored?.networkRank ?? null,
+    praise: stored?.praise ?? {},
     checkable: user.checkableAt !== null && user.recordPublicAt !== null,
     computedAt: stored?.computedAt.toISOString() ?? null,
   };

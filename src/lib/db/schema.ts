@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { Praise } from "@/lib/trust/praise";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -81,6 +82,12 @@ export const users = pgTable(
     recordPublicAt: ts("record_public_at"),
     /** When they let people count their record again and look payments up. Off by default. */
     checkableAt: ts("checkable_at"),
+    /**
+     * Pi gives a new uid to someone who takes back Amanah's permission and comes
+     * again. This is the mark of the wallet they had. Until they link it once
+     * more, nobody can be sure that it's the same person.
+     */
+    returnWallet: text("return_wallet"),
     /** Amanah's own people. Labelled, and never counted on any record. */
     isTeam: boolean("is_team").notNull().default(false),
     /** What to send through Pi's notifications. */
@@ -266,6 +273,8 @@ export const ratings = pgTable(
       .references(() => users.id),
     value: ratingValue("value").notNull(),
     note: text("note"),
+    /** Up to two fixed phrases, never free text. */
+    praise: text("praise").array().$type<Praise[]>(),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.tradeId, t.raterId] })],
@@ -318,6 +327,10 @@ export const trustScores = pgTable("trust_scores", {
   /** Sales that arrived but add no buyer: too small, or the Pi went back. */
   smallSales: integer("small_sales").notNull().default(0),
   returnedSales: integer("returned_sales").notNull().default(0),
+  /** Paid more than a month ago, and the buyer never said anything. */
+  unanswered: integer("unanswered").notNull().default(0),
+  /** How many different buyers picked each phrase. */
+  praise: jsonb("praise").$type<Partial<Record<Praise, number>>>().notNull().default({}),
   /** Steps in lib/trust/sizes.ts, never the sums themselves. */
   usualSize: integer("usual_size"),
   largestSize: integer("largest_size"),

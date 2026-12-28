@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { schema, type Db } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { GONE, walletMark } from "@/lib/users/gone";
@@ -27,12 +27,20 @@ export async function updateSettings(
   await db.update(users).set(changes).where(eq(users.id, user.id));
 }
 
+/** Who this server has noted today, so that each request isn't another write. */
+const noted = { day: "", ids: new Set<string>() };
+
 /** Remembers that someone was here today. Only the day, never what they did. */
-export async function noteVisit(db: Db, user: User, now = new Date()) {
-  await db
-    .insert(schema.visits)
-    .values({ userId: user.id, day: now.toISOString().slice(0, 10) })
-    .onConflictDoNothing();
+export async function noteVisit(db: Db, user: Pick<User, "id">, now = new Date()) {
+  const day = now.toISOString().slice(0, 10);
+  if (noted.day !== day) Object.assign(noted, { day, ids: new Set() });
+  if (noted.ids.has(user.id)) return;
+  // This runs after the answer, so the request may have deleted their data.
+  await db.execute(sql`
+    insert into visits (user_id, day)
+    select id, ${day}::date from users where id = ${user.id} and deleted_at is null
+    on conflict do nothing`);
+  noted.ids.add(user.id);
 }
 
 /**
@@ -87,7 +95,7 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
       .update(trades)
       .set({ checkSalt: null })
       .where(or(eq(trades.buyerId, user.id), eq(trades.sellerId, user.id)));
-    await tx.update(ratings).set({ note: null }).where(eq(ratings.raterId, user.id));
+    await tx.update(ratings).set({ note: null, praise: null }).where(eq(ratings.raterId, user.id));
 
     const own = await tx
       .select({ dispute: disputes })
@@ -117,6 +125,7 @@ export async function deleteUser(db: Db, user: User, now = new Date()) {
         payoutAddress: null,
         recordPublicAt: null,
         checkableAt: null,
+        returnWallet: null,
         locale: null,
         city: null,
         proUntil: null,

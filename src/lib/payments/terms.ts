@@ -39,6 +39,8 @@ export interface WalletStatus {
   address: string | null;
   /** The address they typed in to be paid at, when they have no linked wallet. */
   payout: string | null;
+  /** They came back under a new Pi ID, and need to link the wallet they had. */
+  returning: boolean;
   /** False until this deployment has its Pi API key. */
   open: boolean;
 }

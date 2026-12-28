@@ -7,7 +7,7 @@ import { PayFromPage } from "./pay-from-page";
 import { Face, People } from "./people";
 import { Recount } from "./recount";
 import { RememberInvite } from "./remember-invite";
-import { GivenBack, ProblemLine, RecordNotes, TrustSentence, Who } from "./record";
+import { GivenBack, PraiseLine, ProblemLine, RecordNotes, TrustSentence, Who } from "./record";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site";
@@ -104,6 +104,7 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
             {trust.problems === 0 && <ProblemLine problems={0} />}
           </>
         )}
+        <PraiseLine praise={trust.praise} className="text-base" />
         <RecordNotes trust={trust} className="max-w-[44em] text-base" />
         {trust.problems > 0 && (
           <div className="border-problem flex max-w-180 items-start gap-3.5 rounded-xl border-3 px-4 py-3.5">

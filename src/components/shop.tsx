@@ -185,7 +185,9 @@ function MyThings({
         </ul>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}
-      {items.length > 0 && wallet && !wallet.address && !wallet.payout && <AddWalletFirst />}
+      {items.length > 0 && wallet && !wallet.address && !wallet.payout && (
+        <AddWalletFirst returning={wallet.returning} />
+      )}
       <Button onClick={onAdd} disabled={full}>
         <Icon name="plus" />
         {t("add")}

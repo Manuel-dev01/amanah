@@ -16,6 +16,7 @@ import { ReportForm } from "./report-form";
 import { ReportedProblem } from "./reported-problem";
 import { Missing } from "./missing";
 import { PiAmount } from "./pi-amount";
+import { AfterArrival } from "./praise";
 import { Facts } from "./record";
 import { Failed, Loading } from "./states";
 import { Button, buttonVariants } from "./ui/button";
@@ -253,6 +254,7 @@ function Payment({
             trade.counts &&
             trade.buyerLinked &&
             !trade.leftOut && <p>{t("joined", { name })}</p>}
+          <AfterArrival trade={trade} busy={busy} send={send} />
           <AllowCheck trade={trade} send={send} />
           {trade.feedbackOpen && (
             <div className="flex flex-col items-start">

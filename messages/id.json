@@ -121,7 +121,9 @@
     "payoutTitle": "Pembeli membayar ke alamat ini.",
     "payoutBody": "Kamu mengetiknya sendiri, jadi kami beri tahu pembeli bahwa kami tidak bisa memastikan itu milik kamu.",
     "payoutLink": "Tautkan dompet kamu untuk mengubahnya.",
-    "changeAddress": "Ganti alamat"
+    "changeAddress": "Ganti alamat",
+    "returnTitle": "Selamat datang kembali.",
+    "returnBody": "Pi memberimu cara masuk baru, jadi kami perlu memastikan ini masih kamu. Tautkan dompet yang dulu kamu punya di sini, dan catatanmu kembali."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -287,7 +289,8 @@
     "givenBack": "Penjual sudah mengembalikan Pi.",
     "givenBackSome": "{count, plural, other {Penjual sudah mengembalikan Pi untuk # di antaranya.}}",
     "thePi": "Pi",
-    "givenBackProof": "Penjual sudah mengembalikannya. Blockchain Pi menunjukkan pembayaran itu."
+    "givenBackProof": "Penjual sudah mengembalikannya. Blockchain Pi menunjukkan pembayaran itu.",
+    "unanswered": "{count, plural, other {# penjualan sudah berumur lebih dari 30 hari, dan pembelinya tidak pernah mengatakan apa pun.}}"
   },
   "Receive": {
     "title": "Terima uang",
@@ -724,7 +727,7 @@
     "pi_token_invalid": "Pi tidak menerima proses masuk ini. Tutup Amanah, buka lagi, lalu coba lagi.",
     "pi_unavailable": "Pi sedang tidak merespons. Coba lagi sebentar lagi.",
     "username_required": "Amanah memerlukan nama pengguna Pi Anda. Masuk lagi dan izinkan.",
-    "account_conflict": "Nama pengguna ini sudah dipakai akun Amanah lain, jadi kami tidak memasukkan Anda.",
+    "account_conflict": "Username ini sudah dipakai akun Amanah lain, jadi kami tidak memasukkamu. Tutup Amanah, buka lagi, lalu coba lagi.",
     "pi_api_key_missing": "Pembayaran ke Amanah belum dibuka. Silakan kembali lagi nanti.",
     "wallet_taken": "Dompet ini sudah dimiliki akun Amanah lain. Satu dompet dihitung sebagai satu orang, jadi pakai dompet lain.",
     "payment_cancelled": "Kamu membatalkan. Tidak ada yang dibayar.",
@@ -763,7 +766,8 @@
     "chain_unavailable": "Blockchain Pi tidak merespons. Coba lagi dalam satu menit.",
     "request_taken": "Pembeli lain sudah dalam proses membayar permintaan ini.",
     "amount_too_small": "Jumlah terkecil yang bisa kamu bayarkan di sini adalah 0,1 Pi.",
-    "offer_changed": "Ada yang berubah sejak tadi. Buka permintaan ini lagi."
+    "offer_changed": "Ada yang berubah sejak tadi. Buka permintaan ini lagi.",
+    "earlier_wallet_needed": "Pertama, tautkan dompet yang dulu kamu punya di sini. Itu menunjukkan bahwa ini masih akunmu."
   },
   "Shop": {
     "title": "Barang jualan saya",
@@ -847,6 +851,10 @@
     "trade_given_back": {
       "title": "Pi milikmu sudah kembali",
       "body": "{amount} Pi sudah kembali ke dompetmu."
+    },
+    "trade_did_it_arrive": {
+      "title": "Barangnya sudah sampai?",
+      "body": "Kamu membayar {amount} Pi. Ceritakan bagaimana hasilnya. Cukup satu ketuk."
     }
   },
   "Start": {
@@ -1066,5 +1074,19 @@
     "allowHint": "Mereka melihat alamat dompetmu dan jumlahnya, bukan namamu. Kalau catatanmu sendiri publik, dompetmu bisa mengarah ke catatan itu.",
     "letCheck": "Izinkan orang mengecek catatanku",
     "letCheckHint": "Ponsel mereka menghitung ulang jumlah pembelimu. Untuk penjualan yang pembelinya setuju, mereka juga melihat pembayaran di blockchain Pi, dengan alamat dompetmu dan jumlahnya."
+  },
+  "Praise": {
+    "title": "Bagaimana pengalamannya?",
+    "hint": "Pilih maksimal dua. Catatan {name} menunjukkan berapa pembeli yang mengatakannya, bukan siapa.",
+    "phrase": {
+      "quick": "Cepat sampai",
+      "described": "Sesuai deskripsi",
+      "packed": "Dikemas rapi",
+      "answers": "Menjawab pesan"
+    },
+    "seeShop": "Lihat apa yang dijual {name}",
+    "payAgain": "Bayar {name} lagi",
+    "buyersSay": "Kata pembeli:",
+    "counted": "{phrase} ({count})"
   }
 }

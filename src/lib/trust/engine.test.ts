@@ -296,6 +296,7 @@ describe("explain", () => {
       problems: 0,
       problemsGivenBack: 0,
       unconfirmed: 0,
+      unanswered: 0,
       smallSales: 0,
       returnedSales: 0,
       sizes: null,

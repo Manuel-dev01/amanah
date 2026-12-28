@@ -38,10 +38,11 @@ export function paymentsOpen(): boolean {
 }
 
 export const walletStatus = (
-  user: Pick<User, "walletAddress" | "payoutAddress">,
+  user: Pick<User, "walletAddress" | "payoutAddress" | "returnWallet">,
 ): WalletStatus => ({
   address: user.walletAddress,
   payout: user.walletAddress ? null : user.payoutAddress,
+  returning: user.returnWallet !== null,
   open: paymentsOpen(),
 });
 

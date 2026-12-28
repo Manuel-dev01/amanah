@@ -9,6 +9,7 @@ import { rewardInvite } from "@/lib/invites/service";
 import { StrKey } from "@stellar/stellar-sdk";
 import { network, PI_NETWORK } from "@/lib/pi/network";
 import type { PiPayment } from "@/lib/pi/payments";
+import { walletMark } from "@/lib/users/gone";
 import type { Handler } from "./service";
 
 /**
@@ -29,6 +30,13 @@ async function assertFree(db: Pick<Db, "select">, wallet: string, user: User) {
     .where(and(eq(users.walletAddress, wallet), ne(users.id, user.id)))
     .limit(1);
   if (holder) throw new ApiError("conflict", "wallet_taken");
+}
+
+/** Someone Pi knows under a new ID gets their old account back with their old wallet. */
+export function assertExpected(user: Pick<User, "returnWallet">, wallet: string) {
+  if (user.returnWallet && walletMark(wallet) !== user.returnWallet) {
+    throw new ApiError("conflict", "earlier_wallet_needed");
+  }
 }
 
 /** Takes the wallet that Pi says paid. */
@@ -57,10 +65,12 @@ async function settle(
       if (link?.linkedAt && current.walletAddress) return current.walletAddress;
 
       await assertFree(tx, wallet, user);
+      assertExpected(current, wallet);
       await tx
         .update(users)
         .set({
           walletAddress: wallet,
+          returnWallet: null,
           verifiedAt: current.verifiedAt ?? now,
           walletFirstSeenAt: current.walletAddress === wallet ? current.walletFirstSeenAt : null,
         })
@@ -88,7 +98,9 @@ async function settle(
 export const walletPayment: Handler = {
   // Pi may already name the wallet. Better to stop before the payment than after.
   async beforeApproval(db, user, payment) {
-    if (payment.from_address) await assertFree(db, payment.from_address, user);
+    if (!payment.from_address) return;
+    await assertFree(db, payment.from_address, user);
+    assertExpected(user, payment.from_address);
   },
   async remember(db, user, payment) {
     await db
@@ -116,6 +128,8 @@ export async function setPayoutAddress(
   seenOn: typeof walletFirstSeen = walletFirstSeen,
 ): Promise<User> {
   if (address !== null) {
+    // A typed address proves nothing, and buyers would see the old record beside it.
+    if (user.returnWallet) throw new ApiError("conflict", "earlier_wallet_needed");
     if (!StrKey.isValidEd25519PublicKey(address) || address === network.appWallet) {
       throw new ApiError("invalid_request", "invalid_address");
     }

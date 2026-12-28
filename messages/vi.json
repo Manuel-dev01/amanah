@@ -121,7 +121,9 @@
     "payoutTitle": "Người mua trả tiền đến địa chỉ này.",
     "payoutBody": "Bạn đã nhập địa chỉ này, nên chúng tôi báo cho người mua rằng chúng tôi không thể chắc địa chỉ đó là của bạn.",
     "payoutLink": "Hãy liên kết ví của bạn để thay đổi điều đó.",
-    "changeAddress": "Đổi địa chỉ"
+    "changeAddress": "Đổi địa chỉ",
+    "returnTitle": "Chào mừng bạn quay lại.",
+    "returnBody": "Pi đã cấp cho bạn một lần đăng nhập mới, nên chúng tôi cần kiểm tra xem đó vẫn là bạn. Hãy liên kết ví bạn đã có ở đây trước đây, và lịch sử giao dịch của bạn sẽ trở lại."
   },
   "Pro": {
     "title": "Amanah Pro",
@@ -287,7 +289,8 @@
     "givenBack": "Người bán đã trả lại Pi.",
     "givenBackSome": "{count, plural, other {Người bán đã trả lại Pi cho # trong số đó.}}",
     "thePi": "Pi",
-    "givenBackProof": "Người bán đã trả lại Pi. Chuỗi khối của Pi cho thấy khoản thanh toán."
+    "givenBackProof": "Người bán đã trả lại Pi. Chuỗi khối của Pi cho thấy khoản thanh toán.",
+    "unanswered": "{count, plural, other {# lượt bán đã quá 30 ngày và người mua chưa từng nói gì.}}"
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -724,7 +727,7 @@
     "pi_token_invalid": "Pi không chấp nhận lần đăng nhập này. Hãy đóng Amanah, mở lại rồi thử lại.",
     "pi_unavailable": "Pi hiện không phản hồi. Hãy thử lại sau một phút.",
     "username_required": "Amanah cần tên người dùng Pi của bạn. Hãy đăng nhập lại và cho phép.",
-    "account_conflict": "Tên người dùng này đã thuộc về một tài khoản Amanah khác, nên chúng tôi không đăng nhập cho bạn.",
+    "account_conflict": "Tên người dùng này đã thuộc về một tài khoản Amanah khác, nên chúng tôi không đăng nhập cho bạn. Hãy đóng Amanah, mở lại rồi thử lại.",
     "pi_api_key_missing": "Chưa mở thanh toán cho Amanah. Vui lòng quay lại sau.",
     "wallet_taken": "Ví này đã thuộc về một tài khoản Amanah khác. Mỗi ví tính là một người, nên hãy dùng ví khác.",
     "payment_cancelled": "Bạn đã hủy. Chưa có khoản nào được trả.",
@@ -763,7 +766,8 @@
     "chain_unavailable": "Blockchain của Pi không phản hồi. Hãy thử lại sau một phút nữa.",
     "request_taken": "Đã có một người mua khác đang thanh toán yêu cầu này.",
     "amount_too_small": "Số tiền nhỏ nhất bạn có thể thanh toán ở đây là 0.1 Pi.",
-    "offer_changed": "Có điều gì đó đã thay đổi trong lúc đó. Hãy mở lại yêu cầu này."
+    "offer_changed": "Có điều gì đó đã thay đổi trong lúc đó. Hãy mở lại yêu cầu này.",
+    "earlier_wallet_needed": "Trước tiên, hãy liên kết ví bạn đã có ở đây trước đây. Ví đó cho thấy đây vẫn là tài khoản của bạn."
   },
   "Shop": {
     "title": "Món tôi bán",
@@ -847,6 +851,10 @@
     "trade_given_back": {
       "title": "Pi của bạn đã trở lại",
       "body": "{amount} Pi đã trở lại ví của bạn."
+    },
+    "trade_did_it_arrive": {
+      "title": "Hàng đã đến chưa?",
+      "body": "Bạn đã trả {amount} Pi. Hãy cho chúng tôi biết mọi chuyện thế nào. Chỉ cần một lần chạm."
     }
   },
   "Start": {
@@ -1066,5 +1074,19 @@
     "allowHint": "Họ thấy địa chỉ ví của bạn và số tiền, không thấy tên bạn. Nếu hồ sơ của chính bạn được công khai, ví của bạn có thể dẫn đến hồ sơ đó.",
     "letCheck": "Cho phép người khác kiểm tra hồ sơ của tôi",
     "letCheckHint": "Điện thoại của họ đếm lại số người mua của bạn. Với những lần bán mà người mua đồng ý, họ cũng thấy khoản thanh toán trên blockchain của Pi, cùng với địa chỉ ví của bạn và số tiền."
+  },
+  "Praise": {
+    "title": "Bạn thấy thế nào?",
+    "hint": "Chọn tối đa hai mục. Lịch sử giao dịch của {name} cho biết có bao nhiêu người mua đã nói điều đó, chứ không cho biết đó là ai.",
+    "phrase": {
+      "quick": "Hàng đến nhanh",
+      "described": "Đúng như mô tả",
+      "packed": "Đóng gói cẩn thận",
+      "answers": "Có trả lời tin nhắn"
+    },
+    "seeShop": "Xem {name} bán gì",
+    "payAgain": "Trả tiền cho {name} lần nữa",
+    "buyersSay": "Người mua nói:",
+    "counted": "{phrase} ({count})"
   }
 }

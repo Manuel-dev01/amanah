@@ -90,7 +90,9 @@ export function usePublicRecord(): {
             <b className="block">{t("publicTitle")}</b> {t("publicBody")}
           </Notice>
         )}
-        {!me.wallet.address && !me.wallet.payout && <AddWalletFirst />}
+        {!me.wallet.address && !me.wallet.payout && (
+          <AddWalletFirst returning={me.wallet.returning} />
+        )}
       </>
     ),
   };

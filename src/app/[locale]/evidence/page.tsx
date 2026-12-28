@@ -104,7 +104,7 @@ export default async function EvidencePage({ params }: PageProps<"/[locale]/evid
 
       <Claim
         title="Linking a wallet through Pi's payment system"
-        ran={facts.linked > 0 ? `${times(facts.linked, "wallet")} linked.` : null}
+        ran={facts.linked > 0 ? `${times(facts.linked, "person", "people")} linked one.` : null}
       >
         <p>
           A person pays 0.01 Pi with Pi&apos;s own payment window, which shows that the wallet is

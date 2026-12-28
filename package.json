@@ -26,6 +26,7 @@
     "team:item": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/team-item.ts",
     "reported": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/reported-listings.ts",
     "retention": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/retention.ts",
+    "funnel": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/funnel.ts",
     "disputes": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/resolve-dispute.ts",
     "spikes:report": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/spike-report.ts"
   },

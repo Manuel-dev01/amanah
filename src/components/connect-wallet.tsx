@@ -100,6 +100,11 @@ export function ConnectWallet({
     >
       <h1 className="text-3xl">{t(changing ? "changeTitle" : "title")}</h1>
       <p className="text-lg">{t(changing ? "changeBody" : "body", { amount })}</p>
+      {status.returning && (
+        <Notice>
+          <b>{t("returnTitle")}</b> {t("returnBody")}
+        </Notice>
+      )}
       <ul className="border-b">
         <Point icon="star">{t("linkWhy")}</Point>
         <Point icon="check">{t("pointStraight")}</Point>
@@ -135,7 +140,7 @@ export function AddWallet({
   const t = useTranslations("Wallet");
   const pay = useTranslations("Pay");
   const errorText = useErrorText();
-  const [linking, setLinking] = useState(false);
+  const [linking, setLinking] = useState(status.returning);
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -157,8 +162,8 @@ export function AddWallet({
     return (
       <ConnectWallet
         status={status}
-        onDone={(linked) => onDone({ ...status, address: linked, payout: null })}
-        onBack={() => setLinking(false)}
+        onDone={(linked) => onDone({ ...status, address: linked, payout: null, returning: false })}
+        onBack={status.returning ? onBack : () => setLinking(false)}
       />
     );
   }
@@ -293,13 +298,13 @@ export function WalletView() {
 }
 
 /** Wherever someone sells, until buyers know where to send the Pi. */
-export function AddWalletFirst() {
+export function AddWalletFirst({ returning = false }: { returning?: boolean }) {
   const t = useTranslations("Wallet");
   return (
     <Notice className="flex flex-col gap-2.5">
       <p>
-        <b className="block text-base">{t("homeTitle")}</b>
-        {t("homeBody")}
+        <b className="block text-base">{t(returning ? "returnTitle" : "homeTitle")}</b>
+        {t(returning ? "returnBody" : "homeBody")}
       </p>
       <Link href="/wallet" className={buttonVariants({ size: "sm", variant: "outline" })}>
         {t("homeButton")}

@@ -123,7 +123,9 @@ export function Dashboard({ username }: { username: string }) {
       <GiveBackAsks trades={me.trades} />
       <DidItArrive trades={me.trades} onAnswered={load} />
       <MyRecord me={me} onProblem={() => setShowProblem(true)} />
-      {!me.wallet.address && !me.wallet.payout && <AddWalletFirst />}
+      {!me.wallet.address && !me.wallet.payout && (
+        <AddWalletFirst returning={me.wallet.returning} />
+      )}
       <div className="pair">
         <Link href="/receive" className={buttonVariants()}>
           {t("getPaid")}
