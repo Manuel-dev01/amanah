@@ -1,6 +1,6 @@
 import { toStroops } from "@/lib/money";
 import type { Trail } from "@/lib/db/schema";
-import type { History } from "./horizon";
+import type { ChainPayment, History } from "./horizon";
 
 /**
  * Did the Pi go back? Someone can pay themselves through a second account and
@@ -26,17 +26,25 @@ export interface Sale {
   settledAt: Date;
 }
 
+/** All of it, give or take the uneven extra: a seller who got 10.0092 may send back 10. */
+export const isWholeSum = (amount: string, paid: string) => atLeast(amount, paid, 99n);
+
 type Read = (wallet: string, since: Date) => Promise<History>;
 
-const atLeast = (amount: string, asked: string) =>
-  toStroops(amount) * 100n >= toStroops(asked) * SHARE;
+const atLeast = (amount: string, asked: string, share = SHARE) =>
+  toStroops(amount) * 100n >= toStroops(asked) * share;
 const similar = (a: string, b: string) => atLeast(a, b) && atLeast(b, a);
 
 /** `read` throws when Pi's server doesn't answer, so the sale is looked at again later. */
 export async function followTrail(
   sale: Sale,
   read: Read,
-): Promise<{ trail: Trail; txHash: string | null }> {
+): Promise<{
+  trail: Trail;
+  txHash: string | null;
+  /** Straight from the seller after the sale: they gave it back. */
+  givenBack?: ChainPayment;
+}> {
   const { buyerWallet, sellerWallet, amount } = sale;
   const since = new Date(sale.settledAt.getTime() - TRAIL_DAYS * DAY_MS);
   const until = sale.settledAt.getTime() + TRAIL_DAYS * DAY_MS;
@@ -47,7 +55,14 @@ export async function followTrail(
   const came = buyer.payments.filter(inWindow);
   // Straight from the seller, any larger sum covers the sale as well.
   const straight = came.find((p) => p.from === sellerWallet && atLeast(p.amount, amount));
-  if (straight) return { trail: "returned", txHash: straight.txHash };
+  if (straight) {
+    const after = straight.createdAt > sale.settledAt && isWholeSum(straight.amount, amount);
+    return {
+      trail: "returned",
+      txHash: straight.txHash,
+      ...(after && { givenBack: straight }),
+    };
+  }
 
   const between = new Map(
     came

@@ -283,7 +283,11 @@
     "scanPi": "Dùng camera điện thoại của bạn để quét mã này.",
     "openPiStuck": "Nó không mở được trong Pi Browser sao?",
     "wroteThis": "{name} đã viết nội dung này. Amanah chưa xem món hàng.",
-    "wholeRecord": "Xem toàn bộ hồ sơ của {name}"
+    "wholeRecord": "Xem toàn bộ hồ sơ của {name}",
+    "givenBack": "Người bán đã trả lại Pi.",
+    "givenBackSome": "{count, plural, other {Người bán đã trả lại Pi cho # trong số đó.}}",
+    "thePi": "Pi",
+    "givenBackProof": "Người bán đã trả lại Pi. Chuỗi khối của Pi cho thấy khoản thanh toán."
   },
   "Receive": {
     "title": "Nhận tiền",
@@ -605,7 +609,7 @@
     },
     "ownWords": "Điều đã xảy ra, theo lời của bạn",
     "tooShort": "Hãy viết ít nhất 10 ký tự.",
-    "cantReturn": "Việc này không thể lấy lại Pi của bạn.",
+    "cantReturn": "Amanah không thể lấy lại Pi. Chỉ người bán mới có thể trả lại Pi.",
     "reportShows": "Báo cáo hiện ngay trên hồ sơ của họ và họ được trả lời. Họ thấy điều bạn viết.",
     "reportSeller": "Người mua thấy điều bạn viết và được trả lời.",
     "sendReport": "Gửi báo cáo",
@@ -644,7 +648,7 @@
     "staysTheirs": "Vấn đề vẫn nằm trên hồ sơ của {name}.",
     "offMine": "Việc này không bị tính là vấn đề trên hồ sơ của bạn.",
     "offTheirs": "Việc này không bị tính là vấn đề trên hồ sơ của {name}.",
-    "noPiMoved": "Không có Pi nào được chuyển. Mọi thỏa thuận về tiền là giữa hai bạn.",
+    "noPiMoved": "Xử lý việc này không chuyển Pi nào. Chỉ người bán mới có thể trả lại Pi từ ví của chính họ.",
     "seePayment": "Xem khoản thanh toán",
     "secondAsk": "Yêu cầu xem lại lần hai",
     "secondBody": "Hoặc yêu cầu xem lại trước. Ba AI mới đọc những gì hai bạn đã viết, không biết gợi ý đầu tiên hay ai yêu cầu. Chỉ làm được một lần.",
@@ -831,6 +835,18 @@
     "trade_arrived": {
       "title": "Hàng đã đến",
       "body": "Người mua của bạn nói hàng đã đến. Hồ sơ của bạn đã có câu trả lời của họ rồi."
+    },
+    "trade_give_back": {
+      "title": "Người bán của bạn muốn trả lại Pi cho bạn",
+      "body": "Hãy cho biết ví bạn đã dùng để trả tiền có phải là của bạn không."
+    },
+    "trade_give_back_ready": {
+      "title": "Bạn có thể gửi trả Pi ngay bây giờ",
+      "body": "Người mua của bạn nói rằng ví đó là của họ."
+    },
+    "trade_given_back": {
+      "title": "Pi của bạn đã trở lại",
+      "body": "{amount} Pi đã trở lại ví của bạn."
     }
   },
   "Start": {
@@ -966,7 +982,7 @@
     "stepAi": "AI đọc cả hai phía và đề xuất một kết quả.",
     "aiSummary": "Người mua nói bên trái không phát ra tiếng. Người bán nói hộp bị hỏng trên đường và đề nghị gửi bộ phận mới. Cả hai đồng ý rằng tai nghe đến bị hỏng.",
     "stepAgree": "Cả hai đồng ý, nên nó được gỡ khỏi hồ sơ.",
-    "noRefund": "Amanah không bao giờ giữ Pi và không thể trả Pi lại. Amanah chỉ quyết định hồ sơ nói gì.",
+    "noRefund": "Amanah không bao giờ giữ Pi, nên không thể trả lại. Chỉ người bán mới có thể trả lại.",
     "try": {
       "title": "Thử một giao dịch từ đầu đến cuối",
       "short": "Thanh toán, nói đã nhận hàng, và xem hồ sơ dài thêm.",
@@ -998,6 +1014,28 @@
       "returned": "{name} đã gửi trả Pi của bạn ở bên ngoài Amanah. Chuỗi khối cho thấy điều đó, nên bạn không còn được tính nữa. Con số là {count}."
     },
     "cloth": "Vải Ankara, 6 yard",
-    "tryBuyer": "tên_của_bạn"
+    "tryBuyer": "tên_của_bạn",
+    "backTitle": "Nếu {seller} trả lại Pi",
+    "backBody": "{seller} có thể gửi trả Pi từ ví của chính họ. Chuỗi khối của Pi chứng minh điều đó, nên hồ sơ ghi như vậy. Vấn đề vẫn còn, và lần bán không thêm người mua nào."
+  },
+  "GiveBack": {
+    "title": "Trả lại Pi",
+    "body": "Bạn gửi trả Pi từ ví của chính bạn. Vấn đề vẫn còn trên hồ sơ của bạn, và ngay bên cạnh, mọi người đọc được rằng bạn đã trả lại Pi.",
+    "start": "Trả lại Pi",
+    "asked": "Chúng tôi đã hỏi {name} xem ví họ dùng để trả tiền có phải của họ không. Bạn chưa gửi gì nhé.",
+    "elsewhere": "{name} không thể dùng ví họ đã dùng để trả tiền. Đừng gửi Pi vào đó. Hãy hỏi họ nên gửi đến đâu.",
+    "ready": "Gửi đúng {amount} Pi đến ví có số cuối là {end}. Khoản cộng thêm nhỏ cho biết nó thuộc giao dịch nào.",
+    "notYet": "Chúng tôi chưa thấy nó trên chuỗi khối của Pi. Có thể mất một phút, và trang này vẫn tiếp tục kiểm tra.",
+    "offer": "{name} muốn trả lại Pi cho bạn.",
+    "isYours": "Nó sẽ được gửi đến ví bạn đã dùng để trả tiền, có số cuối là {end}. Đó có phải là ví của chính bạn không?",
+    "exchange": "Nếu bạn trả tiền từ một sàn giao dịch, Pi có thể bị mất ở đó.",
+    "yes": "Có, đó là ví của tôi",
+    "no": "Không, không phải",
+    "notYours": "Bạn đã nói ví đó không phải của bạn. Hãy cho {name} biết nên gửi Pi đến đâu, hoặc nói tại đây rằng ví đó thật ra là của bạn.",
+    "coming": "Nó đi thẳng vào ví của bạn có số cuối là {end}. Trang này sẽ thay đổi khi nó đến.",
+    "doneMine": "Bạn đã trả lại Pi",
+    "doneTheirs": "{name} đã trả lại Pi cho bạn",
+    "proof": "Chuỗi khối của Pi cho thấy khoản thanh toán.",
+    "answer": "Trả lời"
   }
 }

@@ -6,7 +6,7 @@ import { ProblemSign } from "./icons";
 import { PayFromPage } from "./pay-from-page";
 import { Face, People } from "./people";
 import { RememberInvite } from "./remember-invite";
-import { ProblemLine, RecordNotes, TrustSentence, Who } from "./record";
+import { GivenBack, ProblemLine, RecordNotes, TrustSentence, Who } from "./record";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site";
@@ -110,6 +110,11 @@ export async function TrustPage({ locale, username }: { locale: Locale; username
               <p className="text-problem text-xl font-bold">
                 {t("problems", { count: trust.problems })}
               </p>
+              {trust.problemsGivenBack > 0 && (
+                <p className="font-bold">
+                  <GivenBack problems={trust.problems} givenBack={trust.problemsGivenBack} />
+                </p>
+              )}
               {latestProblem && (
                 <p>
                   {trust.problems > 1 && `${t("newest")} `}

@@ -49,6 +49,8 @@ export interface PublicTrust {
   daysActive: number;
   /** Different buyers who reported a problem that still stands. */
   problems: number;
+  /** Those of them whose Pi the seller gave back, as the blockchain shows. */
+  problemsGivenBack: number;
   /** Arrived, but too small to add a buyer. */
   smallSales: number;
   /** Arrived, but the Pi went back to the buyer. */
@@ -56,7 +58,12 @@ export interface PublicTrust {
   /** Ranges, never sums. Null until three buyers count. */
   sizes: SaleSizes | null;
   /** The newest problem, in fixed words. Never who reported it or what they wrote. */
-  latestProblem: { at: string; reason: DisputeReason | null; state: ProblemState } | null;
+  latestProblem: {
+    at: string;
+    reason: DisputeReason | null;
+    state: ProblemState;
+    givenBack: boolean;
+  } | null;
   explanation: string;
   /** Percentile by who trusts whom, 0 to 100. Null until there's enough data. */
   networkRank: number | null;
@@ -74,6 +81,7 @@ const selectTrades = (db: Db, where: SQL | undefined) =>
       buyerLinked: trades.buyerLinked,
       buyerWallet: trades.buyerWallet,
       trail: trades.trail,
+      givenBackAt: trades.givenBackAt,
       team: sql<boolean>`coalesce(${buyers.isTeam}, false) or ${sellers.isTeam}`,
       buyerRating: ratings.value,
       dispute: {
@@ -114,6 +122,7 @@ function toTrustTrade(row: TradeRow): TrustTrade {
     arrived: row.buyerRating === "good",
     problem: problemState(row) !== null,
     returned: row.trail === "returned",
+    givenBack: row.givenBackAt !== null,
   };
 }
 
@@ -159,6 +168,7 @@ export async function recomputeTrust(db: Db, userId: string, now = new Date()) {
     cities: result.cities,
     daysActive: result.daysActive,
     problems: result.problems,
+    problemsGivenBack: result.problemsGivenBack,
     smallSales: result.smallSales,
     returnedSales: result.returnedSales,
     usualSize: result.sizes?.usual ?? null,
@@ -252,6 +262,7 @@ async function latestProblem(db: Db, sellerId: string): Promise<PublicTrust["lat
       at: ((reported && row.dispute?.createdAt) || row.settledAt).toISOString(),
       reason: reported ? (row.dispute?.reason ?? null) : null,
       state,
+      givenBack: row.givenBackAt !== null,
     };
   }
   return null;
@@ -290,6 +301,7 @@ export async function publicTrust(db: Db, user: User): Promise<PublicTrust> {
     cities: stored?.cities ?? 0,
     daysActive: stored?.daysActive ?? 0,
     problems: stored?.problems ?? 0,
+    problemsGivenBack: stored?.problemsGivenBack ?? 0,
     smallSales: stored?.smallSales ?? 0,
     returnedSales: stored?.returnedSales ?? 0,
     sizes:

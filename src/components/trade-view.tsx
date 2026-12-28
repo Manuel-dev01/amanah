@@ -8,6 +8,7 @@ import { useErrorText } from "@/lib/client/use-error-text";
 import type { TradeDetail } from "@/lib/trades/service";
 import { AskBuyer } from "./ask-buyer";
 import { rowClass, Screen } from "./frame";
+import { GiveBack } from "./give-back";
 import { Icon, ProblemSign } from "./icons";
 import { ErrorLine, Notice } from "./notice";
 import { ReportForm } from "./report-form";
@@ -104,7 +105,16 @@ function Loaded({ trade, onChange }: { trade: TradeDetail; onChange: (t: TradeDe
       />
     );
   }
-  return <Payment trade={trade} busy={busy} error={error} send={send} onOpen={open} />;
+  return (
+    <Payment
+      trade={trade}
+      busy={busy}
+      error={error}
+      send={send}
+      onOpen={open}
+      onChange={onChange}
+    />
+  );
 }
 
 function Payment({
@@ -113,12 +123,14 @@ function Payment({
   error,
   send,
   onOpen,
+  onChange,
 }: {
   trade: TradeDetail;
   busy: boolean;
   error: string | null;
   send: Send;
   onOpen: (view: View) => void;
+  onChange: (trade: TradeDetail) => void;
 }) {
   const t = useTranslations("Trade");
   const common = useTranslations("Common");
@@ -205,6 +217,9 @@ function Payment({
       )}
       {!isBuyer && trade.counts && !reported(trade) && (
         <SellerWaits trade={trade} name={name} canAsk={canAnswer} />
+      )}
+      {trade.giveBack && (!reported(trade) || trade.giveBack.state === "done") && (
+        <GiveBack trade={trade} busy={busy} send={send} onChange={onChange} />
       )}
       {reported(trade) ? (
         <button

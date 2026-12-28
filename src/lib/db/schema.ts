@@ -234,6 +234,14 @@ export const trades = pgTable(
     /** The payment that brought it back. */
     trailTx: text("trail_tx"),
     trailCheckedAt: ts("trail_checked_at"),
+    /** What the seller sends to give the Pi back: a little uneven, like a request. */
+    giveBackAmount: piAmount("give_back_amount"),
+    giveBackAskedAt: ts("give_back_asked_at"),
+    /** Whether the buyer can still open the wallet they paid from. Null until they say. */
+    giveBackOk: boolean("give_back_ok"),
+    /** The payment that proves it. One payment can't stand for two trades. */
+    givenBackTx: text("given_back_tx").unique(),
+    givenBackAt: ts("given_back_at"),
   },
   (t) => [
     index("trades_seller").on(t.sellerId, t.settledAt),
@@ -302,6 +310,7 @@ export const trustScores = pgTable("trust_scores", {
   daysActive: integer("days_active").notNull(),
   /** Different buyers with a problem. */
   problems: integer("problems").notNull(),
+  problemsGivenBack: integer("problems_given_back").notNull().default(0),
   /** Sales that arrived but add no buyer: too small, or the Pi went back. */
   smallSales: integer("small_sales").notNull().default(0),
   returnedSales: integer("returned_sales").notNull().default(0),

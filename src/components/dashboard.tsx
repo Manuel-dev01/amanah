@@ -120,6 +120,7 @@ export function Dashboard({ username }: { username: string }) {
   }
   return (
     <TabScreen header={header}>
+      <GiveBackAsks trades={me.trades} />
       <DidItArrive trades={me.trades} onAnswered={load} />
       <MyRecord me={me} onProblem={() => setShowProblem(true)} />
       {!me.wallet.address && !me.wallet.payout && <AddWalletFirst />}
@@ -147,6 +148,24 @@ export function Dashboard({ username }: { username: string }) {
         <Icon name="next" className="size-5" />
       </Link>
     </TabScreen>
+  );
+}
+
+/** A seller waits for their word before sending the Pi back. */
+function GiveBackAsks({ trades }: { trades: TradeListItem[] }) {
+  const t = useTranslations("GiveBack");
+  const common = useTranslations("Common");
+  const trade = trades.find(({ giveBackAsks }) => giveBackAsks);
+  if (!trade) return null;
+  return (
+    <section className="border-line flex flex-col gap-2.5 rounded-2xl border-3 p-3.5">
+      <h2 className="text-2xl break-words">
+        {t("offer", { name: trade.counterparty ?? common("someone") })}
+      </h2>
+      <Link href={`/trades/${trade.id}`} className={buttonVariants()}>
+        {t("answer")}
+      </Link>
+    </section>
   );
 }
 

@@ -294,6 +294,7 @@ describe("explain", () => {
       purchases: 0,
       flags: [],
       problems: 0,
+      problemsGivenBack: 0,
       unconfirmed: 0,
       smallSales: 0,
       returnedSales: 0,
@@ -348,6 +349,7 @@ describe("personalised PageRank (v2)", () => {
       since: daysAgo(100),
       independentCounterparties: 12,
       problems: 0,
+      problemsGivenBack: 0,
       flagged: false,
     };
     expect(

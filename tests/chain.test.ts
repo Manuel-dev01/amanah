@@ -324,7 +324,12 @@ describe("the report an agent buys", () => {
     const month = [{ month: "2026-12" }];
     expect(signalsOf(trust, month, NOW)).toEqual(["well_known"]);
     expect(signalsOf(trust, [{ month: "2026-06" }], NOW)).toEqual(["quiet_lately", "well_known"]);
-    const problem = { at: later(-10).toISOString(), reason: null, state: "waiting" as const };
+    const problem = {
+      at: later(-10).toISOString(),
+      reason: null,
+      state: "waiting" as const,
+      givenBack: false,
+    };
     expect(signalsOf({ ...trust, problems: 1, latestProblem: problem }, month, NOW)).toEqual([
       "recent_problem",
       "unanswered_problem",

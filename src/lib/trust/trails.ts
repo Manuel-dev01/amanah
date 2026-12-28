@@ -18,6 +18,7 @@ import { readHistory } from "@/lib/chain/horizon";
 import { followTrail, TRAIL_DAYS } from "@/lib/chain/trail";
 import { schema, type Db } from "@/lib/db";
 import { PI_NETWORK } from "@/lib/pi/network";
+import { hadProblem, noteGivenBack } from "@/lib/trades/give-back";
 import { GONE } from "@/lib/users/gone";
 import { recomputeTrust } from "./service";
 
@@ -77,7 +78,8 @@ export async function checkTrails(
   for (const { trade, sellerWallet } of due) {
     if (Date.now() >= until) break;
     try {
-      const { trail, txHash } = await followTrail({ ...trade, sellerWallet }, history);
+      const { trail, txHash, givenBack } = await followTrail({ ...trade, sellerWallet }, history);
+      if (givenBack && (await hadProblem(db, trade.id))) await noteGivenBack(db, trade, givenBack);
       await db
         .update(trades)
         .set({ trail, trailTx: txHash, trailCheckedAt: now })

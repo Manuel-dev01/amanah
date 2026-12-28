@@ -37,6 +37,7 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
   "cities": 6,
   "daysActive": 41,
   "problems": 0,
+  "problemsGivenBack": 0,
   "smallSales": 0,
   "returnedSales": 1,
   "sizes": {
@@ -63,12 +64,14 @@ export default async function DevelopersPage({ params }: PageProps<"/[locale]/de
         )}
         Someone with no trades is unknown, not untrustworthy. <code>canBePaid</code> is false until
         the person adds a wallet. Someone who keeps their record private gives{" "}
-        <code>record_private</code>. <code>problems</code> counts different buyers who reported one.
-        Two kinds of sale never add a buyer: <code>smallSales</code>, under 0.1 Pi, and{" "}
-        <code>returnedSales</code>, where the blockchain shows about the same Pi going from the
-        seller&apos;s wallet to the buyer&apos;s within 30 days. <code>sizes</code> gives ranges in
-        Pi, never exact sums, and is null until three buyers count. After a reported problem,{" "}
-        <code>latestProblem</code> has <code>at</code>, <code>reason</code> and <code>state</code>.
+        <code>record_private</code>. <code>problems</code> counts different buyers who reported one,
+        and <code>problemsGivenBack</code> those of them whose Pi the seller sent back, as the
+        blockchain shows. Two kinds of sale never add a buyer: <code>smallSales</code>, under 0.1
+        Pi, and <code>returnedSales</code>, where the blockchain shows about the same Pi going from
+        the seller&apos;s wallet to the buyer&apos;s within 30 days. <code>sizes</code> gives ranges
+        in Pi, never exact sums, and is null until three buyers count. After a reported problem,{" "}
+        <code>latestProblem</code> has <code>at</code>, <code>reason</code>, <code>state</code> and{" "}
+        <code>givenBack</code>.
       </p>
 
       {terms && (

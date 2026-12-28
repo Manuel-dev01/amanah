@@ -126,28 +126,50 @@ export function Record({
         )}
       </p>
       <RecordNotes trust={trust} />
-      <ProblemLine problems={trust.problems} onOpen={onProblem} />
+      <ProblemLine
+        problems={trust.problems}
+        givenBack={trust.problemsGivenBack}
+        onOpen={onProblem}
+      />
     </section>
   );
 }
 
+/** "The seller gave the Pi back." */
+export function GivenBack({ problems, givenBack }: { problems: number; givenBack: number }) {
+  const t = useTranslations("Trust");
+  return <>{givenBack >= problems ? t("givenBack") : t("givenBackSome", { count: givenBack })}</>;
+}
+
 export function ProblemLine({
   problems,
+  givenBack = 0,
   onOpen,
   plain = false,
 }: {
   problems: number;
+  /** How many of them got their Pi back. */
+  givenBack?: number;
   onOpen?: () => void;
   /** Just the words, where there is nothing to open. */
   plain?: boolean;
 }) {
   const t = useTranslations("Trust");
-  const text = t("problems", { count: problems });
+  const text = (
+    <>
+      {t("problems", { count: problems })}
+      {problems > 0 && givenBack > 0 && (
+        <span className="text-ink block font-semibold">
+          <GivenBack problems={problems} givenBack={givenBack} />
+        </span>
+      )}
+    </>
+  );
   if (problems > 0 && plain) {
     return (
       <p className="text-problem flex items-center gap-2.5 font-bold">
         <ProblemSign />
-        {text}
+        <span className="min-w-0">{text}</span>
       </p>
     );
   }
@@ -215,6 +237,7 @@ export function ProblemDetails({
               [t("reportedOn"), format.dateTime(new Date(latest.at), { dateStyle: "long" })],
               [t("whatFor"), t(`reason.${latest.reason ?? "none"}`)],
               [t("now"), t(`state.${latest.state}`)],
+              latest.givenBack && [t("thePi"), t("givenBackProof")],
             ]}
           />
         </div>

@@ -93,7 +93,8 @@ export function unevenAmount(
   return free[Math.floor(random() * free.length)] ?? null;
 }
 
-async function freeAmount(tx: Pick<Db, "select">, wallet: string, asked: string, now: Date) {
+/** An uneven amount that nothing else on its way to this wallet has. */
+export async function freeAmount(tx: Pick<Db, "select">, wallet: string, asked: string, now: Date) {
   const rows = await tx
     .select({ amount: intents.payAmount })
     .from(intents)
@@ -104,7 +105,18 @@ async function freeAmount(tx: Pick<Db, "select">, wallet: string, asked: string,
         gt(intents.expiresAt, new Date(now.getTime() - LATE_PAYMENT_GRACE_MS)),
       ),
     );
-  return unevenAmount(asked, new Set(rows.map(({ amount }) => normalizeAmount(amount!))));
+  const coming = await tx
+    .select({ amount: trades.giveBackAmount })
+    .from(trades)
+    .where(
+      and(
+        eq(trades.buyerWallet, wallet),
+        isNotNull(trades.giveBackAmount),
+        isNull(trades.givenBackAt),
+      ),
+    );
+  const taken = [...rows, ...coming].map(({ amount }) => normalizeAmount(amount!));
+  return unevenAmount(asked, new Set(taken));
 }
 
 export async function createIntent(
@@ -517,18 +529,21 @@ async function knownPayers(
 
 /** Payments that already paid for something. One payment never buys two things. */
 async function withoutUsed(db: Db, payments: ChainPayment[]): Promise<ChainPayment[]> {
-  if (payments.length === 0) return payments;
-  const used = await db
-    .select({ txHash: trades.txHash })
-    .from(trades)
-    .where(
-      inArray(
-        trades.txHash,
-        payments.map(({ txHash }) => txHash),
-      ),
-    );
-  const spent = new Set(used.map(({ txHash }) => txHash));
+  const spent = await usedPayments(
+    db,
+    payments.map(({ txHash }) => txHash),
+  );
   return payments.filter(({ txHash }) => !spent.has(txHash));
+}
+
+/** Which of these already stand for a sale, or for Pi that a seller gave back. */
+export async function usedPayments(db: Db, hashes: string[]): Promise<Set<string>> {
+  if (hashes.length === 0) return new Set();
+  const rows = await db
+    .select({ sale: trades.txHash, back: trades.givenBackTx })
+    .from(trades)
+    .where(or(inArray(trades.txHash, hashes), inArray(trades.givenBackTx, hashes)));
+  return new Set(rows.flatMap(({ sale, back }) => (back ? [sale, back] : [sale])));
 }
 
 type FetchPayments = (account: string, since: Date) => Promise<ChainPayment[]>;
@@ -650,6 +665,8 @@ export interface TradeListItem {
    * the seller waits for that. "good" once it arrived. Null when nothing's to say.
    */
   status: "rate" | "waiting" | "good" | "problem" | null;
+  /** The seller wants to give the Pi back and waits for this buyer's word. */
+  giveBackAsks: boolean;
 }
 
 /** Long, because things sent by post take weeks. */
@@ -721,6 +738,11 @@ export async function recentTrades(
       item,
       settledAt: trade.settledAt.toISOString(),
       status,
+      giveBackAsks:
+        role === "buyer" &&
+        trade.giveBackAskedAt !== null &&
+        trade.giveBackOk === null &&
+        trade.givenBackAt === null,
     };
   });
 }

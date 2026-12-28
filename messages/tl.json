@@ -283,7 +283,11 @@
     "scanPi": "I-scan ito gamit ang camera ng phone mo.",
     "openPiStuck": "Hindi ba bumukas ito sa Pi Browser?",
     "wroteThis": "Si {name} ang nagsulat nito. Hindi pa nakita ng Amanah ang item.",
-    "wholeRecord": "Tingnan ang buong record ni {name}"
+    "wholeRecord": "Tingnan ang buong record ni {name}",
+    "givenBack": "Binalik ng seller ang Pi.",
+    "givenBackSome": "{count, plural, other {Binalik ng seller ang Pi para sa # sa mga ito.}}",
+    "thePi": "Ang Pi",
+    "givenBackProof": "Binalik ito ng seller. Makikita sa blockchain ng Pi ang bayad."
   },
   "Receive": {
     "title": "Tumanggap ng bayad",
@@ -605,7 +609,7 @@
     },
     "ownWords": "Ano ang nangyari, sa sariling salita mo",
     "tooShort": "Magsulat ka ng at least 10 characters.",
-    "cantReturn": "Hindi nito maibabalik ang Pi mo.",
+    "cantReturn": "Hindi puwedeng bawiin ng Amanah ang Pi. Ang seller lang ang puwedeng magbalik nito.",
     "reportShows": "Lalabas agad ito sa record niya, at puwede siyang sumagot. Makikita niya ang sinusulat mo.",
     "reportSeller": "Makikita ng buyer ang sinusulat mo, at puwede siyang sumagot.",
     "sendReport": "Ipadala ang report",
@@ -644,7 +648,7 @@
     "staysTheirs": "Mananatili ang problema sa record ni {name}.",
     "offMine": "Hindi ito ibibilang na problema sa record mo.",
     "offTheirs": "Hindi ito ibibilang na problema sa record ni {name}.",
-    "noPiMoved": "Walang Pi na gumalaw. Anumang ma-agreean ninyo tungkol sa pera ay sa pagitan ninyong dalawa.",
+    "noPiMoved": "Walang Pi na gumagalaw kapag sini-settle ito. Ang seller lang ang puwedeng magbalik nito, mula sa sarili niyang wallet.",
     "seePayment": "Tingnan ang bayad",
     "secondAsk": "Humingi ng second look",
     "secondBody": "O humingi muna ng second look. Tatlong bagong AI reader ang titingin sa sinulat ninyong dalawa, nang hindi nila alam ang unang suggestion o kung sino ang humingi. Puwede mo itong gawin isang beses lang.",
@@ -831,6 +835,18 @@
     "trade_arrived": {
       "title": "Dumating na",
       "body": "Sinasabi ng buyer mo na dumating na. Nasa record mo na ngayon ang sagot niya."
+    },
+    "trade_give_back": {
+      "title": "Gustong ibalik ng seller mo ang Pi mo",
+      "body": "Sabihin mo kung sa iyo ang wallet na pinambayad mo."
+    },
+    "trade_give_back_ready": {
+      "title": "Puwede mo nang ibalik ang Pi ngayon",
+      "body": "Sabi ng buyer mo, sa kaniya ang wallet."
+    },
+    "trade_given_back": {
+      "title": "Bumalik na ang Pi mo",
+      "body": "Bumalik sa wallet mo ang {amount} Pi."
     }
   },
   "Start": {
@@ -966,7 +982,7 @@
     "stepAi": "Binabasa ng AI ang dalawang panig at nagsu-suggest ng resulta.",
     "aiSummary": "Sabi ng buyer, walang tunog ang kaliwang side. Sabi ng seller, nasira ang box sa daan at nag-aalok ng bagong part. Pareho silang sumasang-ayon na dumating na sira ang headphones.",
     "stepAgree": "Pareho silang sumasang-ayon, kaya tinatanggal ito sa record.",
-    "noRefund": "Hindi kailanman humahawak ng Pi ang Amanah at hindi niya ito maibabalik. Ang desisyon lang nito ay kung ano ang nakalagay sa record.",
+    "noRefund": "Hindi kailanman humahawak ng Pi ang Amanah, kaya hindi nito puwedeng ibalik. Ang seller lang ang puwede.",
     "try": {
       "title": "Subukan mo ang buong trade",
       "short": "Magbayad, sabihin na dumating na, at panoorin na lumalaki ang record.",
@@ -998,6 +1014,28 @@
       "returned": "Ipinadala ni {name} pabalik ang Pi mo sa labas ng Amanah. Nakikita ito sa blockchain, kaya hindi ka na binibilang. Ang numero ay {count}."
     },
     "cloth": "Tela ng Ankara, 6 yards",
-    "tryBuyer": "pangalan_mo"
+    "tryBuyer": "pangalan_mo",
+    "backTitle": "Kung ibabalik ni {seller} ang Pi",
+    "backBody": "Puwedeng ipadala ito ni {seller} mula sa sarili niyang wallet. Pinatutunayan ito ng blockchain ng Pi, kaya ganoon ang nakalagay sa record. Nandiyan pa rin ang problema, at hindi nagdadagdag ng buyer ang benta."
+  },
+  "GiveBack": {
+    "title": "Ibalik ang Pi",
+    "body": "Ikaw ang magpapadala nito mula sa sarili mong wallet. Nandiyan pa rin ang problema sa record mo, at sa tabi nito mababasa ng mga tao na ibinalik mo ang Pi.",
+    "start": "Ibalik ang Pi",
+    "asked": "Tinanong namin si {name} kung sa kanya ang wallet na pinambayad niya. Huwag ka munang magpadala ng kahit ano.",
+    "elsewhere": "Hindi puwedeng gamitin ni {name} ang wallet na pinambayad niya. Huwag kang magpadala ng Pi doon. Itanong mo sa kanya kung saan ito ipapadala.",
+    "ready": "Magpadala ka ng eksaktong {amount} Pi sa wallet na nagtatapos sa {end}. Ang maliit na dagdag ay nagpapakita kung aling trade ito kabilang.",
+    "notYet": "Hindi pa namin ito nakikita sa blockchain ng Pi. Puwedeng tumagal ng isang minuto, at patuloy na naghahanap ang page na ito.",
+    "offer": "Gusto ni {name} na ibalik ang Pi mo.",
+    "isYours": "Mapupunta ito sa wallet na pinambayad mo, na nagtatapos sa {end}. Sarili mo bang wallet iyon?",
+    "exchange": "Kung nagbayad ka mula sa exchange, puwedeng mawala doon ang Pi.",
+    "yes": "Oo, wallet ko ito",
+    "no": "Hindi, hindi iyon sa akin",
+    "notYours": "Sinabi mong hindi sa iyo ang wallet na iyon. Sabihin mo kay {name} kung saan ipapadala ang Pi, o sabihin dito na sa iyo pala iyon.",
+    "coming": "Dumidiretso ito sa wallet mo na nagtatapos sa {end}. Magbabago ang page na ito kapag dumating na ito.",
+    "doneMine": "Naibalik mo ang Pi",
+    "doneTheirs": "Ibinalik ni {name} ang Pi mo",
+    "proof": "Ipinapakita ng blockchain ng Pi ang bayad.",
+    "answer": "Sagutin"
   }
 }

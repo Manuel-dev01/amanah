@@ -14,6 +14,7 @@ export function ProblemExample() {
   const trade = useTranslations("Trade");
   const open = trustOf(problemSeller(false));
   const settled = trustOf(problemSeller(true));
+  const back = trustOf(problemSeller(false, true));
   const seller = open.username;
   const buyer = "Minh";
   const said = (name: string, text: string) => (
@@ -91,6 +92,14 @@ export function ProblemExample() {
             </li>
           ))}
         </ol>
+      </section>
+      <section className="flex max-w-lg flex-col gap-3">
+        <h2 className="text-3xl">{t("backTitle", { seller })}</h2>
+        <p>{t("backBody", { seller })}</p>
+        <div className="text-sm">
+          <p className="text-soft">{t("recordSays", { seller })}</p>
+          <ProblemLine plain problems={back.problems} givenBack={back.problemsGivenBack} />
+        </div>
         <p className="text-soft text-sm">{t("noRefund")}</p>
       </section>
     </>

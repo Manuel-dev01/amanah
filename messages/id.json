@@ -283,7 +283,11 @@
     "scanPi": "Pindai ini dengan kamera ponselmu.",
     "openPiStuck": "Tidak terbuka di Pi Browser?",
     "wroteThis": "{name} menulis ini. Amanah belum melihat barangnya.",
-    "wholeRecord": "Lihat seluruh rekam jejak {name}"
+    "wholeRecord": "Lihat seluruh rekam jejak {name}",
+    "givenBack": "Penjual sudah mengembalikan Pi.",
+    "givenBackSome": "{count, plural, other {Penjual sudah mengembalikan Pi untuk # di antaranya.}}",
+    "thePi": "Pi",
+    "givenBackProof": "Penjual sudah mengembalikannya. Blockchain Pi menunjukkan pembayaran itu."
   },
   "Receive": {
     "title": "Terima uang",
@@ -605,7 +609,7 @@
     },
     "ownWords": "Apa yang terjadi, dengan kata-katamu",
     "tooShort": "Tulis minimal 10 karakter.",
-    "cantReturn": "Ini tidak bisa mengembalikan Pi-mu.",
+    "cantReturn": "Amanah tidak bisa mengambil kembali Pi. Hanya penjual yang bisa mengembalikannya.",
     "reportShows": "Ini langsung tampil di catatan mereka, dan mereka boleh menjawab. Mereka melihat tulisanmu.",
     "reportSeller": "Pembeli melihat tulisanmu, dan boleh menjawab.",
     "sendReport": "Kirim laporan",
@@ -644,7 +648,7 @@
     "staysTheirs": "Masalah tetap ada di catatan {name}.",
     "offMine": "Ini tidak dihitung sebagai masalah di catatanmu.",
     "offTheirs": "Ini tidak dihitung sebagai masalah di catatan {name}.",
-    "noPiMoved": "Tidak ada Pi yang berpindah. Kesepakatan soal uang adalah urusan kalian berdua.",
+    "noPiMoved": "Menyelesaikan ini tidak memindahkan satu Pi pun. Hanya penjual yang bisa mengembalikannya, dari dompetnya sendiri.",
     "seePayment": "Lihat pembayarannya",
     "secondAsk": "Minta pemeriksaan kedua",
     "secondBody": "Atau minta pemeriksaan kedua dulu. Tiga AI baru membaca apa yang kalian tulis, tanpa tahu saran pertama atau siapa yang meminta. Hanya bisa sekali.",
@@ -831,6 +835,18 @@
     "trade_arrived": {
       "title": "Barangnya sudah sampai",
       "body": "Pembelimu bilang begitu. Catatanmu sekarang sudah punya jawabannya."
+    },
+    "trade_give_back": {
+      "title": "Penjualmu ingin mengembalikan Pi milikmu",
+      "body": "Katakan apakah dompet yang kamu pakai untuk membayar itu milikmu."
+    },
+    "trade_give_back_ready": {
+      "title": "Sekarang kamu bisa mengirim Pi itu kembali",
+      "body": "Pembelimu bilang dompet itu miliknya."
+    },
+    "trade_given_back": {
+      "title": "Pi milikmu sudah kembali",
+      "body": "{amount} Pi sudah kembali ke dompetmu."
     }
   },
   "Start": {
@@ -966,7 +982,7 @@
     "stepAi": "AI membaca kedua sisi cerita dan menyarankan hasil.",
     "aiSummary": "Pembeli bilang sisi kiri tidak mengeluarkan suara. Penjual bilang kotaknya rusak di perjalanan dan menawarkan bagian baru. Keduanya setuju bahwa headphone-nya datang rusak.",
     "stepAgree": "Keduanya setuju, jadi itu dikeluarkan dari catatan.",
-    "noRefund": "Amanah tidak pernah memegang Pi dan tidak bisa mengembalikannya. Amanah hanya memutuskan apa yang dikatakan catatan.",
+    "noRefund": "Amanah tidak pernah menyimpan Pi, jadi tidak bisa mengembalikannya. Hanya penjual yang bisa.",
     "try": {
       "title": "Coba satu transaksi lengkap",
       "short": "Bayar, bilang barangnya sudah tiba, dan lihat catatannya bertambah.",
@@ -998,6 +1014,28 @@
       "returned": "{name} mengirim kembali Pi kamu di luar Amanah. Blockchain menunjukkannya, jadi kamu tidak dihitung lagi. Angkanya {count}."
     },
     "cloth": "Kain Ankara, 6 yard",
-    "tryBuyer": "nama_kamu"
+    "tryBuyer": "nama_kamu",
+    "backTitle": "Kalau {seller} mengembalikan Pi",
+    "backBody": "{seller} bisa mengirimnya dari dompetnya sendiri. Blockchain Pi membuktikannya, jadi catatan menyebut begitu. Masalahnya tetap ada, dan penjualan itu tidak menambah pembeli."
+  },
+  "GiveBack": {
+    "title": "Kembalikan Pi",
+    "body": "Kamu mengirimnya dari dompetmu sendiri. Masalahnya tetap ada di catatanmu, dan di sampingnya orang membaca bahwa kamu sudah mengembalikan Pi.",
+    "start": "Kembalikan Pi",
+    "asked": "Kami sudah tanya {name}, apakah dompet yang mereka pakai untuk bayar itu milik mereka. Jangan kirim apa pun dulu.",
+    "elsewhere": "{name} tidak bisa memakai dompet yang mereka pakai untuk bayar. Jangan kirim Pi ke sana. Tanya mereka ke mana Pi harus dikirim.",
+    "ready": "Kirim tepat {amount} Pi ke dompet yang berakhiran {end}. Tambahan kecil itu menunjukkan pembayaran ini untuk transaksi yang mana.",
+    "notYet": "Kami belum melihatnya di blockchain Pi. Bisa butuh waktu satu menit, dan halaman ini terus memeriksa.",
+    "offer": "{name} ingin mengembalikan Pi kamu.",
+    "isYours": "Pi itu akan dikirim ke dompet yang kamu pakai untuk bayar, yang berakhiran {end}. Apakah itu dompetmu sendiri?",
+    "exchange": "Kalau kamu bayar dari exchange, Pi itu bisa hilang di sana.",
+    "yes": "Ya, itu dompet saya",
+    "no": "Tidak, bukan",
+    "notYours": "Kamu bilang dompet itu bukan milikmu. Beri tahu {name} ke mana Pi harus dikirim, atau katakan di sini kalau ternyata itu milikmu.",
+    "coming": "Pi itu langsung masuk ke dompetmu yang berakhiran {end}. Halaman ini berubah saat Pi itu sampai.",
+    "doneMine": "Kamu sudah mengembalikan Pi",
+    "doneTheirs": "{name} sudah mengembalikan Pi kamu",
+    "proof": "Blockchain Pi menunjukkan pembayaran itu.",
+    "answer": "Jawab"
   }
 }

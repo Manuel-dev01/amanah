@@ -283,7 +283,11 @@
     "scanPi": "Scan am with your phone camera.",
     "openPiStuck": "E no open for Pi Browser?",
     "wroteThis": "{name} write this. Amanah no see the item.",
-    "wholeRecord": "See the whole record for {name}"
+    "wholeRecord": "See the whole record for {name}",
+    "givenBack": "Seller don give the Pi back.",
+    "givenBackSome": "{count, plural, other {Seller don give the Pi back for # of dem.}}",
+    "thePi": "The Pi",
+    "givenBackProof": "Seller don give am back. Pi blockchain dey show the payment."
   },
   "Receive": {
     "title": "Collect money",
@@ -605,7 +609,7 @@
     },
     "ownWords": "Wetin happen, for your own words",
     "tooShort": "Write 10 characters or more.",
-    "cantReturn": "This one no fit return your Pi.",
+    "cantReturn": "Amanah no fit take the Pi back. Na only seller fit return am.",
     "reportShows": "E go show for their record sharp sharp, and dem go get chance to answer. Dem go see wetin you write.",
     "reportSeller": "The buyer go see wetin you write, and go get chance to answer.",
     "sendReport": "Send report",
@@ -644,7 +648,7 @@
     "staysTheirs": "The problem go stay on {name} own record.",
     "offMine": "E no count as problem on your record.",
     "offTheirs": "E no count as problem on {name} own record.",
-    "noPiMoved": "No Pi moved. Anything wey una agree about money na between una two.",
+    "noPiMoved": "To settle this, no Pi dey move. Na only seller fit give am back, from their own wallet.",
     "seePayment": "See the payment",
     "secondAsk": "Ask for second look",
     "secondBody": "Or ask for second look first. Three new AI readers dey read through wetin una both write, and dem no know the first suggestion or who ask for am. You can do am once.",
@@ -831,6 +835,18 @@
     "trade_arrived": {
       "title": "E don reach",
       "body": "Your buyer talk am. Your record get their answer now."
+    },
+    "trade_give_back": {
+      "title": "Your seller wan give your Pi back",
+      "body": "Tell us whether the wallet you paid from na your own."
+    },
+    "trade_give_back_ready": {
+      "title": "You fit send the Pi back now",
+      "body": "Your buyer talk say the wallet na their own."
+    },
+    "trade_given_back": {
+      "title": "Your Pi don come back",
+      "body": "{amount} Pi don come back to your wallet."
     }
   },
   "Start": {
@@ -966,7 +982,7 @@
     "stepAi": "An AI dey read both sides and suggest one result.",
     "aiSummary": "The buyer talk say the left side no dey make sound. The seller talk say the box spoil for road and e offer new part. Both agree say the headphones arrive broken.",
     "stepAgree": "Both agree, so dem remove am from the record.",
-    "noRefund": "Amanah no dey ever hold Pi and e no fit give am back. E dey decide only wetin the record talk.",
+    "noRefund": "Amanah no dey hold Pi at all, so e no fit give am back. Na only seller fit give am back.",
     "try": {
       "title": "Try one full trade",
       "short": "Pay, talk say the goods don arrive, and watch the record grow.",
@@ -998,6 +1014,28 @@
       "returned": "{name} don send your Pi back outside Amanah. The blockchain show am, so you no dey count again. The number na {count}."
     },
     "cloth": "Ankara fabric, 6 yards",
-    "tryBuyer": "your_name"
+    "tryBuyer": "your_name",
+    "backTitle": "If {seller} give the Pi back",
+    "backBody": "{seller} fit send am from their own wallet. Pi blockchain dey prove am, so the record dey talk so. The problem still dey, and the sale no add any buyer."
+  },
+  "GiveBack": {
+    "title": "Give the Pi back",
+    "body": "You send am from your own wallet. The problem still dey on your record, and beside am people dey read say you don give the Pi back.",
+    "start": "Give the Pi back",
+    "asked": "We don ask {name} if the wallet wey dem pay from na their own. No send anything yet.",
+    "elsewhere": "{name} no fit use the wallet wey dem pay from. No send Pi there. Ask dem where to send am.",
+    "ready": "Send exactly {amount} Pi to the wallet wey end in {end}. The small extra dey show which trade e belong to.",
+    "notYet": "We no see am on Pi blockchain yet. E fit take one minute, and this page dey keep checking.",
+    "offer": "{name} wan give your Pi back.",
+    "isYours": "E for go to the wallet wey you pay from, wey end in {end}. Na your own wallet?",
+    "exchange": "If you pay from an exchange, the Pi fit get lost there.",
+    "yes": "Yes, na my wallet",
+    "no": "No, no be am",
+    "notYours": "You talk say that wallet no be your own. Tell {name} where to send the Pi, or talk here say na your own after all.",
+    "coming": "E dey go straight to your wallet wey end in {end}. This page go change when e reach.",
+    "doneMine": "You don give the Pi back",
+    "doneTheirs": "{name} don give your Pi back",
+    "proof": "Pi blockchain show the payment.",
+    "answer": "Answer"
   }
 }

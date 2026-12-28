@@ -283,7 +283,11 @@
     "scanPi": "Scan this with your phone's camera.",
     "openPiStuck": "Didn't it open in Pi Browser?",
     "wroteThis": "{name} wrote this. Amanah has not seen the item.",
-    "wholeRecord": "See {name}'s whole record"
+    "wholeRecord": "See {name}'s whole record",
+    "givenBack": "The seller gave the Pi back.",
+    "givenBackSome": "{count, plural, one {The seller gave the Pi back for # of them.} other {The seller gave the Pi back for # of them.}}",
+    "thePi": "The Pi",
+    "givenBackProof": "The seller gave it back. Pi's blockchain shows the payment."
   },
   "Receive": {
     "title": "Get paid",
@@ -605,7 +609,7 @@
     },
     "ownWords": "What happened, in your own words",
     "tooShort": "Write at least 10 characters.",
-    "cantReturn": "This can't return your Pi.",
+    "cantReturn": "Amanah can't take the Pi back. Only the seller can return it.",
     "reportShows": "It shows on their record straight away, and they get to answer. They see what you write.",
     "reportSeller": "The buyer sees what you write, and gets to answer.",
     "sendReport": "Send report",
@@ -644,7 +648,7 @@
     "staysTheirs": "The problem stays on {name}'s record.",
     "offMine": "It doesn't count as a problem on your record.",
     "offTheirs": "It doesn't count as a problem on {name}'s record.",
-    "noPiMoved": "No Pi moved. Anything you agree about money is between the two of you.",
+    "noPiMoved": "Settling this moves no Pi. Only the seller can give it back, from their own wallet.",
     "seePayment": "See the payment",
     "secondAsk": "Ask for a second look",
     "secondBody": "Or ask for a second look first. Three new AI readers go through what you both wrote, without knowing the first suggestion or who asked. You can do this once.",
@@ -831,6 +835,18 @@
     "trade_arrived": {
       "title": "It arrived",
       "body": "Your buyer says so. Your record has their answer now."
+    },
+    "trade_give_back": {
+      "title": "Your seller wants to give your Pi back",
+      "body": "Say whether the wallet you paid from is yours."
+    },
+    "trade_give_back_ready": {
+      "title": "You can send the Pi back now",
+      "body": "Your buyer says the wallet is theirs."
+    },
+    "trade_given_back": {
+      "title": "Your Pi is back",
+      "body": "{amount} Pi came back to your wallet."
     }
   },
   "Start": {
@@ -966,7 +982,7 @@
     "stepAi": "An AI reads both sides and suggests an outcome.",
     "aiSummary": "The buyer says the left side makes no sound. The seller says the box was damaged on the way and offers a new part. Both agree that the headphones came broken.",
     "stepAgree": "Both agree, so it comes off the record.",
-    "noRefund": "Amanah never holds Pi and can't give it back. It decides only what the record says.",
+    "noRefund": "Amanah never holds Pi, so it can't give it back. Only the seller can.",
     "try": {
       "title": "Try a whole trade",
       "short": "Pay, say it arrived, and watch the record grow.",
@@ -998,6 +1014,28 @@
       "returned": "{name} sent your Pi back outside Amanah. The blockchain shows it, so you don't count any more. The number is {count}."
     },
     "cloth": "Ankara fabric, 6 yards",
-    "tryBuyer": "your_name"
+    "tryBuyer": "your_name",
+    "backTitle": "If {seller} gives the Pi back",
+    "backBody": "{seller} can send it from their own wallet. Pi's blockchain proves it, so the record says so. The problem stays, and the sale adds no buyer."
+  },
+  "GiveBack": {
+    "title": "Give the Pi back",
+    "body": "You send it from your own wallet. The problem stays on your record, and beside it people read that you gave the Pi back.",
+    "start": "Give the Pi back",
+    "asked": "We asked {name} whether the wallet they paid from is theirs. Don't send anything yet.",
+    "elsewhere": "{name} can't use the wallet they paid from. Don't send Pi there. Ask them where to send it.",
+    "ready": "Send exactly {amount} Pi to the wallet ending in {end}. The small extra shows which trade it belongs to.",
+    "notYet": "We don't see it on Pi's blockchain yet. It can take a minute, and this page keeps looking.",
+    "offer": "{name} wants to give your Pi back.",
+    "isYours": "It would go to the wallet you paid from, ending in {end}. Is that your own wallet?",
+    "exchange": "If you paid from an exchange, the Pi could get lost there.",
+    "yes": "Yes, it is my wallet",
+    "no": "No, it isn't",
+    "notYours": "You said that wallet isn't yours. Tell {name} where to send the Pi, or say here that it is yours after all.",
+    "coming": "It goes straight to your wallet ending in {end}. This page changes when it arrives.",
+    "doneMine": "You gave the Pi back",
+    "doneTheirs": "{name} gave your Pi back",
+    "proof": "Pi's blockchain shows the payment.",
+    "answer": "Answer"
   }
 }

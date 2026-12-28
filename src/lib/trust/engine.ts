@@ -35,6 +35,8 @@ export interface TrustTrade {
   problem: boolean;
   /** The Pi went back from the seller to the buyer, so nothing was really sold. */
   returned?: boolean;
+  /** After a problem, the seller sent the Pi back. The blockchain shows it. */
+  givenBack?: boolean;
 }
 
 export interface TrustPerson {
@@ -68,6 +70,8 @@ export interface TrustResult {
   daysActive: number;
   /** Different buyers with a problem, so that one person can't add ten. */
   problems: number;
+  /** Those of them who got their Pi back from the seller. */
+  problemsGivenBack: number;
   /** Sales that arrived but were too small to add their buyer. */
   smallSales: number;
   /** Sales that arrived, but whose Pi went back to the buyer. */
@@ -402,7 +406,11 @@ export function computeTrust(
   );
 
   const first = Math.min(...sales.map((t) => t.settledAt.getTime()));
-  const problems = new Set(sales.filter((t) => t.problem).map((t) => t.buyerId)).size;
+  const unhappy = groupByBuyer(sales.filter((t) => t.problem));
+  const problems = unhappy.size;
+  const problemsGivenBack = [...unhappy.values()].filter((group) =>
+    group.every((t) => t.givenBack),
+  ).length;
 
   // Problems reduce the whole score, not only their own edge: one unhappy buyer
   // in four should look very different from one in a hundred.
@@ -418,6 +426,7 @@ export function computeTrust(
     cities: cities.size,
     daysActive: sales.length === 0 ? 0 : Math.max(1, Math.ceil((now.getTime() - first) / DAY_MS)),
     problems,
+    problemsGivenBack,
     smallSales: sales.filter((t) => !t.problem && !t.returned && t.amount < MIN_COUNTED_AMOUNT)
       .length,
     returnedSales: sales.filter((t) => !t.problem && t.returned).length,
@@ -451,6 +460,11 @@ export function explain(r: TrustResult): string {
   }
   if (r.problems > 0) {
     sentences.push(`${plural(r.problems, "buyer", "buyers")} reported a problem.`);
+    if (r.problemsGivenBack > 0) {
+      sentences.push(
+        `The seller gave the Pi back to ${r.problemsGivenBack} of them, which Pi's blockchain shows.`,
+      );
+    }
   }
   return sentences.join(" ");
 }

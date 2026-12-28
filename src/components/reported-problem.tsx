@@ -7,6 +7,7 @@ import { api } from "@/lib/client/api";
 import { useViewer } from "@/lib/client/session";
 import type { TradeDetail } from "@/lib/trades/service";
 import { Screen } from "./frame";
+import { GiveBack } from "./give-back";
 import { BusyLine } from "./lines";
 import { ErrorLine, Notice } from "./notice";
 import { Face, People } from "./people";
@@ -51,6 +52,7 @@ export function ReportedProblem(props: Props) {
   const answer = (accept: boolean) =>
     send("/dispute/answer", { method: "PUT", json: { accept, suggestion: proposal?.key } });
   const mine = trade.role === "seller";
+  const giveBack = <GiveBack trade={trade} busy={busy} send={send} onChange={onChange} />;
   const footer = (
     <>
       {error && <ErrorLine>{error}</ErrorLine>}
@@ -71,7 +73,17 @@ export function ReportedProblem(props: Props) {
         </>
       }
     >
-      {children}
+      {!mine && trade.giveBack?.state === "asked" ? (
+        <>
+          {giveBack}
+          {children}
+        </>
+      ) : (
+        <>
+          {children}
+          {giveBack}
+        </>
+      )}
     </Screen>
   );
 
@@ -89,12 +101,13 @@ export function ReportedProblem(props: Props) {
             ? t(kept ? "staysMine" : "offMine")
             : t(kept ? "staysTheirs" : "offTheirs", { name })}
         </p>
-        <Notice>{t("noPiMoved")}</Notice>
+        {trade.giveBack?.state !== "done" && <Notice>{t("noPiMoved")}</Notice>}
       </>,
     );
   }
 
-  if (dispute.canRespond) return <AnswerForm {...props} name={name} footer={footer} />;
+  if (dispute.canRespond)
+    return <AnswerForm {...props} name={name} footer={footer} giveBack={giveBack} />;
 
   const statements = (
     <>
@@ -290,7 +303,8 @@ function AnswerForm({
   send,
   name,
   footer,
-}: Props & { name: string; footer: ReactNode }) {
+  giveBack,
+}: Props & { name: string; footer: ReactNode; giveBack: ReactNode }) {
   const t = useTranslations("Trade");
   const [statement, setStatement] = useState("");
   const [short, setShort] = useState(false);
@@ -339,6 +353,7 @@ function AnswerForm({
           ) : (
             trade.feedbackOpen && <MarkProblem busy={busy} send={send} />
           ))}
+        {giveBack}
       </Screen>
     </form>
   );

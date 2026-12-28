@@ -6,6 +6,7 @@ import { checkIntents, watchableIntents } from "@/lib/intents/service";
 import { deliverNotifications, notificationsEnabled } from "@/lib/notifications";
 import { repairPayments } from "@/lib/payments/repair";
 import { forgetOldReasons } from "@/lib/shield/service";
+import { checkGiveBacks } from "@/lib/trades/give-back";
 import { mediateWaiting } from "@/lib/trades/mediator";
 import { recomputeAll, recomputeRanks } from "@/lib/trust/service";
 import { checkTrails } from "@/lib/trust/trails";
@@ -42,6 +43,7 @@ export const GET = handle(async (request: Request) => {
   });
   const repaired = await attempt("repairs", () => repairPayments(db, { until: within(30) }));
   const mediated = await attempt("mediator", () => mediateWaiting(db));
+  const givenBack = await attempt("Pi given back", () => checkGiveBacks(db, { until: within(30) }));
   const trails = await attempt("returned Pi", () => checkTrails(db, { until: within(60) }));
   const recomputed = await attempt("records", () => recomputeAll(db, new Date(), within(50)));
   const ranked = await attempt("ranks", () => recomputeRanks(db));
@@ -51,7 +53,7 @@ export const GET = handle(async (request: Request) => {
     notificationsEnabled() ? deliverNotifications(db) : 0,
   );
   return Response.json(
-    { checked, repaired, mediated, trails, recomputed, ranked, notified, problems },
+    { checked, repaired, mediated, givenBack, trails, recomputed, ranked, notified, problems },
     { status: problems.length > 0 ? 500 : 200 },
   );
 });

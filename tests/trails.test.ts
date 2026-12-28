@@ -41,7 +41,7 @@ describe("following the Pi", () => {
     ["back a little less", paid("GSELLER", "7.5", 4)],
     ["out as part of a larger sum", paid("GSELLER", "80", 6)],
   ])("sees Pi go %s", async (_name, payment) => {
-    expect(await trailOf({ GBUYER: [payment] })).toEqual({
+    expect(await trailOf({ GBUYER: [payment] })).toMatchObject({
       trail: "returned",
       txHash: payment.txHash,
     });

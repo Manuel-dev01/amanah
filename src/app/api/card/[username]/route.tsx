@@ -85,11 +85,30 @@ export const GET = handle(async (request: Request, ctx: RouteContext<"/api/card/
         </div>
       </div>
       <div style={{ ...ROW, flex: 1, justifyContent: "center" }}>
-        <Crowd count={count} problems={trust.problems} width={SIZE - 2 * 44} height={470} />
+        <Crowd
+          count={count}
+          problems={trust.problems}
+          width={SIZE - 2 * 44}
+          height={trust.problemsGivenBack ? 430 : 470}
+        />
       </div>
       {trust.problems > 0 && (
-        <div style={{ ...ROW, justifyContent: "center", padding: `0 ${EDGE}px 24px` }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            padding: `0 ${EDGE}px 24px`,
+          }}
+        >
           <ProblemBadge>{t("problems", { count: trust.problems })}</ProblemBadge>
+          {trust.problemsGivenBack > 0 && (
+            <div style={{ fontSize: 30, fontWeight: 700, marginTop: 6 }}>
+              {trust.problemsGivenBack >= trust.problems
+                ? t("givenBack")
+                : t("givenBackSome", { count: trust.problemsGivenBack })}
+            </div>
+          )}
         </div>
       )}
       <div

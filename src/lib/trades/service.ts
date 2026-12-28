@@ -10,6 +10,7 @@ import { MIN_COUNTED_AMOUNT } from "@/lib/trust/engine";
 import { problemState } from "@/lib/trust/problem";
 import { recomputeTrust } from "@/lib/trust/service";
 import { GONE } from "@/lib/users/gone";
+import { giveBackOf, type GiveBack } from "./give-back";
 
 const { trades, intents, users, ratings, disputes } = schema;
 
@@ -48,6 +49,8 @@ export interface TradeDetail {
   myRating: "good" | "problem" | null;
   /** Whether this trade stands as a problem on the seller's record right now. */
   onRecord: boolean;
+  /** Whether and how the seller gives the Pi back. Null when it's not about that. */
+  giveBack: GiveBack | null;
   dispute: {
     status: "open" | "reviewing" | "resolved";
     withdrawn: boolean;
@@ -84,7 +87,7 @@ const outcomeFor = (resolution: Resolution, isOpener: boolean) =>
       ? "mine"
       : "theirs";
 
-async function loadForParty(db: Db, tradeId: string, viewer: User) {
+export async function loadForParty(db: Db, tradeId: string, viewer: User) {
   const [row] = await db
     .select({ trade: trades, item: intents.item, shortCode: intents.shortCode })
     .from(trades)
@@ -137,6 +140,11 @@ export async function tradeDetail(
   const openedByMe = dispute?.openedBy === viewer.id;
   const opening = dispute && statement(dispute.openerStatement, dispute.createdAt);
   const answer = dispute && statement(dispute.responderStatement, dispute.respondedAt);
+  const onRecord =
+    trade.buyerId !== null &&
+    problemState({ buyerId: trade.buyerId, buyerRating: ratingBy(trade.buyerId), dispute }) !==
+      null;
+  const troubled = onRecord || (dispute !== null && dispute.resolution !== "withdrawn");
   return {
     id: trade.id,
     shortCode,
@@ -157,13 +165,8 @@ export async function tradeDetail(
     feedbackUntil: new Date(trade.settledAt.getTime() + FEEDBACK_WINDOW_MS).toISOString(),
     buyerSaid: ratingBy(trade.buyerId),
     myRating: ratingBy(viewer.id),
-    onRecord:
-      trade.buyerId !== null &&
-      problemState({
-        buyerId: trade.buyerId,
-        buyerRating: ratingBy(trade.buyerId),
-        dispute,
-      }) !== null,
+    onRecord,
+    giveBack: giveBackOf(trade, { role, troubled }),
     dispute: dispute
       ? {
           status: dispute.status,

@@ -63,7 +63,7 @@ export default async function JoinPage({ params }: Props) {
           <p className="font-semibold">
             {record("people", { count: trust.independentCounterparties })}
           </p>
-          <ProblemLine problems={trust.problems} plain />
+          <ProblemLine problems={trust.problems} givenBack={trust.problemsGivenBack} plain />
         </section>
       )}
       <JoinButton url={url} />

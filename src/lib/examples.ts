@@ -132,8 +132,8 @@ export function circleSeller(rounds: number, real: number, returned = false): Wo
 }
 export const STRANGERS = ["Grace", "Hassan", "Ines"];
 
-/** Six good sales and one that went wrong, before and after it was settled. */
-export function problemSeller(settled: boolean): World {
+/** Six good sales and one that went wrong, and what the seller did about it. */
+export function problemSeller(settled: boolean, givenBack = false): World {
   const seller = "Linh";
   const buyers = ["An", "Binh", "Chi", "Dung", "Giang", "Hoa"];
   return {
@@ -143,7 +143,7 @@ export function problemSeller(settled: boolean): World {
     trades: [
       ...buyers.map((name, i) => sale(name, seller, 90 + i * 20, 80 - i * 9)),
       // Settling it takes the mark off. It doesn't turn into a sale that arrived.
-      { ...sale("Minh", seller, 150, 9), arrived: false, problem: !settled },
+      { ...sale("Minh", seller, 150, 9), arrived: false, problem: !settled, givenBack },
     ],
   };
 }
@@ -175,6 +175,7 @@ export function trustOf(world: World): PublicTrust {
     cities: result.cities,
     daysActive: result.daysActive,
     problems: result.problems,
+    problemsGivenBack: result.problemsGivenBack,
     smallSales: result.smallSales,
     returnedSales: result.returnedSales,
     sizes: result.sizes && {
