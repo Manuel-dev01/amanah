@@ -55,7 +55,7 @@ export default async function EvidencePage({ params }: PageProps<"/[locale]/evid
       </p>
 
       <Claim
-        title="Payments are found on Pi's blockchain"
+        title="Payments are found on the Pi blockchain"
         ran={
           facts.paid > 0
             ? `${times(facts.paid, "payment")} between two people, the last on ${day(facts.lastPaid)}.`
@@ -64,7 +64,7 @@ export default async function EvidencePage({ params }: PageProps<"/[locale]/evid
       >
         <p>
           The buyer pays the seller straight from Pi Wallet. Amanah never holds the Pi and only
-          reads Pi&apos;s public server, <code>{pi}</code>. Some of these payments are our own team
+          reads the public Pi server, <code>{pi}</code>. Some of these payments are our own team
           testing.
         </p>
       </Claim>
@@ -86,9 +86,9 @@ export default async function EvidencePage({ params }: PageProps<"/[locale]/evid
       >
         <p>
           On a public record whose owner allows it, &quot;Check it yourself&quot; makes your phone
-          count the buyers, pick up to five sales at random and ask Pi&apos;s server for the
-          payments. The list is at <code>{`${base}/api/v1/sales/{username}`}</code>. It proves that
-          payments happened, and only for buyers who agreed. It can&apos;t prove that goods arrived.
+          count the buyers, pick up to five sales at random and ask the Pi server for the payments.
+          The list is at <code>{`${base}/api/v1/sales/{username}`}</code>. It proves that payments
+          happened, and only for buyers who agreed. It can&apos;t prove that goods arrived.
         </p>
       </Claim>
 
@@ -103,12 +103,11 @@ export default async function EvidencePage({ params }: PageProps<"/[locale]/evid
       </Claim>
 
       <Claim
-        title="Linking a wallet through Pi's payment system"
+        title="Linking a wallet through the Pi payment system"
         ran={facts.linked > 0 ? `${times(facts.linked, "person", "people")} linked one.` : null}
       >
         <p>
-          A person pays 0.01 Pi with Pi&apos;s own payment window, which shows that the wallet is
-          theirs.
+          A person pays 0.01 Pi with the Pi payment window, which shows that the wallet is theirs.
           {network.appWallet && (
             <>
               {" "}
@@ -150,7 +149,7 @@ export default async function EvidencePage({ params }: PageProps<"/[locale]/evid
             )}
           </Claim>
           <Claim
-            title="Pro that renews by itself, through Pi's subscription contract"
+            title="Pro that renews by itself, through the Pi subscription contract"
             ran={facts.renewing > 0 ? `${times(facts.renewing, "plan")} running.` : null}
           >
             <p>The person approves a few months in their own wallet and can stop at any time.</p>

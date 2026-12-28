@@ -122,10 +122,10 @@ PAYMENT-REQUIRED: eyJ4NDAyVmVyc2lvbiI6Miwi...
           <p>
             Your agent pays 0.01 {String(terms.extra.name)} for one report, with no account and no
             key. This is <b>x402</b>, version 2: sign a <code>transfer</code> of exactly that amount
-            on Pi&apos;s own token contract, valid for at most {MAX_SECONDS} seconds, and send the
-            request again with the payment in a <code>PAYMENT-SIGNATURE</code> header. We put it on
-            the blockchain and answer with the report. The agent pays the network fee too, about
-            0.012 Pi. If the answer gets lost, the same payment works again for an hour.
+            on the Pi token contract, valid for at most {MAX_SECONDS} seconds, and send the request
+            again with the payment in a <code>PAYMENT-SIGNATURE</code> header. We put it on the
+            blockchain and answer with the report. The agent pays the network fee too, about 0.012
+            Pi. If the answer gets lost, the same payment works again for an hour.
           </p>
           <p>
             The report has the trust record, the last 12 months, a proof to check it with, and{" "}

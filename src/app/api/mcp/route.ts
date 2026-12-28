@@ -59,7 +59,7 @@ function buildServer(request: Request): McpServer {
         title: "Check a Pi seller in depth",
         description:
           `The long version of get_trust, for 0.01 ${price.extra.name} paid with x402: signals to act ` +
-          "on, the last 12 months and, once one is saved on Pi's blockchain, a proof that the " +
+          "on, the last 12 months and, once one is saved on the Pi blockchain, a proof that the " +
           "record wasn't changed. Call it once without a payment " +
           `to get the terms, then again with the signed payment in _meta["${PAYMENT}"].`,
         inputSchema: { username: usernameSchema },

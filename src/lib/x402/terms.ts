@@ -4,7 +4,7 @@ import { network as currentNetwork, type NetworkConfig } from "@/lib/pi/network"
 /**
  * x402: an AI agent asks for something, is told the price, and asks again with
  * a signed payment. No account and no API key. This is version 2 of the
- * protocol with its "exact" scheme for Stellar, which Pi's blockchain is built
+ * protocol with its "exact" scheme for Stellar, which the Pi blockchain is built
  * on. One difference, which `extra` announces: the agent pays the network fee
  * itself, so our server signs nothing.
  */
@@ -82,7 +82,7 @@ export function paymentRequired(url: string, error: string): PaymentRequired | n
         url,
         description:
           "A Pi seller's full trading record: signals, the last 12 months, and a proof " +
-          "saved on Pi's blockchain",
+          "saved on the Pi blockchain",
         mimeType: "application/json",
       },
       accepts: [accepts],

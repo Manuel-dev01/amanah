@@ -33,8 +33,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         <li>Your language, and your city if you choose to add it.</li>
         <li>
           Your trades made through Amanah: the amount, the item text, the time, the wallets and the
-          other person. For each one we look on Pi&apos;s public blockchain whether the Pi went back
-          to the buyer, and keep the answer. If a seller gives Pi back after a problem, we also keep
+          other person. For each one we look on the public Pi blockchain whether the Pi went back to
+          the buyer, and keep the answer. If a seller gives Pi back after a problem, we also keep
           that payment, and whether you said the wallet is yours.
         </li>
         <li>
@@ -79,16 +79,16 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
       <p>
         <b>As a buyer</b>, you can let others check one payment you made to such a seller. That is
         off too until you tick it. Then anyone who checks the record can be shown that payment on
-        Pi&apos;s blockchain: your wallet address, the seller&apos;s, the amount and the time. It
+        the Pi blockchain: your wallet address, the seller&apos;s, the amount and the time. It
         doesn&apos;t show your name, but if your own record is public and your wallet is linked,
         someone can find your record with that address. Problems you report are never shown this
         way. You can untick it, but people who already looked have seen it.
       </p>
       <p>
-        We can save one fingerprint of all public records together on Pi&apos;s blockchain, so
-        anyone can check that we didn&apos;t change one afterwards. A record that can be checked
-        this way says so on its page. The fingerprint contains no names, and nobody can turn it back
-        into a record.
+        We can save one fingerprint of all public records together on the Pi blockchain, so anyone
+        can check that we didn&apos;t change one afterwards. A record that can be checked this way
+        says so on its page. The fingerprint contains no names, and nobody can turn it back into a
+        record.
       </p>
       <p>
         When someone opens your payment code, you see their username and whether they are reading or
@@ -134,10 +134,10 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         explained above. So does a code for each wallet you paid from, so that one wallet can&apos;t
         come back as a new buyer. If buyers had reported problems and you come back later, your new
         record says that you started again and how many buyers there were, so that nobody can wipe a
-        bad record clean. Trades stay without your name, but with the number of their payment on
-        Pi&apos;s blockchain, so other people&apos;s records remain correct. Nobody can remove a
-        payment from the Pi blockchain. If your Pro renews by itself, stop it first, because
-        deleting your account here can&apos;t stop payments you approved in your wallet.
+        bad record clean. Trades stay without your name, but with the number of their payment on the
+        Pi blockchain, so other people&apos;s records remain correct. Nobody can remove a payment
+        from the Pi blockchain. If your Pro renews by itself, stop it first, because deleting your
+        account here can&apos;t stop payments you approved in your wallet.
       </p>
     </Prose>
   );

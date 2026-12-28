@@ -496,7 +496,7 @@ export function explain(r: Omit<TrustResult, "verdicts">): string {
     sentences.push(`${plural(r.problems, "buyer", "buyers")} reported a problem.`);
     if (r.problemsGivenBack > 0) {
       sentences.push(
-        `The seller gave the Pi back to ${r.problemsGivenBack} of them, which Pi's blockchain shows.`,
+        `The seller gave the Pi back to ${r.problemsGivenBack} of them, which the Pi blockchain shows.`,
       );
     }
   }
