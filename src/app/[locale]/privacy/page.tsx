@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/prose";
+import { CONTACT_EMAIL } from "@/lib/site";
 import { pageLocale } from "@/i18n/page";
 
 export const metadata: Metadata = { title: "Privacy policy" };
@@ -9,7 +10,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
   return (
     <Prose>
       <h1>Privacy policy</h1>
-      <p>Last updated 28 December 2026.</p>
+      <p>Last updated 29 December 2026.</p>
 
       <h2>What we collect</h2>
       <ul>
@@ -139,6 +140,9 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
         from the Pi blockchain. If your Pro renews by itself, stop it first, because deleting your
         account here can&apos;t stop payments you approved in your wallet.
       </p>
+
+      <h2>Contact</h2>
+      <p>Questions about your data, or a request we should handle by hand: {CONTACT_EMAIL}</p>
     </Prose>
   );
 }

@@ -1,3 +1,6 @@
+/** Shown on the privacy page and the terms. */
+export const CONTACT_EMAIL = "emmanuelolamiye@gmail.com";
+
 const trim = (url: string) => url.replace(/\/$/, "");
 
 /** Where this server answers: the API, and images other sites load. */

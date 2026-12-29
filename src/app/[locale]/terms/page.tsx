@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/prose";
+import { CONTACT_EMAIL } from "@/lib/site";
 import { pageLocale } from "@/i18n/page";
 
 export const metadata: Metadata = { title: "Terms of use" };
@@ -9,7 +10,7 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
   return (
     <Prose>
       <h1>Terms of use</h1>
-      <p>Last updated 25 December 2026.</p>
+      <p>Last updated 29 December 2026.</p>
 
       <h2>What Amanah does</h2>
       <p>
@@ -98,6 +99,9 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
       <p>We can limit accounts that break these rules.</p>
 
       <p>Amanah is an independent app. It isn&apos;t made or endorsed by Pi Network.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about these terms: {CONTACT_EMAIL}</p>
     </Prose>
   );
 }
