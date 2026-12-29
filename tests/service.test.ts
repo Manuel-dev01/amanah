@@ -225,7 +225,12 @@ describe("settlement", () => {
       counted: true,
       repeat: false,
     });
-    expect((await second(buyer)).trade).toMatchObject({ repeat: true });
+    // They paid before but never said it arrived, so this one still adds them.
+    expect((await second(buyer)).trade).toMatchObject({ repeat: false });
+    const { trade: later } = await second(buyer);
+    await rateTrade(db, later!.id, buyer, "good", NOW);
+    expect((await second(buyer)).trade).toMatchObject({ repeat: false });
+    expect((await first(seller)).trade).toMatchObject({ repeat: true });
     expect((await second(null)).trade).toBeNull();
     expect((await second(await addUser("stranger"))).trade).toBeNull();
   });

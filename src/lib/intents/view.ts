@@ -8,11 +8,11 @@ import { publicTrust, type PublicTrust } from "@/lib/trust/service";
 import { leftOut } from "@/lib/trades/service";
 import { memoFor } from "./codes";
 import {
+  alreadyOnRecord,
   BUYER_STAGE_MS,
   checkIntents,
   effectiveStatus,
   getIntent,
-  paidBefore,
   type BuyerStage,
 } from "./service";
 
@@ -137,7 +137,7 @@ async function tradeFor(db: Db, intent: Intent, viewer: User): Promise<IntentVie
     counted: trade.buyerId !== null && trade.buyerId !== trade.sellerId,
     linked: trade.buyerLinked,
     leftOut: leftOut(trade),
-    repeat: await paidBefore(db, trade),
+    repeat: await alreadyOnRecord(db, trade),
   };
 }
 

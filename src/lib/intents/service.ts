@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { incomingPaymentsSince, type ChainPayment } from "@/lib/chain/horizon";
 import { matchPayment } from "@/lib/chain/match";
@@ -8,6 +8,7 @@ import type { Intent, Trade, User } from "@/lib/db/schema";
 import { findBanned } from "@/lib/listings/banned";
 import { fromStroops, isPositiveAmount, normalizeAmount, toStroops } from "@/lib/money";
 import { PI_NETWORK } from "@/lib/pi/network";
+import { MIN_COUNTED_AMOUNT } from "@/lib/trust/engine";
 import { problemState } from "@/lib/trust/problem";
 import { accountsOf, payoutOf, recomputeAround, recomputeTrust } from "@/lib/trust/service";
 import { memoFor, newIntentId, newShortCode, shortCodeFromMemo } from "./codes";
@@ -465,24 +466,36 @@ export async function recomputeSellers(db: Db, sellerIds: readonly string[]) {
   }
 }
 
-/** Whether this buyer had already joined the seller's record before this trade. */
-export async function paidBefore(db: Db, trade: Trade): Promise<boolean> {
+/**
+ * Whether this buyer was on the seller's record without this trade, so that the
+ * number doesn't move. Having paid before isn't enough: only a sale that they
+ * said arrived, before they answered for this one, puts them there.
+ */
+export async function alreadyOnRecord(db: Db, trade: Trade): Promise<boolean> {
   if (!trade.buyerId) return false;
   const buyer = await accountsOf(db, trade.buyerId);
-  const [earlier] = await db
+  const [answer] = await db
+    .select({ at: ratings.createdAt })
+    .from(ratings)
+    .where(and(eq(ratings.tradeId, trade.id), eq(ratings.raterId, trade.buyerId)));
+  const [other] = await db
     .select({ id: trades.id })
     .from(trades)
+    .innerJoin(ratings, and(eq(ratings.tradeId, trades.id), eq(ratings.raterId, trades.buyerId)))
     .where(
       and(
         eq(trades.network, trade.network),
         eq(trades.sellerId, trade.sellerId),
         inArray(trades.buyerId, buyer),
         ne(trades.id, trade.id),
-        lt(trades.settledAt, trade.settledAt),
+        eq(ratings.value, "good"),
+        gte(trades.amount, String(MIN_COUNTED_AMOUNT)),
+        or(isNull(trades.trail), ne(trades.trail, "returned")),
+        answer ? lt(ratings.createdAt, answer.at) : undefined,
       ),
     )
     .limit(1);
-  return earlier !== undefined;
+  return other !== undefined;
 }
 
 /**
